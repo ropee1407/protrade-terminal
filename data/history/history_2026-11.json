@@ -283,9 +283,9 @@
     "target_date": "2026-12-02",
     "prompt_version": "v4.2-MicroBatch",
     "config_version": 1,
-    "outcome": null,
-    "outcome_close": null,
-    "outcome_date": null
+    "outcome": "miss",
+    "outcome_close": 738.86,
+    "outcome_date": "2026-12-02"
   },
   {
     "date": "2026-11-27",
@@ -299,9 +299,9 @@
     "target_date": "2026-12-02",
     "prompt_version": "v4.2-MicroBatch",
     "config_version": 1,
-    "outcome": null,
-    "outcome_close": null,
-    "outcome_date": null
+    "outcome": "miss",
+    "outcome_close": 666.26,
+    "outcome_date": "2026-12-02"
   },
   {
     "date": "2026-11-27",
@@ -315,9 +315,9 @@
     "target_date": "2026-12-02",
     "prompt_version": "v4.2-MicroBatch",
     "config_version": 1,
-    "outcome": null,
-    "outcome_close": null,
-    "outcome_date": null
+    "outcome": "miss",
+    "outcome_close": 512.61,
+    "outcome_date": "2026-12-02"
   },
   {
     "date": "2026-11-27",
@@ -331,9 +331,9 @@
     "target_date": "2026-12-02",
     "prompt_version": "v4.2-MicroBatch",
     "config_version": 1,
-    "outcome": null,
-    "outcome_close": null,
-    "outcome_date": null
+    "outcome": "hit",
+    "outcome_close": 476.54,
+    "outcome_date": "2026-12-02"
   },
   {
     "date": "2026-11-27",
@@ -347,9 +347,9 @@
     "target_date": "2026-12-02",
     "prompt_version": "v4.2-MicroBatch",
     "config_version": 1,
-    "outcome": null,
-    "outcome_close": null,
-    "outcome_date": null
+    "outcome": "miss",
+    "outcome_close": 151.72,
+    "outcome_date": "2026-12-02"
   },
   {
     "date": "2026-11-27",
@@ -363,9 +363,9 @@
     "target_date": "2026-12-02",
     "prompt_version": "v4.2-MicroBatch",
     "config_version": 1,
-    "outcome": null,
-    "outcome_close": null,
-    "outcome_date": null
+    "outcome": "miss",
+    "outcome_close": 131.38,
+    "outcome_date": "2026-12-02"
   },
   {
     "date": "2026-11-27",
@@ -379,9 +379,9 @@
     "target_date": "2026-12-02",
     "prompt_version": "v4.2-MicroBatch",
     "config_version": 1,
-    "outcome": null,
-    "outcome_close": null,
-    "outcome_date": null
+    "outcome": "miss",
+    "outcome_close": 22.68,
+    "outcome_date": "2026-12-02"
   },
   {
     "date": "2026-11-27",
@@ -395,9 +395,9 @@
     "target_date": "2026-12-02",
     "prompt_version": "v4.2-MicroBatch",
     "config_version": 1,
-    "outcome": null,
-    "outcome_close": null,
-    "outcome_date": null
+    "outcome": "hit",
+    "outcome_close": 1410.55,
+    "outcome_date": "2026-12-02"
   },
   {
     "date": "2026-11-27",
@@ -411,9 +411,9 @@
     "target_date": "2026-12-02",
     "prompt_version": "v4.2-MicroBatch",
     "config_version": 1,
-    "outcome": null,
-    "outcome_close": null,
-    "outcome_date": null
+    "outcome": "miss",
+    "outcome_close": 35.6,
+    "outcome_date": "2026-12-02"
   },
   {
     "date": "2026-11-27",
@@ -427,9 +427,9 @@
     "target_date": "2026-12-02",
     "prompt_version": "v4.2-MicroBatch",
     "config_version": 1,
-    "outcome": null,
-    "outcome_close": null,
-    "outcome_date": null
+    "outcome": "miss",
+    "outcome_close": 107.4,
+    "outcome_date": "2026-12-02"
   },
   {
     "date": "2026-11-27",
@@ -443,9 +443,9 @@
     "target_date": "2026-12-02",
     "prompt_version": "v4.2-MicroBatch",
     "config_version": 1,
-    "outcome": null,
-    "outcome_close": null,
-    "outcome_date": null
+    "outcome": "miss",
+    "outcome_close": 44.09,
+    "outcome_date": "2026-12-02"
   },
   {
     "date": "2026-11-27",
@@ -475,9 +475,9 @@
     "target_date": "2026-12-02",
     "prompt_version": "v4.2-MicroBatch",
     "config_version": 1,
-    "outcome": null,
-    "outcome_close": null,
-    "outcome_date": null
+    "outcome": "miss",
+    "outcome_close": 67.22,
+    "outcome_date": "2026-12-02"
   },
   {
     "date": "2026-11-30",
