@@ -11,9 +11,9 @@
     "target_date": "2026-12-04",
     "prompt_version": "v4.2-MicroBatch",
     "config_version": 1,
-    "outcome": null,
-    "outcome_close": null,
-    "outcome_date": null
+    "outcome": "miss",
+    "outcome_close": 728.08,
+    "outcome_date": "2026-12-04"
   },
   {
     "date": "2026-12-01",
@@ -27,9 +27,9 @@
     "target_date": "2026-12-04",
     "prompt_version": "v4.2-MicroBatch",
     "config_version": 1,
-    "outcome": null,
-    "outcome_close": null,
-    "outcome_date": null
+    "outcome": "miss",
+    "outcome_close": 654.41,
+    "outcome_date": "2026-12-04"
   },
   {
     "date": "2026-12-01",
@@ -43,9 +43,9 @@
     "target_date": "2026-12-04",
     "prompt_version": "v4.2-MicroBatch",
     "config_version": 1,
-    "outcome": null,
-    "outcome_close": null,
-    "outcome_date": null
+    "outcome": "hit",
+    "outcome_close": 507.56,
+    "outcome_date": "2026-12-04"
   },
   {
     "date": "2026-12-01",
@@ -59,9 +59,9 @@
     "target_date": "2026-12-04",
     "prompt_version": "v4.2-MicroBatch",
     "config_version": 1,
-    "outcome": null,
-    "outcome_close": null,
-    "outcome_date": null
+    "outcome": "hit",
+    "outcome_close": 450.0,
+    "outcome_date": "2026-12-04"
   },
   {
     "date": "2026-12-01",
@@ -75,9 +75,9 @@
     "target_date": "2026-12-04",
     "prompt_version": "v4.2-MicroBatch",
     "config_version": 1,
-    "outcome": null,
-    "outcome_close": null,
-    "outcome_date": null
+    "outcome": "hit",
+    "outcome_close": 138.81,
+    "outcome_date": "2026-12-04"
   },
   {
     "date": "2026-12-01",
@@ -107,9 +107,9 @@
     "target_date": "2026-12-04",
     "prompt_version": "v4.2-MicroBatch",
     "config_version": 1,
-    "outcome": null,
-    "outcome_close": null,
-    "outcome_date": null
+    "outcome": "miss",
+    "outcome_close": 19.76,
+    "outcome_date": "2026-12-04"
   },
   {
     "date": "2026-12-01",
@@ -123,9 +123,9 @@
     "target_date": "2026-12-04",
     "prompt_version": "v4.2-MicroBatch",
     "config_version": 1,
-    "outcome": null,
-    "outcome_close": null,
-    "outcome_date": null
+    "outcome": "miss",
+    "outcome_close": 1424.0699,
+    "outcome_date": "2026-12-04"
   },
   {
     "date": "2026-12-01",
@@ -139,9 +139,9 @@
     "target_date": "2026-12-04",
     "prompt_version": "v4.2-MicroBatch",
     "config_version": 1,
-    "outcome": null,
-    "outcome_close": null,
-    "outcome_date": null
+    "outcome": "hit",
+    "outcome_close": 35.71,
+    "outcome_date": "2026-12-04"
   },
   {
     "date": "2026-12-01",
@@ -155,9 +155,9 @@
     "target_date": "2026-12-04",
     "prompt_version": "v4.2-MicroBatch",
     "config_version": 1,
-    "outcome": null,
-    "outcome_close": null,
-    "outcome_date": null
+    "outcome": "miss",
+    "outcome_close": 105.3,
+    "outcome_date": "2026-12-04"
   },
   {
     "date": "2026-12-01",
@@ -171,9 +171,9 @@
     "target_date": "2026-12-04",
     "prompt_version": "v4.2-MicroBatch",
     "config_version": 1,
-    "outcome": null,
-    "outcome_close": null,
-    "outcome_date": null
+    "outcome": "hit",
+    "outcome_close": 44.97,
+    "outcome_date": "2026-12-04"
   },
   {
     "date": "2026-12-01",
@@ -203,9 +203,9 @@
     "target_date": "2026-12-04",
     "prompt_version": "v4.2-MicroBatch",
     "config_version": 1,
-    "outcome": null,
-    "outcome_close": null,
-    "outcome_date": null
+    "outcome": "miss",
+    "outcome_close": 66.05,
+    "outcome_date": "2026-12-04"
   },
   {
     "date": "2026-12-02",
@@ -235,9 +235,9 @@
     "target_date": "2026-12-03",
     "prompt_version": "v4.2-MicroBatch",
     "config_version": 1,
-    "outcome": null,
-    "outcome_close": null,
-    "outcome_date": null
+    "outcome": "miss",
+    "outcome_close": 140.42,
+    "outcome_date": "2026-12-03"
   },
   {
     "date": "2026-12-02",
@@ -345,6 +345,214 @@
     "invalidation": null,
     "atr14": 3.34,
     "target_date": "2026-12-07",
+    "prompt_version": "v4.2-MicroBatch",
+    "config_version": 1,
+    "outcome": null,
+    "outcome_close": null,
+    "outcome_date": null
+  },
+  {
+    "date": "2026-12-04",
+    "ticker": "SPY",
+    "bias": "bear",
+    "confidence": 70,
+    "horizon": "3d",
+    "entry_close": 728.08,
+    "invalidation": 747.9,
+    "atr14": 13.17,
+    "target_date": "2026-12-09",
+    "prompt_version": "v4.2-MicroBatch",
+    "config_version": 1,
+    "outcome": null,
+    "outcome_close": null,
+    "outcome_date": null
+  },
+  {
+    "date": "2026-12-04",
+    "ticker": "QQQ",
+    "bias": "bear",
+    "confidence": 75,
+    "horizon": "3d",
+    "entry_close": 654.41,
+    "invalidation": 684.82,
+    "atr14": 18.69,
+    "target_date": "2026-12-09",
+    "prompt_version": "v4.2-MicroBatch",
+    "config_version": 1,
+    "outcome": null,
+    "outcome_close": null,
+    "outcome_date": null
+  },
+  {
+    "date": "2026-12-04",
+    "ticker": "DIA",
+    "bias": "neutral",
+    "confidence": 65,
+    "horizon": "3d",
+    "entry_close": 507.56,
+    "invalidation": null,
+    "atr14": 7.76,
+    "target_date": "2026-12-09",
+    "prompt_version": "v4.2-MicroBatch",
+    "config_version": 1,
+    "outcome": null,
+    "outcome_close": null,
+    "outcome_date": null
+  },
+  {
+    "date": "2026-12-04",
+    "ticker": "MSFT",
+    "bias": "bear",
+    "confidence": 70,
+    "horizon": "3d",
+    "entry_close": 450.0,
+    "invalidation": 516.98,
+    "atr14": 15.65,
+    "target_date": "2026-12-09",
+    "prompt_version": "v4.2-MicroBatch",
+    "config_version": 1,
+    "outcome": null,
+    "outcome_close": null,
+    "outcome_date": null
+  },
+  {
+    "date": "2026-12-04",
+    "ticker": "NVDA",
+    "bias": "bear",
+    "confidence": 80,
+    "horizon": "3d",
+    "entry_close": 138.81,
+    "invalidation": 177.28,
+    "atr14": 11.55,
+    "target_date": "2026-12-09",
+    "prompt_version": "v4.2-MicroBatch",
+    "config_version": 1,
+    "outcome": null,
+    "outcome_close": null,
+    "outcome_date": null
+  },
+  {
+    "date": "2026-12-04",
+    "ticker": "SKHY",
+    "bias": "bear",
+    "confidence": 70,
+    "horizon": "3d",
+    "entry_close": 132.32,
+    "invalidation": 147.5,
+    "atr14": 10.63,
+    "target_date": "2026-12-09",
+    "prompt_version": "v4.2-MicroBatch",
+    "config_version": 1,
+    "outcome": null,
+    "outcome_close": null,
+    "outcome_date": null
+  },
+  {
+    "date": "2026-12-04",
+    "ticker": "OKLO",
+    "bias": "bear",
+    "confidence": 85,
+    "horizon": "3d",
+    "entry_close": 19.76,
+    "invalidation": 24.63,
+    "atr14": 2.04,
+    "target_date": "2026-12-09",
+    "prompt_version": "v4.2-MicroBatch",
+    "config_version": 1,
+    "outcome": null,
+    "outcome_close": null,
+    "outcome_date": null
+  },
+  {
+    "date": "2026-12-04",
+    "ticker": "LLY",
+    "bias": "bull",
+    "confidence": 75,
+    "horizon": "3d",
+    "entry_close": 1424.07,
+    "invalidation": 1320.76,
+    "atr14": 41.99,
+    "target_date": "2026-12-09",
+    "prompt_version": "v4.2-MicroBatch",
+    "config_version": 1,
+    "outcome": null,
+    "outcome_close": null,
+    "outcome_date": null
+  },
+  {
+    "date": "2026-12-04",
+    "ticker": "SCHD",
+    "bias": "bull",
+    "confidence": 70,
+    "horizon": "3d",
+    "entry_close": 35.71,
+    "invalidation": 33.61,
+    "atr14": 0.49,
+    "target_date": "2026-12-09",
+    "prompt_version": "v4.2-MicroBatch",
+    "config_version": 1,
+    "outcome": null,
+    "outcome_close": null,
+    "outcome_date": null
+  },
+  {
+    "date": "2026-12-04",
+    "ticker": "VGT",
+    "bias": "bear",
+    "confidence": 75,
+    "horizon": "3d",
+    "entry_close": 105.3,
+    "invalidation": 111.69,
+    "atr14": 3.76,
+    "target_date": "2026-12-09",
+    "prompt_version": "v4.2-MicroBatch",
+    "config_version": 1,
+    "outcome": null,
+    "outcome_close": null,
+    "outcome_date": null
+  },
+  {
+    "date": "2026-12-04",
+    "ticker": "BSX",
+    "bias": "bull",
+    "confidence": 75,
+    "horizon": "3d",
+    "entry_close": 44.97,
+    "invalidation": 40.95,
+    "atr14": 1.49,
+    "target_date": "2026-12-09",
+    "prompt_version": "v4.2-MicroBatch",
+    "config_version": 1,
+    "outcome": null,
+    "outcome_close": null,
+    "outcome_date": null
+  },
+  {
+    "date": "2026-12-04",
+    "ticker": "WDC",
+    "bias": "bear",
+    "confidence": 70,
+    "horizon": "3d",
+    "entry_close": 315.64,
+    "invalidation": 357.86,
+    "atr14": 26.11,
+    "target_date": "2026-12-09",
+    "prompt_version": "v4.2-MicroBatch",
+    "config_version": 1,
+    "outcome": null,
+    "outcome_close": null,
+    "outcome_date": null
+  },
+  {
+    "date": "2026-12-04",
+    "ticker": "CCJ",
+    "bias": "bear",
+    "confidence": 75,
+    "horizon": "3d",
+    "entry_close": 66.05,
+    "invalidation": 70.4,
+    "atr14": 3.18,
+    "target_date": "2026-12-09",
     "prompt_version": "v4.2-MicroBatch",
     "config_version": 1,
     "outcome": null,
