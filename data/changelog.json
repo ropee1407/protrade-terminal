@@ -1,5 +1,5 @@
 {
-  "version": "v4.4.1",
+  "version": "v4.5.0",
   "flags": {
     "disclaimer_footer": true
   },
@@ -26,6 +26,15 @@
     "renderScore"
   ],
   "entries": [
+    {
+      "date": "2026-12-06",
+      "version": "v4.5.0",
+      "changed": [
+        "scripts/events.py (new: next earnings date + recent headlines from Yahoo Finance, earnings-in-horizon confidence cap 60)",
+        "scripts/run_protrade.py (events in micro payload, market headlines + upcoming earnings in macro payload, prompt rule 7, earnings_in_window/headlines_n in history, FETCH_EVENTS switch)",
+        "index.html (earnings column in Overview, earnings badge and headlines in Deep Insight)"
+      ]
+    },
     {
       "date": "2026-12-06",
       "version": "v4.4.1",

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """
 ProTrade 6-in-1 Self-Evolving Quant System Runner
+v4.5.0: Known events instead of AI web search: next earnings date (caps confidence when inside the horizon) + recent headlines
 v4.4.1: NYSE holidays/early closes computed from exchange rules (data/market_calendar.json)
 v4.4.0: Fair scoring vs SPY (return size + excess), Gemini structured JSON output with free-text fallback
 v4.3.0: Multi-timeframe features, rules baseline, track-record feedback + confidence cap
@@ -24,12 +25,13 @@ from google.genai import types
 
 from quant_features import compute_features, quant_signal, compute_track_record, confidence_cap, score_call
 from market_calendar import build_calendar
+from events import fetch_events, earnings_in_window, apply_event_cap, EARNINGS_CONF_CAP
 
 ET = ZoneInfo("America/New_York")
 BKK = ZoneInfo("Asia/Bangkok")
 DATA_DIR = "data"
-PROMPT_VERSION = "v4.4"
-SYSTEM_VERSION = "v4.4.1-FairScore"
+PROMPT_VERSION = "v4.5"
+SYSTEM_VERSION = "v4.5.0-Events"
 PRICE_HISTORY_PERIOD = "1y"  # enough for SMA200 and 52-week range
 
 MAX_MACRO_CALLS = 1
@@ -274,6 +276,16 @@ def chunk_list(items, n_chunks):
     k, m = divmod(len(items), n_chunks)
     return [items[i * k + min(i, m):(i + 1) * k + min(i + 1, m)] for i in range(n_chunks)]
 
+def market_headlines(events_by_ticker, benchmarks, limit=8):
+    """Benchmark (SPY/QQQ) headlines, newest first, de-duplicated: the macro desk's news context."""
+    seen, out = set(), []
+    pool = [h for b in benchmarks for h in (events_by_ticker.get(b) or {}).get("headlines", [])]
+    for h in sorted(pool, key=lambda x: x["published"], reverse=True):
+        if h["title"].lower() not in seen:
+            seen.add(h["title"].lower())
+            out.append(h)
+    return out[:limit]
+
 def main():
     print(f"[{datetime.now(BKK).isoformat(timespec='seconds')}] ProTrade Script Started ({SYSTEM_VERSION})")
     force_run = os.getenv("FORCE_RUN", "false").lower() == "true"
@@ -511,6 +523,18 @@ def main():
         print(f"\n{critical_msg}")
         raise RuntimeError(critical_msg)
 
+    # Known events (next earnings date + recent headlines) instead of open-ended AI web search
+    events_by_ticker = {}
+    if os.getenv("FETCH_EVENTS", "true").lower() != "false":
+        print(f"[{datetime.now(BKK).isoformat(timespec='seconds')}] Fetching earnings dates and headlines...")
+        events_by_ticker = fetch_events(
+            all_symbols, expected_asof, yf.Ticker,
+            lambda a, b: count_trading_days_between(a, b, holidays),
+        )
+        upcoming = {s: e["earnings_date"] for s, e in events_by_ticker.items() if e.get("earnings_date")}
+        n_head = sum(len(e["headlines"]) for e in events_by_ticker.values())
+        print(f"  -> earnings dates: {upcoming} | headlines: {n_head}")
+
     prices_all = {}
     for ym, days_map in monthly_price_updates.items():
         existing_p = load_json(f"{DATA_DIR}/prices/prices_{ym}.json", {})
@@ -618,9 +642,17 @@ def main():
             "yesterday_summary": yesterday_summary,
             "active_rules": active_rules,
             "track_record": track_summary,
+            "market_headlines": market_headlines(events_by_ticker, benchmarks),
+            "upcoming_earnings": sorted(
+                [{"ticker": s, "date": e["earnings_date"], "trading_days": e["trading_days_to_earnings"]}
+                 for s, e in events_by_ticker.items()
+                 if s in tickers_default and e.get("earnings_date") and (e.get("trading_days_to_earnings") or 0) <= 10],
+                key=lambda x: x["date"],
+            ),
         }
 
-        search_prompt_add = " ห้ามอ้างอิงข่าวถ้าไม่มีข้อมูลชัดเจน ให้วิเคราะห์จากตัวเลขราคาและ Sector แทน" if not use_search_env else ""
+        search_prompt_add = (" อ้างอิงข่าวได้เฉพาะจาก market_headlines ที่ให้มา (เป็นแค่พาดหัว อาจเป็นบทความโฆษณาหรือความเห็น ห้ามแต่งรายละเอียดเพิ่ม)"
+                             " และระบุหุ้นใน upcoming_earnings ที่จะประกาศงบเร็วๆ นี้ใน risk_md") if not use_search_env else ""
         
         macro_sys = f"""
 คุณคือทีม 4 เอเจนต์ภาพรวม (Macro Sentinel, Lead Analyst, Critic และ Portfolio Risk Manager) (PROMPT_VERSION={PROMPT_VERSION}-Macro1)
@@ -703,6 +735,7 @@ def main():
                     "features": m.get("features"),
                     "quant_signal": m.get("quant"),
                     "ticker_track_record": track["by_ticker"].get(sym),
+                    "events": events_by_ticker.get(sym),
                 }
 
             micro_payload = {
@@ -713,7 +746,7 @@ def main():
                 "track_record": track_summary,
             }
             
-            micro_search_prompt_add = " ห้ามค้นหาข่าวใหม่ หากไม่มีข้อมูลให้วิเคราะห์ด้วย Technical และ Sector จากข้อมูลที่ส่งให้เท่านั้น" if not search_used_in_macro else " ใช้ Google Search ค้นหาข่าวล่าสุดเฉพาะเจาะจงของหุ้นแต่ละตัวประกอบการตัดสินใจ"
+            micro_search_prompt_add = " ห้ามค้นหาข่าวใหม่ ใช้เฉพาะข้อมูลที่ส่งให้ (ราคา, Technical, Sector และ tickers[SYM].events)" if not search_used_in_macro else " ใช้ Google Search ค้นหาข่าวล่าสุดเฉพาะเจาะจงของหุ้นแต่ละตัวประกอบการตัดสินใจ"
             
             micro_sys = f"""
 คุณคือ Quant Analyst (Bull vs Skeptic) วิเคราะห์หุ้นชุด {batch_syms} ณ วันที่ {expected_asof} (PROMPT_VERSION={PROMPT_VERSION}-MicroBatch{b_idx})
@@ -732,7 +765,10 @@ def main():
 5. confidence ต้องสะท้อนผลจริงใน track_record (รวม fair_vs_spy ที่วัดว่าชนะ SPY หรือไม่) และ ticker_track_record ไม่ใช่ความรู้สึก
    ถ้าสัญญาณขัดแย้งกัน ให้เลือก neutral หรือ confidence ต่ำ (50-60){cap_note}
 6. reasons = หลักฐานที่ "สนับสนุน" bias ที่เลือก (2-3 ข้อ), risks = หลักฐานที่ "ค้าน" bias นั้น (1-2 ข้อ) อ้างตัวเลขจาก tickers[SYM] เสมอ
-7. ตอบเป็น JSON ล้วน โดยมี key เป็นชื่อหุ้นทุกตัวใน {batch_syms} (horizon ต้องเป็น 1d, 3d, หรือ 5d):
+7. events: earnings_date / trading_days_to_earnings = วันประกาศงบครั้งถัดไป ถ้าอยู่ภายใน horizon ที่เลือก ราคาอาจกระโดดได้ทั้งสองทาง
+   ให้เลือก neutral หรือ confidence ไม่เกิน {EARNINGS_CONF_CAP} (ระบบจะจำกัดให้อัตโนมัติอยู่แล้ว) และระบุใน risks
+   events.headlines เป็นแค่พาดหัวข่าว (บางข่าวเป็นบทความความเห็น/โฆษณา) ใช้เป็นบริบทหรือ catalyst ได้ แต่ห้ามแต่งรายละเอียดที่ไม่มีในพาดหัว และห้ามใช้ข่าวเป็นเหตุผลเดียวของ bias
+8. ตอบเป็น JSON ล้วน โดยมี key เป็นชื่อหุ้นทุกตัวใน {batch_syms} (horizon ต้องเป็น 1d, 3d, หรือ 5d):
 {{
   "TICKER": {{
     "bias": "bull/bear/neutral",
@@ -777,6 +813,11 @@ def main():
                 horizon = t_ai.get("horizon", "3d")
                 if horizon not in ("1d", "3d", "5d"):
                     horizon = "3d"
+                h_days = int(horizon.replace("d", ""))
+                ev = events_by_ticker.get(sym) or {}
+                dte = ev.get("trading_days_to_earnings")
+                in_window = earnings_in_window(dte, h_days)
+                conf = apply_event_cap(conf, dte, h_days)
 
                 close_px = m["close"]
                 sup = m["support"]
@@ -794,6 +835,8 @@ def main():
 
                 reasons = [str(x) for x in (t_ai.get("reasons") or [])][:3]
                 risks = [str(x) for x in (t_ai.get("risks") or [])][:2]
+                if in_window and not any("งบ" in r or "earning" in r.lower() for r in risks):
+                    risks = risks[:1] + [f"ประกาศงบ {ev['earnings_date']} อยู่ในกรอบ {horizon} — ราคาอาจกระโดดได้ทั้งสองทาง (จำกัด confidence ≤ {EARNINGS_CONF_CAP})"]
 
                 final_tickers[sym] = {
                     "close": close_px,
@@ -817,10 +860,11 @@ def main():
                     "catalyst": t_ai.get("catalyst", "ไม่มีข้อมูล"),
                     "long_term": t_ai.get("long_term", {"view": "ไม่มีข้อมูล", "zone": "ไม่มีข้อมูล"}),
                     "search_grounding": final_batch_search,
+                    "events": ev or None,
+                    "earnings_in_window": in_window,
                     "yesterday": yesterday_summary.get(sym, {"call": "", "result": "n/a", "note": "ไม่มีรายการครบกำหนด"}),
                 }
 
-                h_days = int(horizon.replace("d", ""))
                 new_history_entries.append({
                     "date": expected_asof,
                     "ticker": sym,
@@ -833,6 +877,8 @@ def main():
                     "invalidation": inv,
                     "atr14": m["atr14"],
                     "target_date": add_trading_days(expected_asof, h_days, holidays),
+                    "earnings_in_window": in_window,
+                    "headlines_n": len(ev.get("headlines") or []),
                     "prompt_version": f"{PROMPT_VERSION}-MicroBatch",
                     "config_version": config.get("config_version", 1),
                     "outcome": None,

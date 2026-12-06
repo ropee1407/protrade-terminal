@@ -47,6 +47,30 @@ class FakeYF:
         return df
 
 
+class FakeTickerFactory:
+    """yf.Ticker stand-in: NVDA reports earnings 2 trading days after asof; ETFs have no calendar."""
+
+    def __init__(self, asof, earnings_date):
+        self.asof, self.earnings_date, self.calls = asof, earnings_date, []
+
+    def __call__(self, sym):
+        self.calls.append(sym)
+        outer = self
+
+        class T:
+            @property
+            def calendar(self):
+                if sym in ("SPY", "QQQ", "DIA", "SCHD", "VGT"):
+                    raise RuntimeError("404 No fundamentals data found")
+                return {"Earnings Date": [rp.date.fromisoformat(outer.earnings_date if sym == "NVDA" else "2027-02-20")]}
+
+            def get_news(self, count=10):
+                return [{"content": {"title": f"{sym} headline", "pubDate": f"{outer.asof}T20:00:00Z",
+                                     "provider": {"displayName": "Wire"}}}]
+
+        return T()
+
+
 class FakeGemini:
     """responder(model, has_schema, payload) -> dict to return, or raises."""
 
@@ -100,9 +124,12 @@ def sandbox(tmp_path, monkeypatch):
     asof = rp.get_expected_asof(holidays)
     yf = FakeYF(asof)
     monkeypatch.setattr(rp.yf, "download", yf)
+    cal = rp.build_calendar([int(asof[:4]) - 1, int(asof[:4]), int(asof[:4]) + 1])["holidays"]
+    tick = FakeTickerFactory(asof, rp.add_trading_days(asof, 2, cal))
+    monkeypatch.setattr(rp.yf, "Ticker", tick)
     gem = FakeGemini()
     monkeypatch.setattr(rp.genai, "Client", gem.client)
-    return pytypes.SimpleNamespace(asof=asof, yf=yf, gem=gem, path=tmp_path)
+    return pytypes.SimpleNamespace(asof=asof, yf=yf, gem=gem, tick=tick, path=tmp_path)
 
 
 def load(path):
@@ -129,7 +156,15 @@ def test_happy_path(sandbox):
         assert t["quant"]["bias"] == t["bias"]  # fake AI copies the rules signal
         assert t["features"]["trend_regime"] in ("up", "down", "mixed")
         assert t["confidence_raw"] == 90
-        assert t["confidence"] == (min(90, cap) if cap else 90)
+        expected = min(90, cap) if cap else 90
+        if sym == "NVDA":  # earnings 2 trading days out, inside the 3d horizon
+            assert t["earnings_in_window"] is True
+            expected = min(expected, rp.EARNINGS_CONF_CAP)
+            assert any("งบ" in r for r in t["risks"])
+        else:
+            assert t["earnings_in_window"] is False
+        assert t["confidence"] == expected
+        assert t["events"]["headlines"][0]["title"] == f"{sym} headline"
         if sym != "SPY":
             assert t["features"]["rs_20d_vs_spy"] is not None
 
@@ -148,6 +183,29 @@ def test_happy_path(sandbox):
     assert cal["years"] == [y - 1, y, y + 1]
     assert any(d.startswith(f"{y + 1}-") for d in cal["holidays"])
     assert rp.get_expected_asof(cal["holidays"]) == sandbox.asof
+
+
+def test_events_reach_the_prompts(sandbox):
+    payloads = []
+    def responder(model, has_schema, payload):
+        payloads.append(payload)
+        return FakeGemini.default(model, has_schema, payload)
+
+    sandbox.gem.responder = responder
+    rp.main()
+    macro = next(p for p in payloads if "tickers" not in p)
+    assert {h["title"] for h in macro["market_headlines"]} == {"SPY headline", "QQQ headline"}
+    assert [e["ticker"] for e in macro["upcoming_earnings"]] == ["NVDA"]
+    micro = {s: t for p in payloads if "tickers" in p for s, t in p["tickers"].items()}
+    assert micro["NVDA"]["events"]["trading_days_to_earnings"] == 2
+    assert micro["SPY"]["events"]["earnings_date"] is None
+
+
+def test_events_can_be_switched_off(sandbox, monkeypatch):
+    monkeypatch.setenv("FETCH_EVENTS", "false")
+    rp.main()
+    assert sandbox.tick.calls == []
+    assert load("data/analysis.json")["meta"]["status"] == "ok"
 
 
 def test_history_gets_fair_scores_and_quant_bias(sandbox):

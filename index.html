@@ -744,7 +744,7 @@
         const OV_COLS = [
             ['ticker', 'Ticker', 'left'], ['sector', 'Sector', 'left'], ['close', 'Close', 'right'],
             ['ret_1d', '1D', 'right'], ['ret_5d', '5D', 'right'], ['ret_20d', '20D', 'right'], ['rs', 'RS vs SPY', 'right'],
-            ['rsi', 'RSI', 'right'], ['regime', 'Trend', 'left'], ['ai', 'AI', 'left'], ['quant', 'Rules', 'left'], ['tr', 'Hit rate', 'right']
+            ['rsi', 'RSI', 'right'], ['regime', 'Trend', 'left'], ['ai', 'AI', 'left'], ['quant', 'Rules', 'left'], ['earn', 'งบอีก', 'right'], ['tr', 'Hit rate', 'right']
         ];
 
         function overviewRows() {
@@ -760,7 +760,9 @@
                     ticker: t, sector: sectors[t] || '', close: isNum(d.close) ? d.close : (closeSeries(t).slice(-1)[0] || [])[1],
                     ret_1d: f.ret_1d, ret_5d: f.ret_5d, ret_20d: f.ret_20d, rs: f.rs_20d_vs_spy, rsi: d.rsi14,
                     regime: f.trend_regime, ai: d.status === 'ไม่มีข้อมูล' ? null : d.bias, conf: d.confidence,
-                    quant: d.quant ? d.quant.bias : null, tr: tt ? tt.rate : null, trN: tt ? tt.n : 0, trH: tt ? tt.hits : 0
+                    quant: d.quant ? d.quant.bias : null, tr: tt ? tt.rate : null, trN: tt ? tt.n : 0, trH: tt ? tt.hits : 0,
+                    earn: d.events && isNum(d.events.trading_days_to_earnings) ? d.events.trading_days_to_earnings : null,
+                    earnDate: d.events ? d.events.earnings_date : null, earnIn: !!d.earnings_in_window
                 };
             });
         }
@@ -806,6 +808,7 @@
                     <td class="px-3 py-2 font-sans ${rgc}">${rg}</td>
                     <td class="px-3 py-2">${chip(r.ai, isNum(r.conf) ? ` ${r.conf}%` : '')}</td>
                     <td class="px-3 py-2">${chip(r.quant)}${agreeIcon}</td>
+                    <td class="px-3 py-2 text-right ${r.earnIn ? 'text-amber-400 font-bold' : isNum(r.earn) && r.earn <= 10 ? 'text-amber-300' : 'text-slate-500'}" title="${esc(r.earnDate || 'ไม่มีวันประกาศงบ (ETF หรือยังไม่ประกาศ)')}">${isNum(r.earn) ? `${r.earn} วัน${r.earnIn ? ' <i class="ph-fill ph-lightning"></i>' : ''}` : '—'}</td>
                     <td class="px-3 py-2 text-right ${r.trN ? (r.tr >= 0.5 ? 'text-emerald-400' : 'text-red-400') : 'text-slate-600'}" title="${r.trH}/${r.trN} calls">${r.trN ? `${pctTxt(r.tr)} <span class="text-slate-600">(${r.trN})</span>` : '—'}</td>
                 </tr>`;
             }).join('');
@@ -848,6 +851,8 @@
             const tt = tr.byTicker[cur];
             const capped = isNum(data.confidence_raw) && data.confidence_raw !== data.confidence;
             const q = data.quant;
+            const ev = data.events || {};
+            const heads = Array.isArray(ev.headlines) ? ev.headlines : [];
             const [rg, rgc] = REGIME[f.trend_regime] || REGIME.unknown;
             const stats = [
                 ['1 วัน', sgn(f.ret_1d), f.ret_1d], ['5 วัน', sgn(f.ret_5d), f.ret_5d], ['20 วัน', sgn(f.ret_20d), f.ret_20d], ['60 วัน', sgn(f.ret_60d), f.ret_60d],
@@ -869,6 +874,7 @@
                         <span class="font-mono text-sm px-2 py-1 bg-slate-800 rounded text-slate-300 border border-slate-700" ${capped ? `title="AI ให้ ${data.confidence_raw}% แต่ถูกจำกัดตามผลงานจริงใน Track Record"` : ''}>มั่นใจ <span class="text-white font-bold">${data.confidence || 0}%</span>${capped ? ` <span class="text-[10px] text-amber-400">(AI ${data.confidence_raw}% → จำกัด)</span>` : ''} / กรอบ <span class="text-white">${esc(data.horizon || '-')}</span></span>
                         ${q ? `<span class="text-xs px-2 py-1 bg-slate-950 rounded border border-slate-800 text-slate-400 flex items-center gap-1.5" title="${esc(q.rule || '')}">Rules: ${chip(q.bias)} ${q.bias === data.bias ? '<span class="text-emerald-400">ตรงกัน</span>' : '<span class="text-amber-400">ต่างกัน</span>'}</span>` : ''}
                         <span class="text-xs px-2 py-1 bg-slate-950 rounded border border-slate-800 ${rgc}">เทรนด์: ${rg}</span>
+                        ${ev.earnings_date ? `<span class="text-xs px-2 py-1 rounded border ${data.earnings_in_window ? 'bg-amber-500/10 border-amber-500/50 text-amber-300' : 'bg-slate-950 border-slate-800 text-slate-400'}" title="${data.earnings_in_window ? 'งบออกภายในกรอบเวลาของ call นี้ — confidence ถูกจำกัด' : ''}"><i class="ph-fill ph-calendar-star mr-1"></i>งบ ${esc(ev.earnings_date)}${isNum(ev.trading_days_to_earnings) ? ` (อีก ${ev.trading_days_to_earnings} วันทำการ)` : ''}</span>` : ''}
                         ${data.analysis_mode ? `<span class="font-mono text-[10px] uppercase px-2 py-1 bg-slate-950 rounded text-slate-400 border border-slate-800">Mode: ${esc(data.analysis_mode)}</span>` : ''}
                         <div class="sm:ml-auto flex flex-col items-end"><span class="text-sm font-mono font-bold text-white">ปิด ${num(data.close)}</span><span class="text-[10px] text-slate-500">Source: ${esc(data.source || '-')}</span></div>
                     </div>
@@ -882,6 +888,7 @@
                     </div>
                     ${tt ? `<div class="mt-4 text-xs font-mono text-slate-400 relative z-10"><i class="ph ph-clock-counter-clockwise mr-1"></i>สถิติ AI กับ ${esc(cur)}: ถูก <span class="${tt.rate >= 0.5 ? 'text-emerald-400' : 'text-red-400'} font-bold">${tt.hits}/${tt.n}</span> (${pctTxt(tt.rate)}) — ${tt.n < 10 ? 'ตัวอย่างยังน้อย อย่าเพิ่งเชื่อมาก' : 'ใช้ประกอบการตัดสินใจ'}</div>` : ''}
                     ${data.catalyst ? `<div class="mt-5 p-3 border-l-2 border-blue-500 bg-blue-900/10 text-sm relative z-10"><b class="text-blue-400">ตัวเร่ง (Catalyst):</b> <span class="text-slate-300">${esc(data.catalyst)}</span></div>` : ''}
+                    ${heads.length ? `<div class="mt-5 relative z-10"><h4 class="text-xs font-bold text-slate-400 mb-2 flex items-center gap-1.5"><i class="ph-duotone ph-newspaper text-sky-400"></i> พาดหัวข่าวที่ AI เห็นรอบนี้ <span class="font-normal text-slate-600">(Yahoo Finance — บางข่าวเป็นบทความความเห็น)</span></h4><ul class="space-y-1">${heads.map(h => `<li class="text-xs text-slate-300 flex gap-2"><span class="font-mono text-slate-600 shrink-0">${esc(h.published || '')}</span><span>${esc(h.title || '')}${h.publisher ? ` <span class="text-slate-500">· ${esc(h.publisher)}</span>` : ''}</span></li>`).join('')}</ul></div>` : ''}
                     ${data.long_term ? `<div class="mt-5 pt-5 border-t border-slate-800 relative z-10"><h4 class="text-sm font-bold text-slate-300 mb-2 flex items-center gap-2"><i class="ph-duotone ph-binoculars text-purple-400"></i> มุมมองระยะยาว (Long Term)</h4><p class="text-sm text-slate-400 mb-2">${esc(data.long_term.view || '')}</p>${data.long_term.zone ? `<p class="text-sm font-mono"><span class="text-slate-500">โซนสะสม:</span> <span class="text-purple-400 font-bold">${esc(data.long_term.zone)}</span></p>` : ''}</div>` : ''}
                     ${data.yesterday && data.yesterday.call ? `<div class="mt-4 pt-4 border-t border-slate-800/60 flex items-center justify-between text-xs text-slate-400 font-mono"><span>ผลรอบก่อน (${esc(data.yesterday.call)}): <strong class="uppercase text-white">${esc(data.yesterday.result || 'n/a')}</strong></span><span>${esc(data.yesterday.note || '')}</span></div>` : ''}
                 </div>

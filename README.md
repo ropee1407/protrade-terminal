@@ -1,4 +1,4 @@
-# ProTrade | 6-in-1 Self-Evolving Quant Terminal (GitHub Edition v4.4.1)
+# ProTrade | 6-in-1 Self-Evolving Quant Terminal (GitHub Edition v4.5.0)
 
 [![Tests](https://github.com/ropee1407/protrade-terminal/actions/workflows/tests.yml/badge.svg)](https://github.com/ropee1407/protrade-terminal/actions/workflows/tests.yml)
 
@@ -13,7 +13,7 @@
 3. The workflow commits the updated `data/` back to `main`.
 4. **`index.html`** (served by GitHub Pages) reads those JSON files and renders the terminal. `protrade_terminal.html` only redirects to `index.html`.
 
-## How the analysis keeps itself honest (v4.3–v4.4)
+## How the analysis keeps itself honest (v4.3–v4.5)
 
 - **Indicators beyond one day:** 1/5/20/60-day returns, relative strength vs SPY, distance from SMA20/50/200 in ATR, Bollinger %B, MACD histogram, 20-day volatility, distance from the 1-year high/low.
 - **Rules baseline:** a fixed SMA20/50 trend + RSI rule (`quant_signal`). Its call is stored next to every AI call (`quant_bias`), and the AI must explain itself when it disagrees.
@@ -21,6 +21,12 @@
 - **Confidence cap:** after 20 or more resolved directional calls, AI confidence is capped at its real directional hit rate + 15pp (between 55 and 90). The uncapped value is kept in `confidence_raw`.
 - **Fair score vs SPY (v4.4):** a call is also scored by how much it actually made, not only whether the direction was right. Each resolved call gets `ret_pct`, `spy_ret_pct` and `excess_pct` (return minus SPY over the same days). A bear call earns the opposite sign. AI, always-bull and the rules baseline are compared on average excess return and on how often they beat holding SPY (`meta.track_record.fair_vs_spy`).
 - **Structured AI output (v4.4):** Gemini is asked for JSON that matches a schema (`MACRO_SCHEMA`, `micro_schema`), so replies can't come back half-formed. If a model rejects the schema (HTTP 400), the same model is retried in free-text mode, and that text is parsed as before. Search grounding can't be combined with schema mode, so `USE_SEARCH=true` uses free text.
+- **Known events instead of AI web search (v4.5):** `scripts/events.py` gives the AI fixed inputs from Yahoo Finance:
+  - each stock's next earnings date;
+  - up to 5 headlines per ticker from the last 4 days;
+  - SPY/QQQ headlines for the macro desk.
+
+  If an earnings report falls inside a call's horizon, confidence is capped at 60 and the risk is listed. The call is then tagged `earnings_in_window` in history, so its accuracy can be measured separately. Everything the AI was shown is saved in `analysis.json` and shown on the dashboard. Set `FETCH_EVENTS=false` to turn this off.
 - **Dashboard:** *Overview* (all tickers, sortable, heat-mapped) and *Track Record & Risk* (AI vs baselines, calibration, per-ticker accuracy, recent results).
 
 ## Setup (fork / new repo)
@@ -38,7 +44,8 @@
 | `GEMINI_MODEL` | `gemini-3.8-flash` | Primary model |
 | `GEMINI_FALLBACK_MODELS` | `gemini-4-hydrogen,gemini-3.5-flash-lite` | Tried in order if the primary fails |
 | `FORCE_RUN` | `false` | Re-run even if today's trading day is already done |
-| `USE_SEARCH` | `false` | Enable Gemini search grounding |
+| `USE_SEARCH` | `false` | Enable Gemini search grounding (turns off JSON schema mode; prefer the built-in events) |
+| `FETCH_EVENTS` | `true` | Fetch earnings dates and headlines from Yahoo Finance |
 
 ## Run locally
 
@@ -69,6 +76,7 @@ python -m pytest -q
 node tests/check_web.js
 ```
 
+- `tests/test_events.py` covers earnings-date and headline parsing (old and new Yahoo formats), the horizon cap, and best-effort fetching.
 - `tests/test_market_calendar.py` checks the holiday rules against NYSE's published calendars for 2022 and 2024–2027.
 - `tests/test_quant_features.py` covers the indicators, the rules baseline, fair scoring, the track record and the confidence cap.
 - `tests/test_pipeline.py` runs the whole daily pipeline offline in a temp copy of `data/`, with fake prices and a fake Gemini. It covers:
@@ -92,6 +100,7 @@ node tests/check_web.js
 |---|---|
 | `scripts/run_protrade.py` | Daily pipeline (Phase 0–6) |
 | `scripts/quant_features.py` | Indicators, rules baseline, fair scoring vs SPY, track record, confidence cap (pure functions, no network/AI) |
+| `scripts/events.py` | Next earnings date, recent headlines, earnings-in-horizon confidence cap |
 | `tests/` | Offline tests and dashboard checks (see *Tests*) |
 | `data/watchlist.json` | Tickers, benchmarks, sectors, and any one-off market closures. **Must be strict JSON — no trailing commas**, or the daily run crashes. |
 | `scripts/market_calendar.py` → `data/market_calendar.json` | NYSE holidays and 1 pm early closes, computed from the exchange's rules for last, this and next year on every run. Nothing to update each December. A closure that isn't a regular holiday (e.g. a national day of mourning) goes in `holidays` in `watchlist.json` and is merged in. |
