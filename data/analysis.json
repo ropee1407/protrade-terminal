@@ -1,11 +1,11 @@
 {
   "meta": {
     "asof": "2026-12-04",
-    "generated_at": "2026-12-06T19:17:43+07:00",
-    "version": "v4.4.0-FairScore",
-    "prompt_version": "v4.4",
+    "generated_at": "2026-12-06T20:36:03+07:00",
+    "version": "v4.5.0-Events",
+    "prompt_version": "v4.5",
     "config_version": 1,
-    "model": "gemini-3.8-flash",
+    "model": "gemini-3.8-flash, gemini-3.5-flash-lite",
     "api_calls": {
       "macro": 1,
       "max_macro": 1,
@@ -87,10 +87,10 @@
     }
   },
   "market_review": {
-    "macro_md": "**ข้อเท็จจริง**: SPY ปรับตัวลง -1.50% และ QQQ ร่วง -2.64% โดยดัชนีทั้งสองหลุดต่ำกว่า SMA20, SMA50 และ SMA200 สภาพตลาดเผชิญแรงขายหนักในกลุ่ม Semiconductors (NVDA -7.81%, SKHY -5.77%) และ Technology (MSFT -3.66%) รวมถึงพลังงานทางเลือก (OKLO -13.03%) ขณะที่กลุ่มปลอดภัยอย่าง Healthcare (LLY +2.38%, BSX +1.97%) และ Dividend (SCHD +0.34%) ปิดบวกสวนตลาด\n**การตีความ**: ตลาดเข้าสู่ภาวะ Risk-off ชัดเจน เกิดการหมุนเวียนเงินทุน (Sector Rotation) ออกจากหุ้นเติบโตและ High-Beta เข้าสู่ Defensive Sector เพื่อหลบความผันผวน ภาพรวมดัชนียังอยู่ในแนวโน้มขาลง",
-    "analyst_md": "ฝั่ง Bull ชี้ว่าเกิด Sector Rotation เข้าสู่กลุ่มปลอดภัยอย่าง Healthcare และปันผลอย่างชัดเจน การปรับฐานของ Tech เป็นโอกาสสะสมใกล้แนวรับสำคัญ ส่วนฝั่ง Skeptic เตือนว่า SPY และ QQQ อยู่ใน Downtrend Regime ต่ำกว่าค่าเฉลี่ยสำคัญทุกเส้น แรงขายกลุ่มผู้นำอย่าง Semiconductor บ่งชี้ความเปราะบางของตลาดภาพรวม",
-    "critic_md": "ผลตัดสินวันนี้: hit 0 / miss 0 / n/a 0 ด้าน Track Record สัญญาณ directional AI ทำได้ 38.2% ต่ำกว่า Always Bull ที่ 55.9% และ Fair vs SPY มี avg_excess_pct ติดลบ -0.654% (beat_spy_rate 41.2% เทียบ Always Bull 50.0%) ค่า Confidence ไม่สอดคล้องกับผลงานจริง (ความมั่นใจ 70-79% มี Win Rate เพียง 34.8% ต่ำกว่ากลุ่ม <60% ที่ทำได้ 50%) และพบ follows_last_day_move_rate สูงถึง 78.6% จึงเตือนให้ระวังการไล่ตามแท่งเทียนวันล่าสุด พร้อมบังคับใช้ [R001] ห้ามไล่ราคา และ [R002] เพิ่มน้ำหนักกลุ่มปลอดภัย",
-    "risk_md": "พอร์ตมีความเสี่ยงกระจุกตัวสูงในกลุ่ม Technology และ Semiconductors ร่วมกับพลังงานทางเลือก ซึ่งเผชิญ Drawdown พร้อมกันรุนแรง แม้จะมี Healthcare และ SCHD ช่วยกระจายความเสี่ยง แต่ต้องคุมสัดส่วนรายเซกเตอร์ไม่ให้เกินเพดาน 40% และจำกัดความเสี่ยงต่อการเทรดที่ 1.0% ตามเกณฑ์อย่างเคร่งครัด",
+    "macro_md": "**ข้อเท็จจริง**: ดัชนีหลักปรับตัวลงแรง SPY (-1.50%) และ QQQ (-2.64%) ทั้งสองดัชนีอยู่ใน trend_regime ขาลงและหลุดต่ำกว่า SMA200 ข่าวพาดหัวเตือนความเป็นไปได้ของ Government Shutdown ในวันที่ 11 ธ.ค. ซึ่งตรงกับสัปดาห์การตัดสินใจของ Fed และตัวเลข CPI นอกจากนี้ตลาดอสังหาฯ สหรัฐฯ เผชิญหมุดหมายที่น่ากังวลในรอบ 27 ปี และมีบทวิเคราะห์ว่าโมเมนตัมคลาวด์ของ MSFT ถูกรับรู้ไปถึงปี 2027 แล้ว\n**การตีความ**: ตลาดเข้าสู่โหมด Risk-off ชัดเจนจากการเทขายหุ้นเทคโนโลยีและเซมิคอนดักเตอร์ ท่ามกลางความกังวลด้านการคลังและนโยบายการเงินที่กำลังจะมาถึง",
+    "analyst_md": "ฝั่ง Bull มองว่าการย่อตัวเป็นโอกาสเข้าซื้อ โดยอ้างอิงสถิติการซื้อ SPY ตอนย่อตัวที่ชนะ 38 ใน 47 ครั้ง และกลุ่ม Healthcare (LLY, BSX) ยังคงแข็งแกร่งสวนตลาด ขณะที่ฝั่ง Skeptic เตือนว่าทั้ง SPY และ QQQ หลุด SMA200 และราคาต่ำกว่า SMA20/50 ชี้ถึงโครงสร้างขาลงชัดเจน ประกอบกับความเสี่ยงชัตดาวน์และแรงขายกลุ่มเติบโตสูงที่ยังไม่สะเด็ดน้ำ",
+    "critic_md": "วันนี้ไม่มีรายการครบกำหนดตัดสิน (hit 0, miss 0, n/a 0) จาก track_record อัตราทายถูก directional ai_rate อยู่ที่ 38.2% ด้อยกว่า always_bull_rate ที่ 55.9% (quant ไม่มีข้อมูล) ด้าน fair_vs_spy ของ AI มี avg_excess_pct ติดลบ -0.654% และ beat_spy_rate เพียง 41.2% แพ้ always_bull (+1.336% / 50.0%) อีกทั้ง by_confidence ไม่สอดคล้องกับผลจริง โดยกลุ่มมั่นใจสูง 70-79% มีอัตราชนะเพียง 34.8% ต่ำกว่ากลุ่ม <60% (50.0%) และ follows_last_day_move_rate สูงถึง 78.6% จึงเตือนให้ระวังการไล่ตามแท่งเทียนวันล่าสุด พร้อมบังคับใช้กฎ [R001] ห้ามตามน้ำหากขยับเกิน 3 ATR และ [R002] พิจารณาหาหลุมหลบภัย",
+    "risk_md": "พอร์ตเผชิญความเสี่ยงกระจุกตัวสูงในกลุ่มเทคโนโลยีและเซมิคอนดักเตอร์ (NVDA -7.81%, SKHY -5.77%, MSFT -3.66%) และพลังงานทางเลือก (OKLO -13.03%) ซึ่งผันผวนหนัก จึงต้องจำกัดสัดส่วนเซกเตอร์ไม่เกิน 40% และขนาดต่อสถานะไม่เกิน 15% ตามเกณฑ์ความเสี่ยง พร้อมเน้นกระจายความเสี่ยงไปยัง Healthcare และปันผล ด้าน upcoming_earnings ขณะนี้ไม่มีหุ้นในพอร์ตที่มีกำหนดประกาศงบเร็วๆ นี้",
     "search_grounding": false
   },
   "tickers": {
@@ -102,8 +102,8 @@
       "analysis_mode": "short",
       "last_full_date": "2026-12-04",
       "bias": "bear",
-      "confidence": 52,
-      "confidence_raw": 52,
+      "confidence": 50,
+      "confidence_raw": 50,
       "horizon": "3d",
       "features": {
         "ret_1d": -1.5,
@@ -137,18 +137,50 @@
         "invalidation": 747.91
       },
       "reasons": [
-        "ทิศทางหลักอยู่ใน trend_regime ขาลง โดยราคาปิด 728.08 อยู่ต่ำกว่าทั้ง SMA20 (734.08) และ SMA50 (753.89)",
-        "ราคาหลุดต่ำกว่าแนว SMA200 ที่ 734.65 (dist_sma200_atr อยู่ที่ -0.50) บ่งชี้ความอ่อนแรงของโครงสร้างราคาระยะกลางถึงยาว"
+        "ดัชนีอยู่ใน trend_regime ขาลงและราคาปิด 728.08 อยู่ต่ำกว่า SMA200 (734.65) และ SMA50 (753.89) สอดคล้องกับสัญญาณ quant_signal",
+        "ภาพรวมระยะกลางอ่อนแอโดย ret_60d ติดลบ -3.93% และ RSI14 อยู่ที่ 44.75 สะท้อนแรงส่งฝั่งขายที่ยังคุมตลาด"
       ],
       "risks": [
-        "macd_hist_atr ยังคงเป็นบวกเล็กน้อยที่ 0.16 และ RSI14 อยู่ที่ 44.75 ยังไม่เข้าเขต oversold อาจเกิดการเด้งสลับทดสอบแนวต้าน 741.32"
+        "MACD histogram ATR ยังเป็นบวกอยู่ที่ 0.16 และระดับ 686.75 เป็นแนวรับสำคัญที่ยังรองรับอยู่"
       ],
-      "catalyst": "ภาวะ Risk-off ในตลาดภาพรวมและแรงกดดันจากการเทขายหุ้นกลุ่มเทคโนโลยีหลัก",
+      "catalyst": "ความเสี่ยงเรื่อง Government Shutdown วันที่ 11 ธ.ค. ร่วมกับสัปดาห์การประชุม Fed และตัวเลข CPI",
       "long_term": {
-        "view": "Bearish ตราบใดที่ราคายังไม่สามารถกลับขึ้นมายืนเหนือระดับ SMA200",
-        "zone": "แนวรับ 686.75 / แนวต้าน 741.32"
+        "view": "ชะลอตัวเชิงลบจนกว่าจะกลับมายืนเหนือ SMA200",
+        "zone": "แนวรับ 686.75 - แนวต้าน 741.32"
       },
       "search_grounding": false,
+      "events": {
+        "earnings_date": null,
+        "trading_days_to_earnings": null,
+        "headlines": [
+          {
+            "title": "Jim Cramer Says Put Half Your Savings in Index Funds as a Hedge Against Your Own Mistakes",
+            "publisher": "24/7 Wall St.",
+            "published": "2026-12-06"
+          },
+          {
+            "title": "A Government Shutdown Could Hit Dec. 11, the Same Week as the Fed Decision and CPI",
+            "publisher": "24/7 Wall St.",
+            "published": "2026-12-05"
+          },
+          {
+            "title": "If You Had Invested $10,000 in Tesla Instead of an S&P 500 ETF, How Much Would You Have Today?",
+            "publisher": "24/7 Wall St.",
+            "published": "2026-12-05"
+          },
+          {
+            "title": "‘It’s Not a Million, It’s Like 10 Million’: Dave Ramsey to Newlyweds With $85,000 in Debt",
+            "publisher": "24/7 Wall St.",
+            "published": "2026-12-05"
+          },
+          {
+            "title": "Buying SPY At Once Won 38 Of 47 Dips",
+            "publisher": "Trefis",
+            "published": "2026-12-04"
+          }
+        ]
+      },
+      "earnings_in_window": false,
       "yesterday": {
         "call": "",
         "result": "n/a",
@@ -198,18 +230,50 @@
         "invalidation": 684.82
       },
       "reasons": [
-        "โครงสร้างราคาเป็นขาลงชัดเจน (trend_regime: down) โดยปิดที่ 654.41 ต่ำกว่าทั้ง SMA20 (659.77) และ SMA50 (698.30)",
-        "ระยะห่างจากเส้นค่าเฉลี่ยระยะยาวติดลบมาก (dist_sma50_atr -2.35 และ dist_sma200_atr -1.65 เทียบกับ SMA200 ที่ 685.23) สะท้อนแรงขายหนักในหุ้นเติบโต"
+        "ดัชนีอยู่ใน trend_regime ขาลงชัดเจน โดยราคา 654.41 อยู่ต่ำกว่า SMA200 (685.23) ถึง -1.65 ATR",
+        "ret_60d ติดลบหนักถึง -7.66% และราคาปรับตัวลงห่างจากจุดสูงสุด -14.22%"
       ],
       "risks": [
-        "rs_20d_vs_spy ยังเป็นบวกที่ 1.81 และ macd_hist_atr อยู่ที่ 0.21 อาจมีแรงดีดทางเทคนิคระยะสั้นเข้าหาแนวต้าน 675.47"
+        "ระยะสั้น ret_20d ยังบวก 1.14% และ rs_20d_vs_spy อยู่ที่ 1.81 แสดงแรงต้านทานสัมพัทธ์"
       ],
-      "catalyst": "การหมุนเวียนเม็ดเงินออกจากกลุ่ม Semiconductor และ Big Tech สู่กลุ่มปลอดภัย",
+      "catalyst": "แรงขายทำกำไรกลุ่มเทคโนโลยีและความกังวลต่อการรับรู้มูลค่าล่วงหน้าของธีม AI",
       "long_term": {
-        "view": "ระมัดระวังแรงขายต่อเนื่องจนกว่าจะฟื้นตัวข้ามแนว SMA200 ได้",
-        "zone": "แนวรับ 606.23 / แนวต้าน 675.47"
+        "view": "เผชิญแรงปรับฐานระยะกลางในกลุ่มเทคโนโลยีขนาดใหญ่",
+        "zone": "แนวรับ 606.23 - แนวต้าน 675.47"
       },
       "search_grounding": false,
+      "events": {
+        "earnings_date": null,
+        "trading_days_to_earnings": null,
+        "headlines": [
+          {
+            "title": "Billionaire Israel Englander Buys an Index Fund That Could Turn $500 Per Month Into $614,600 as the AI Boom Unfolds",
+            "publisher": "Motley Fool",
+            "published": "2026-12-05"
+          },
+          {
+            "title": "Microsoft’s (MSFT) Cloud Momentum Appears Priced In for 2027",
+            "publisher": "TipRanks",
+            "published": "2026-12-04"
+          },
+          {
+            "title": "U.S. Housing Market Faces Troubling 27-Year Milestone",
+            "publisher": "GuruFocus.com",
+            "published": "2026-12-04"
+          },
+          {
+            "title": "This Is a Sci-Fi Market. Brace for Impact.",
+            "publisher": "Barrons.com",
+            "published": "2026-12-04"
+          },
+          {
+            "title": "Autocallable ETFs: 15% Yields, But What's the Catch?",
+            "publisher": "Zacks",
+            "published": "2026-12-04"
+          }
+        ]
+      },
+      "earnings_in_window": false,
       "yesterday": {
         "call": "",
         "result": "n/a",
@@ -224,8 +288,8 @@
       "analysis_mode": "short",
       "last_full_date": "2026-12-04",
       "bias": "bear",
-      "confidence": 52,
-      "confidence_raw": 52,
+      "confidence": 50,
+      "confidence_raw": 50,
       "horizon": "3d",
       "features": {
         "ret_1d": -0.81,
@@ -259,18 +323,50 @@
         "invalidation": 518.06
       },
       "reasons": [
-        "ราคาปิด 507.56 หลุดต่ำกว่าเส้น SMA20 (508.84) และ SMA200 (507.98) สอดคล้องกับ quant_signal ขาลง",
-        "trend_regime เป็น down โดยผลตอบแทน ret_20d ติดลบ -1.30% และ ret_60d ติดลบ -2.53%"
+        "trend_regime อยู่ในขาลง ปิดต่ำกว่าทั้ง SMA20 (508.84) และ SMA200 (507.98)",
+        "ผลตอบแทนสะสม ret_20d (-1.30%) และ ret_60d (-2.53%) ยืนยันการซึมลงต่อเนื่อง"
       ],
       "risks": [
-        "ราคาอยู่ใกล้เคียงกับแนว SMA200 (dist_sma200_atr เพียง -0.05) และมีแรงพยุงจากหุ้นกลุ่ม Healthcare/ปันผล ช่วยจำกัดช่วงขาลงไม่ให้หลุดแนวรับ 479.40"
+        "RSI14 อยู่ที่ 47.67 และราคาอยู่ห่างจาก SMA200 เพียง -0.05 ATR ทำให้มีโอกาสแกว่งกลับมายืนได้"
       ],
-      "catalyst": "ความผันผวนจากการปรับพอร์ตและการพักฐานของหุ้นบลูชิพ",
+      "catalyst": "ความผันผวนจากตัวเลขเศรษฐกิจภาคแรงงานและทิศทางอัตราดอกเบี้ย",
       "long_term": {
-        "view": "แกว่งตัวทดสอบฐานแนวรับสำคัญบริเวณ SMA200",
-        "zone": "แนวรับ 479.40 / แนวต้าน 514.18"
+        "view": "แกว่งตัว Sideway-down พักฐานรอบเส้น SMA200",
+        "zone": "แนวรับ 479.40 - แนวต้าน 514.18"
       },
       "search_grounding": false,
+      "events": {
+        "earnings_date": null,
+        "trading_days_to_earnings": null,
+        "headlines": [
+          {
+            "title": "S&P 500, Nasdaq End Lower Amid Nvidia Weakness, While Quantum Security Risks Weigh On Bitcoin — NVDA, TSLA, IBM, ANT In Focus",
+            "publisher": "Stocktwits",
+            "published": "2026-12-04"
+          },
+          {
+            "title": "BLS Jobs Numbers Surprise: -6K, +4.0% Unemployment",
+            "publisher": "Zacks",
+            "published": "2026-12-04"
+          },
+          {
+            "title": "S&P 500, Nasdaq End Higher As Investors Digest Jensen Huang’s Public Testimony — NVDA, COIN, AI, TSLA In Focus",
+            "publisher": "Stocktwits",
+            "published": "2026-12-03"
+          },
+          {
+            "title": "The Dow Is Up 6.5% in 7 Days While Nvidia Drags Tech Down",
+            "publisher": "24/7 Wall St.",
+            "published": "2026-12-03"
+          },
+          {
+            "title": "Wes Moss Explains How One Stock Can Sink the Dow on a Good Market Day",
+            "publisher": "24/7 Wall St.",
+            "published": "2026-12-03"
+          }
+        ]
+      },
+      "earnings_in_window": false,
       "yesterday": {
         "call": "",
         "result": "n/a",
@@ -320,18 +416,50 @@
         "invalidation": null
       },
       "reasons": [
-        "สอดคล้องกับ quant_signal: แม้อยู่ใน trend_regime ขาลง แต่ RSI14 ร่วงลงสู่ระดับ 27.05 และ bb_pctb อยู่ที่ -0.03 เข้าสู่สภาวะ Oversold อย่างหนัก",
-        "ราคาปรับลงมาที่ 450.00 ใกล้เคียงกับแนวรับเชิงโครงสร้าง SMA200 ที่ 447.12 (dist_sma200_atr +0.18) และ support 446.13 ซึ่งมีโอกาสชะลอการลงเพื่อทำ Technical Rebound"
+        "RSI14 ปรับตัวลงสู่ 27.05 และ bb_pctb ที่ -0.03 เข้าสู่เขต Oversold รุนแรงตรงตาม quant_signal",
+        "ราคายังประคองตัวเหนือ SMA200 ที่ 447.12 (+0.18 ATR) และอยู่ใกล้แนวรับสำคัญ 446.13 ทำให้มีโอกาสเกิด Technical Rebound"
       ],
       "risks": [
-        "โมเมนตัมขาลงระยะสั้นยังรุนแรง (ret_20d -16.03%, macd_hist_atr -0.31) หากหลุดแนวรับ 446.13 อาจเกิดการ Sell-off รอบใหม่"
+        "โมเมนตัมระยะสั้นเป็นลบมาก ret_20d ติดลบ -16.03% หากหลุด 446.13 อาจเกิดคลื่นแรงขายซ้ำ"
       ],
-      "catalyst": "การดูดซับแรงขายบริเวณแนวรับจิตวิทยาและเส้นค่าเฉลี่ย 200 วัน",
+      "catalyst": "การปรับมุมมองเชิงพาณิชย์ของ Cloud และ AI รวมถึงข้อกังวลด้านการเติบโต",
       "long_term": {
-        "view": "จับตาจังหวะ Mean Reversion หลังเกิดภาวะ Oversold ลึกบริเวณ SMA200",
-        "zone": "แนวรับ 446.13 / แนวต้าน 509.15"
+        "view": "รอทดสอบการสร้างฐานที่แนวรับสำคัญ SMA200 หลังภาวะ Oversold",
+        "zone": "แนวรับ 446.13 - แนวต้าน 509.15"
       },
       "search_grounding": false,
+      "events": {
+        "earnings_date": "2027-01-27",
+        "trading_days_to_earnings": 35,
+        "headlines": [
+          {
+            "title": "OpenAI’s CFO Annualized Its Ad Revenue Off “One Day.” That’s a Problem for Microsoft’s Biggest AI Stake",
+            "publisher": "TIKR",
+            "published": "2026-12-06"
+          },
+          {
+            "title": "Kevin O’Leary Says He ‘Got Slaughtered’ Before He Capped Every Stock at 5%. A 66-Year-Old With $1 Million in an S&P 500 Index Fund Is Over That Line 3 Times",
+            "publisher": "24/7 Wall St.",
+            "published": "2026-12-06"
+          },
+          {
+            "title": "I Wouldn't Sell Vanguard's Tech ETF Now. Here's What Would Change My Mind.",
+            "publisher": "Motley Fool",
+            "published": "2026-12-06"
+          },
+          {
+            "title": "Bill Gates Just Warned AI Will Erase Jobs. His Foundation Sold Its Last Microsoft Share, and Garbage Trucks Now Pay Him and the Foundation About $1 Million a Da",
+            "publisher": "24/7 Wall St.",
+            "published": "2026-12-06"
+          },
+          {
+            "title": "Apple, Google and Microsoft issue a rare warning on encryption",
+            "publisher": "TheStreet",
+            "published": "2026-12-06"
+          }
+        ]
+      },
+      "earnings_in_window": false,
       "yesterday": {
         "call": "",
         "result": "n/a",
@@ -381,18 +509,52 @@
         "invalidation": 177.28
       },
       "reasons": [
-        "โครงสร้างราคาอยู่ใน trend_regime ขาลงชัดเจน โดยราคา 138.81 ต่ำกว่า SMA20 (157.08), SMA50 (194.71) และต่ำกว่า SMA200 (201.77) อย่างมีนัยสำคัญด้วย dist_sma200_atr -5.45",
-        "Relative Strength อ่อนแอกว่าตลาดอย่างมาก โดย rs_20d_vs_spy อยู่ที่ -22.89% ควบคู่กับผลตอบแทน ret_20d -23.56% และ ret_60d -36.43%"
+        "ดัชนีภาพรวมอยู่ใน trend_regime ขาลงและหลุด SMA200 ในภาวะที่ตลาดเข้าสู่โหมด Risk-off",
+        "ราคาหุ้น NVDA อยู่ต่ำกว่าเส้น SMA20, SMA50 และ SMA200 โดยมีค่า ret_20d ที่ -23.56% และ rs_20d_vs_spy ที่ -22.89%",
+        "quant_signal บ่งชี้สถานะ bear จากโครงสร้างราคาและค่า RSI ที่ระดับ 34.56"
       ],
       "risks": [
-        "เครื่องชี้โมเมนตัมเริ่มเข้าสู่เขตขายมากเกินไป โดย RSI14 อยู่ที่ 34.56 และ bb_pctb อยู่ที่ 0.16 ใกล้แนวรับ 124.50 อาจมีการดีดตัวทางเทคนิคระยะสั้น"
+        "ค่า RSI อยู่ในโซนต่ำ (34.56) และ bb_pctb อยู่ที่ 0.16 ซึ่งอาจเสี่ยงต่อภาวะ Oversold ระยะสั้น",
+        "วันประกาศงบยังอีกยาวไกล (54 วัน) แต่ข่าวพาดหัวความกังวลด้านกฎระเบียบและบรรยากาศตลาดยังคงกดดัน"
       ],
-      "catalyst": "ภาวะ Risk-off ในตลาดกดดันแรงขายต่อเนื่องในกลุ่ม Semiconductor",
+      "catalyst": "ความชัดเจนของประเด็นการเมืองและงบประมาณสหรัฐฯ รวมถึงความเชื่อมั่นของหุ้นกลุ่มเทคโนโลยีขนาดใหญ่",
       "long_term": {
-        "view": "แนวโน้มขาลงต่อเนื่องจนกว่าจะกลับมายืนเหนือแนวต้าน SMA50 ได้",
-        "zone": "แนวรับ 124.50 / แนวต้าน 171.50"
+        "view": "ระมัดระวังในระยะสั้นถึงกลางจากแรงกดดันขาลงและภาพรวมตลาดเทคโนโลยีที่ถูกลดความร้อนแรง",
+        "zone": "แนวรับสำคัญบริเวณ 124.50 ถึง 118.72 (bull_invalidation)"
       },
       "search_grounding": false,
+      "events": {
+        "earnings_date": "2027-02-24",
+        "trading_days_to_earnings": 54,
+        "headlines": [
+          {
+            "title": "Jensen Huang's Washington disaster could become Nvidia investors' nightmare",
+            "publisher": "Yahoo Finance",
+            "published": "2026-12-06"
+          },
+          {
+            "title": "A higher-stakes Fed meeting, chip earnings, and more Nvidia fallout: What to watch this week",
+            "publisher": "Yahoo Finance",
+            "published": "2026-12-06"
+          },
+          {
+            "title": "Dan Ives Calls Nvidia Scrutiny A ‘Dark Day’ For Jensen Huang, Sees Leadership Changes Ahead — Tech Bull Says This Stock Is His ‘Single Best Buy’",
+            "publisher": "Stocktwits",
+            "published": "2026-12-06"
+          },
+          {
+            "title": "Walmart's E-Commerce Is Growing Faster Than Amazon's. Is It the Better Buy for the Holiday Season?",
+            "publisher": "Motley Fool",
+            "published": "2026-12-06"
+          },
+          {
+            "title": "Dow Jones Futures Loom With Nvidia Accounting, 23-Hour Trading In Focus",
+            "publisher": "Investor's Business Daily",
+            "published": "2026-12-06"
+          }
+        ]
+      },
+      "earnings_in_window": false,
       "yesterday": {
         "call": "",
         "result": "n/a",
@@ -406,7 +568,7 @@
       "move_atr": 0.76,
       "analysis_mode": "short",
       "last_full_date": "2026-12-02",
-      "bias": "neutral",
+      "bias": "bear",
       "confidence": 50,
       "confidence_raw": 50,
       "horizon": "3d",
@@ -439,21 +601,55 @@
       "levels": {
         "support": 101.91,
         "resistance": 142.18,
-        "invalidation": null
+        "invalidation": 147.5
       },
       "reasons": [
-        "สวนทางกับ quant_signal (bear) เนื่องจากโมเมนตัมระยะสั้น-กลางยังแข็งแกร่งสวนตลาด (ret_5d +10.73%, ret_20d +6.80%, rs_20d_vs_spy +7.47%) และราคายังยืนเหนือ SMA20 (126.28) โดย dist_sma20_atr อยู่ที่ +0.57",
-        "RSI14 อยู่ในระดับสมดุลที่ 49.81 และ bb_pctb 0.65 สะท้อนการแกว่งตัวออกข้าง (sideways) พักฐานมากกว่าการลงต่อเนื่องในทันที"
+        "โครงสร้างแนวโน้มหลักยังคงเป็นขาลง (trend_regime: down) แม้จะมีช่วงรีบาวด์ระยะสั้น",
+        "quant_signal บ่งชี้สถานะ bear เนื่องจากราคาและ SMA20 อยู่ต่ำกว่า SMA50",
+        "บรรยากาศตลาดโดยรวม (Macro) เป็น Risk-off และกลุ่ม Semiconductor เผชิญแรงขายทำกำไร"
       ],
       "risks": [
-        "ภาพรวมใหญ่ trend_regime ยังเป็นขาลงตาม quant_signal โดยราคาอยู่ต่ำกว่า SMA50 (146.55) และอาจได้รับแรงกดดันจาก Sentiment ลบของกลุ่ม Semiconductor"
+        "ค่า ret_5d และ ret_20d เป็นบวกในระยะสั้น (10.73% และ 6.8%) แสดงถึงแรงซื้อสะสมบางส่วน",
+        "RSI อยู่ที่ระดับ 49.81 ซึ่งเป็นกลางและยังไม่แสดงสัญญาณทิศทางที่ชัดเจน"
       ],
-      "catalyst": "การหมุนเวียนกลุ่มย่อยในเซมิคอนดักเตอร์ระหว่างตัวที่แข็งแกร่งกับตัวที่อ่อนแอ",
+      "catalyst": "ทิศทางราคาของหุ้นกลุ่มเซมิคอนดักเตอร์ทั่วโลกและข่าวความคืบหน้าเรื่องกำลังการผลิตหน่วยความจำ",
       "long_term": {
-        "view": "แกว่งตัวสร้างฐานในกรอบเพื่อรอสะสมกำลัง",
-        "zone": "แนวรับ 101.91 / แนวต้าน 142.18"
+        "view": "พักฐานในกรอบกว้างเพื่อรอความชัดเจนของอุปสงค์ AI Memory ในปี 2027",
+        "zone": "แนวรับสำคัญบริเวณ 101.91 และจุด Bull Invalidation ที่ 96.59"
       },
       "search_grounding": false,
+      "events": {
+        "earnings_date": "2027-01-27",
+        "trading_days_to_earnings": 35,
+        "headlines": [
+          {
+            "title": "Prediction: This Is What Will Happen to Micron's Stock Price in 2027",
+            "publisher": "Motley Fool",
+            "published": "2026-12-06"
+          },
+          {
+            "title": "5 Best All-Time Low Stocks to Buy for 2027",
+            "publisher": "Insider Monkey",
+            "published": "2026-12-06"
+          },
+          {
+            "title": "Micron’s President Says It Had “Between 10 and 15” DRAM Rivals in 2000. Now It Has 2",
+            "publisher": "TIKR",
+            "published": "2026-12-05"
+          },
+          {
+            "title": "3 AI Memory Stocks to Watch After the Solidigm NAND Project Cancellation",
+            "publisher": "Simply Wall St.",
+            "published": "2026-12-05"
+          },
+          {
+            "title": "SK Hynix (KOSE:A000660) Stock May Be Undervalued On Buyback And US Factory Plan",
+            "publisher": "Simply Wall St.",
+            "published": "2026-12-05"
+          }
+        ]
+      },
+      "earnings_in_window": false,
       "yesterday": {
         "call": "",
         "result": "n/a",
@@ -503,18 +699,52 @@
         "invalidation": 24.63
       },
       "reasons": [
-        "สอดคล้องกับ quant_signal (bear) ภายใต้ trend_regime ขาลง โดยราคา 19.76 หลุดต่ำกว่า SMA20 (22.39) และอยู่ต่ำกว่า SMA200 (47.19) อย่างรุนแรงด้วย dist_sma200_atr -13.44",
-        "ผลตอบแทนระยะกลางติดลบหนักสะท้อนแรงขายรุนแรง โดย ret_60d อยู่ที่ -50.45% และราคาปรับตัวลดลงจากจุดสูงสุดถึง -82.92%"
+        "ราคาหุ้นปรับตัวลดลงแรง (-13.03%) หลุดต่ำกว่าเส้น SMA20, SMA50 และ SMA200 อย่างชัดเจน",
+        "trend_regime อยู่ในขาลงและอยู่ไกลจากค่า SMA200 (dist_sma200_atr: -13.44)",
+        "quant_signal บ่งชี้ทิศทาง bear ตามเงื่อนไขราคาและค่า RSI ที่ระดับ 38.0"
       ],
       "risks": [
-        "bb_pctb ลงมาแตะ 0.19 และ RSI14 อยู่ที่ 38.00 ใกล้แนวรับสำคัญ 17.28 อาจมีแรงดึงกลับทางเทคนิค (dead cat bounce)"
+        "หุ้นอยู่ในกลุ่มพลังงานนิวเคลียร์ซึ่งมีความผันผวนสูงและมักมีข่าวเชิงบวกจากกระแสพลังงานสะอาดเข้ามาสนับสนุนเป็นระยะ",
+        "ราคาเคลื่อนไหวใกล้โซนแนวรับสำคัญ อาจเกิดแรงซื้อเก็งกำไรระยะสั้นได้"
       ],
-      "catalyst": "แรงเทขายสินทรัพย์เก็งกำไรสูงในภาวะตลาด Risk-off",
+      "catalyst": "ข่าวพาดหัวและความสนใจในหุ้นกลุ่มพลังงานสะอาดและนิวเคลียร์",
       "long_term": {
-        "view": "แนวโน้มขาลงเชิงโครงสร้าง รอปัจจัยพื้นฐานหนุนและการสร้างฐานราคาใหม่",
-        "zone": "แนวรับ 17.28 / แนวต้าน 23.61"
+        "view": "แนวโน้มหลักยังคงอ่อนแอหลังจากการพักตัวลงมาจากจุดสูงสุด แต่มีเรื่องราวระยะยาวจากความต้องการพลังงาน",
+        "zone": "แนวรับหลัก 17.28 และจุด Bull Invalidation ที่ 16.26"
       },
       "search_grounding": false,
+      "events": {
+        "earnings_date": "2027-03-16",
+        "trading_days_to_earnings": 68,
+        "headlines": [
+          {
+            "title": "Nuclear Stocks Are Rallying Again. If I Could Own Only 1 Through 2030, This Would Be It.",
+            "publisher": "Motley Fool",
+            "published": "2026-12-06"
+          },
+          {
+            "title": "Oklo vs. Constellation: Build New Reactors or Own Existing Ones? Which Nuclear Bet Is Safer?",
+            "publisher": "Motley Fool",
+            "published": "2026-12-05"
+          },
+          {
+            "title": "UBS Just Cut Its Oklo Target From $41 to $26",
+            "publisher": "TIKR",
+            "published": "2026-12-05"
+          },
+          {
+            "title": "Oklo Inc. (OKLO) Take a Nasty Hit as Traders Retreat",
+            "publisher": "Insider Monkey",
+            "published": "2026-12-05"
+          },
+          {
+            "title": "What Does Oklo (OKLO) Oklahoma Waste Pilot Mean For Its Nuclear Story?",
+            "publisher": "Simply Wall St.",
+            "published": "2026-12-05"
+          }
+        ]
+      },
+      "earnings_in_window": false,
       "yesterday": {
         "call": "",
         "result": "n/a",
@@ -529,8 +759,8 @@
       "analysis_mode": "short",
       "last_full_date": "2026-12-02",
       "bias": "bull",
-      "confidence": 55,
-      "confidence_raw": 55,
+      "confidence": 52,
+      "confidence_raw": 52,
       "horizon": "3d",
       "features": {
         "ret_1d": 2.38,
@@ -564,18 +794,50 @@
         "invalidation": 1320.8
       },
       "reasons": [
-        "โครงสร้างราคาอยู่ในแนวโน้มขาขึ้นแข็งแกร่ง (trend_regime: up, ret_60d: 26.81%) ยืนเหนือ SMA50 (1310.28) และ SMA200 (1134.16) ชัดเจน",
-        "แสดง Relative Strength แข็งแกร่งสวนตลาด (rs_20d_vs_spy: 5.02, ret_20d: 4.35%) สะท้อนการหมุนเงินเข้ากลุ่ม Healthcare ปลอดภัย"
+        "แนวโน้มระยะกลาง-ยาวแข็งแกร่ง trend_regime เป็น up ยืนเหนือ SMA20 ที่ 1399.41 และ SMA200 ที่ 1134.16 ด้วย dist_sma200_atr สูงถึง 6.91",
+        "แข็งแกร่งกว่าตลาดชัดเจนด้วยค่า rs_20d_vs_spy อยู่ที่ 5.02% และ ret_60d เติบโต 26.81% ขณะที่ RSI14 อยู่ที่ 59.62"
       ],
       "risks": [
-        "ราคาเข้าใกล้แนวต้านสำคัญ 1436.99 และโมเมนตัม macd_hist_atr ชะลอตัวอยู่ที่ -0.11 โดยมี bull_invalidation ที่ 1320.80"
+        "ราคาใกล้ทดสอบแนวต้าน 1436.99 (pct_from_high -3.47%) และมี macd_hist_atr ติดลบเล็กน้อยที่ -0.11"
       ],
-      "catalyst": "กระแส Sector Rotation เข้าสู่หุ้น Healthcare ปลอดภัยท่ามกลางแรงเทขายในตลาดวงกว้าง",
+      "catalyst": "กระแสความต้องการยารักษาโรคอ้วนและเบาหวาน GLP-1 หนุนการประเมินมูลค่าต่อเนื่อง",
       "long_term": {
-        "view": "Bullish จากการเป็นผู้นำกลุ่ม Healthcare และโครงสร้างขาขึ้นระยะยาวเหนือ SMA200 ชัดเจน",
+        "view": "ขาขึ้นต่อเนื่องตามการเติบโตของรายได้ยาหลัก",
         "zone": "1310.28 - 1341.76"
       },
       "search_grounding": false,
+      "events": {
+        "earnings_date": "2027-02-03",
+        "trading_days_to_earnings": 40,
+        "headlines": [
+          {
+            "title": "Eli Lilly Is Up 40% in a Year. Guggenheim Still Sees Room to Run to $1,553",
+            "publisher": "TIKR",
+            "published": "2026-12-06"
+          },
+          {
+            "title": "Eli Lilly Stock Is Near $1,400 a Share. Is a Stock Split Next?",
+            "publisher": "Motley Fool",
+            "published": "2026-12-05"
+          },
+          {
+            "title": "AbbVie Is Up 143% in Five Years. Can It Keep Delivering for Income Investors?",
+            "publisher": "24/7 Wall St.",
+            "published": "2026-12-05"
+          },
+          {
+            "title": "Everyone Is Watching Eli Lilly’s Weight-Loss Drugs. Few Are Watching Its Dividend",
+            "publisher": "24/7 Wall St.",
+            "published": "2026-12-05"
+          },
+          {
+            "title": "5 Most Popular GLP-1 and Weight Loss Drug Stocks Among Hedge Funds Heading Into 2027",
+            "publisher": "Insider Monkey",
+            "published": "2026-12-05"
+          }
+        ]
+      },
+      "earnings_in_window": false,
       "yesterday": {
         "call": "",
         "result": "n/a",
@@ -625,18 +887,50 @@
         "invalidation": 33.61
       },
       "reasons": [
-        "แนวโน้มราคาเป็นขาขึ้นต่อเนื่อง (trend_regime: up) ยืนเหนือ SMA20 (35.33), SMA50 (34.62) และ SMA200 (32.96) ครบทุกเส้น",
-        "ทำหน้าที่เป็นสินทรัพย์หลบภัยปันผลสูงชนะตลาด (rs_20d_vs_spy: 1.49) พร้อมโมเมนตัม macd_hist_atr เป็นบวกที่ 0.05"
+        "โครงสร้างกราฟอยู่ใน trend_regime ขาขึ้น ยืนเหนือ SMA50 ที่ 34.62 และ SMA200 ที่ 32.96 ด้วย dist_sma50_atr 2.22",
+        "ทำหน้าที่เป็นสินทรัพย์ป้องกันความเสี่ยงได้ดีในสภาวะตลาด Risk-off ด้วย rs_20d_vs_spy เป็นบวกที่ 1.49% และ macd_hist_atr อยู่ที่ 0.05"
       ],
       "risks": [
-        "ราคาประชิดแนวต้าน 36.03 โดยมี bull_invalidation อยู่ที่ 33.61 และการเคลื่อนไหวรายวันค่อนข้างแคบ"
+        "ราคาเข้าใกล้แนวต้าน 36.03 (pct_from_high -1.84%) ขณะที่ vol_ratio_20d อยู่ที่ 0.88 สะท้อนปริมาณซื้อขายยังไม่หนาแน่น"
       ],
-      "catalyst": "การหมุนเวียนเม็ดเงินเข้าสู่ Dividend ETF เพื่อลดความเสี่ยงจากภาวะ Risk-off ในตลาด",
+      "catalyst": "กระแสเงินทุนย้ายเข้าสู่กลุ่ม Defensive และ Dividend ETFs ท่ามกลางความเสี่ยง Government Shutdown",
       "long_term": {
-        "view": "Bullish เพื่อการสะสมกระแสเงินสดจากเงินปันผลในภาวะตลาดผันผวน",
-        "zone": "33.86 - 34.62"
+        "view": "สะสมเพื่อรับกระแสเงินสดจากเงินปันผลและลดความผันผวนของพอร์ต",
+        "zone": "34.62 - 35.33"
       },
       "search_grounding": false,
+      "events": {
+        "earnings_date": null,
+        "trading_days_to_earnings": null,
+        "headlines": [
+          {
+            "title": "The Best Index Funds to Buy With Your First $1,000 in 2027",
+            "publisher": "Motley Fool",
+            "published": "2026-12-06"
+          },
+          {
+            "title": "Skip the Stock Picking: $90,000 Across These 3 Dividend ETFs Pays More Than $2,500 a Year",
+            "publisher": "24/7 Wall St.",
+            "published": "2026-12-05"
+          },
+          {
+            "title": "SCHD vs. VOO: Which One Holds Up Better When the Market Drops?",
+            "publisher": "Motley Fool",
+            "published": "2026-12-05"
+          },
+          {
+            "title": "SCHD's Dividend Has Stalled. What Could $1,000 Become in 10 Years if Growth Stays Slow?",
+            "publisher": "Motley Fool",
+            "published": "2026-12-04"
+          },
+          {
+            "title": "Up 29.5%, Here's What It Would Take for SCHD to Crush the S&P 500 Again in 2027",
+            "publisher": "Motley Fool",
+            "published": "2026-12-04"
+          }
+        ]
+      },
+      "earnings_in_window": false,
       "yesterday": {
         "call": "",
         "result": "n/a",
@@ -686,18 +980,50 @@
         "invalidation": 111.69
       },
       "reasons": [
-        "โครงสร้างราคาเข้าสู่แนวโน้มขาลง (trend_regime: down, ret_60d: -11.98%) หลุดต่ำกว่า SMA20 (107.34), SMA50 (116.47) และ SMA200 (111.19)",
-        "ถูกกดดันหนักจากการเทขายกลุ่ม Semiconductor และ Big Tech ส่งผลให้ rs_20d_vs_spy ติดลบ -0.97"
+        "แนวโน้ม trend_regime เป็น down ชัดเจน ราคาหลุดต่ำกว่าทั้ง SMA50 ที่ 116.47 และ SMA200 ที่ 111.19 โดยมี dist_sma50_atr ติดลบ -2.97",
+        "ผลการดำเนินงานระยะกลางอ่อนแอกว่าตลาดอย่างมาก ด้วย ret_60d อยู่ที่ -11.98% และ rs_20d_vs_spy ติดลบ -0.97%"
       ],
       "risks": [
-        "RSI14 ปรับตัวลงมาที่ 43.07 และ macd_hist_atr เป็นบวก 0.19 อาจเกิด Technical Rebound ทดสอบแนวต้าน 109.81 (bear_invalidation: 111.69)"
+        "ตัวชี้วัด macd_hist_atr ยังคงแสดงค่าบวกที่ 0.19 และ bb_pctb ที่ 0.36 อาจทำให้เกิดการดีดตัวทางเทคนิคสั้นๆ ก่อนลงต่อ"
       ],
-      "catalyst": "แรงขายทำกำไรอย่างหนักในกลุ่ม Semiconductor และเทคโนโลยีขนาดใหญ่",
+      "catalyst": "แรงเทขายทำกำไรกลุ่ม Big Tech และความกังวลต่อแนวโน้มอัตราดอกเบี้ยก่อนการประชุม Fed",
       "long_term": {
-        "view": "Bearish ในระยะกลางจนกว่าราคาจะสามารถกลับขึ้นมายืนเหนือแนวต้าน SMA200 ได้อย่างมั่นคง",
-        "zone": "95.23 - 97.11"
+        "view": "ระมัดระวังและรอสัญญาณการสร้างฐานเหนือแนวรับสำคัญ",
+        "zone": "97.11 - 105.00"
       },
       "search_grounding": false,
+      "events": {
+        "earnings_date": null,
+        "trading_days_to_earnings": null,
+        "headlines": [
+          {
+            "title": "I Wouldn't Sell Vanguard's Tech ETF Now. Here's What Would Change My Mind.",
+            "publisher": "Motley Fool",
+            "published": "2026-12-06"
+          },
+          {
+            "title": "Skip the Stock Picking: $90,000 Across These 3 Dividend ETFs Pays More Than $2,500 a Year",
+            "publisher": "24/7 Wall St.",
+            "published": "2026-12-05"
+          },
+          {
+            "title": "Tech ETF Areas That Benefit From Rising Cybersecurity Demand",
+            "publisher": "Zacks",
+            "published": "2026-12-04"
+          },
+          {
+            "title": "Grab These 4 ETFs to Own Apple Like Warren Buffett",
+            "publisher": "Zacks",
+            "published": "2026-12-04"
+          },
+          {
+            "title": "3 Funds With Software Exposure As Post Quantum Encryption Looms",
+            "publisher": "Simply Wall St.",
+            "published": "2026-12-03"
+          }
+        ]
+      },
+      "earnings_in_window": false,
       "yesterday": {
         "call": "",
         "result": "n/a",
@@ -747,18 +1073,51 @@
         "invalidation": 40.95
       },
       "reasons": [
-        "แนวโน้มระยะสั้นและกลางเป็น uptrend โดยราคา 44.97 ยืนเหนือทั้ง SMA20 (43.98) และ SMA50 (43.87) พร้อม RSI14 ระดับ 54.58",
-        "ได้รับอานิสงส์จาก Sector Rotation เข้ากลุ่ม Defensive Healthcare ในช่วงตลาด Risk-off ส่งผลให้ rs_20d_vs_spy เป็นบวก 1.41"
+        "ดัชนีชี้วัด trend_regime อยู่ในขาขึ้นโดยมี close และ SMA20 อยู่เหนือ SMA50 พร้อมค่า RSI อยู่ที่ 54.58 [quant_signal]",
+        "มีอัตราผลตอบแทนเปรียบเทียบกับ SPY ในช่วง 20 วันเป็นบวกที่ rs_20d_vs_spy = 1.41 และ macd_hist_atr เป็นบวกที่ 0.08"
       ],
       "risks": [
-        "ภาพระยะยาวยังอยู่ต่ำกว่า SMA200 (51.69) ด้วย dist_sma200_atr ที่ -4.50 และมีแนวต้านใกล้เคียงที่ 45.70"
+        "ราคายังอยู่ต่ำกว่าเส้น SMA200 โดย dist_sma200_atr เท่ากับ -4.5",
+        "สภาพตลาดภาพรวมอยู่ในภาวะ Risk-off และ SPY อยู่ในเทรนด์ขาลงหลุด SMA200"
       ],
-      "catalyst": "แรงซื้อสลับเข้ากลุ่ม Healthcare เพื่อลดความเสี่ยงจากตลาดเทขาย",
+      "catalyst": "ความคืบหน้าข่าวการอนุมัติผลิตภัณฑ์ทางการแพทย์ใหม่จาก FDA",
       "long_term": {
-        "view": "ฟื้นตัวแบบค่อยเป็นค่อยไปในกรอบสะสม",
-        "zone": "41.70 - 45.70"
+        "view": "Bullish",
+        "zone": "โซนสะสมหุ้นบริเวณแนวรับ 41.7 และ bull_invalidation ที่ 40.95"
       },
       "search_grounding": false,
+      "events": {
+        "earnings_date": "2027-02-10",
+        "trading_days_to_earnings": 45,
+        "headlines": [
+          {
+            "title": "Boston Scientific Stock Is Down 55%. Is It Time to Buy the Dip?",
+            "publisher": "24/7 Wall St.",
+            "published": "2026-12-05"
+          },
+          {
+            "title": "Boston Scientific Stock: Can It Rise 30%?",
+            "publisher": "Trefis",
+            "published": "2026-12-04"
+          },
+          {
+            "title": "9 Big Funds Bought Abbott Laboratories Last Quarter, While 8 Sold. Who’s Right?",
+            "publisher": "TIKR",
+            "published": "2026-12-04"
+          },
+          {
+            "title": "Can Medtronic's Spyral+ FDA Approval Accelerate Hypertension Growth?",
+            "publisher": "Zacks",
+            "published": "2026-12-04"
+          },
+          {
+            "title": "Boston Scientific wins FDA approval for IVL catheter to challenge J&J",
+            "publisher": "MedTech Dive",
+            "published": "2026-12-04"
+          }
+        ]
+      },
+      "earnings_in_window": false,
       "yesterday": {
         "call": "",
         "result": "n/a",
@@ -773,8 +1132,8 @@
       "analysis_mode": "short",
       "last_full_date": "2026-11-30",
       "bias": "bear",
-      "confidence": 52,
-      "confidence_raw": 52,
+      "confidence": 50,
+      "confidence_raw": 50,
       "horizon": "3d",
       "features": {
         "ret_1d": -4.29,
@@ -808,18 +1167,50 @@
         "invalidation": 357.86
       },
       "reasons": [
-        "โครงสร้างหลักเป็นขาลง (trend_regime: down) ราคา 315.64 และ SMA20 (296.82) ยังอยู่ต่ำกว่า SMA50 (349.33) และ SMA200 (423.47)",
-        "แรงกดดันจากการเทขายอย่างหนักในกลุ่ม Semiconductors ตามภาพ Macro ส่งผลให้ภาพรวม 60 วันยังติดลบถึง -31.52% [R002]"
+        "quant_signal ระบุแนวโน้มขาลงเนื่องจาก close และ SMA20 อยู่ต่ำกว่า SMA50",
+        "ภาพรวมกลุ่ม Semiconductor และตลาดได้รับแรงกดดันจากภาวะ Risk-off รุนแรง"
       ],
       "risks": [
-        "การฟื้นตัวระยะสั้น 20 วันยังแข็งแรง (ret_20d +17.94%, rs_20d_vs_spy +18.61) และราคายังยืนเหนือ SMA20 ได้"
+        "ยังมีแรงส่งบวกระยะสั้นจาก ret_5d ที่ 8.06% และ ret_20d ที่ 17.94%"
       ],
-      "catalyst": "แรงขายทำกำไรและปรับลดความเสี่ยงในหุ้นกลุ่มชิปและฮาร์ดแวร์",
+      "catalyst": "การประกาศทิศทางงบการเงินและข่าวการลงทุนในกลุ่มโครงสร้างพื้นฐาน AI",
       "long_term": {
-        "view": "รอทดสอบแนวรับเพื่อประเมินฐานราคา",
-        "zone": "244.77 - 344.80"
+        "view": "Bearish",
+        "zone": "โซนแนวรับสำคัญบริเวณ 244.77 และ bear_invalidation ที่ 357.86"
       },
       "search_grounding": false,
+      "events": {
+        "earnings_date": "2027-01-28",
+        "trading_days_to_earnings": 36,
+        "headlines": [
+          {
+            "title": "Micron Is Down 11% in a Month. Goldman Sachs Just Upgraded It to Buy With a $1,100 Target. Can MU Get Back to $800?",
+            "publisher": "24/7 Wall St.",
+            "published": "2026-12-05"
+          },
+          {
+            "title": "Kioxia Files for a U.S. Listing as Micron Stock Sits 42% Below Its High",
+            "publisher": "24/7 Wall St.",
+            "published": "2026-12-05"
+          },
+          {
+            "title": "Cisco Stock And AI Infrastructure Names Worth Watching Before the Fed Decision",
+            "publisher": "Simply Wall St.",
+            "published": "2026-12-05"
+          },
+          {
+            "title": "Stock Market Today, Dec. 4: Sandisk Rises Despite Goldman Sachs Target Cut and Competition Headlines",
+            "publisher": "Motley Fool",
+            "published": "2026-12-04"
+          },
+          {
+            "title": "Does SanDisk Stock's Big Year Change Anything?",
+            "publisher": "Trefis",
+            "published": "2026-12-04"
+          }
+        ]
+      },
+      "earnings_in_window": false,
       "yesterday": {
         "call": "",
         "result": "n/a",
@@ -834,8 +1225,8 @@
       "analysis_mode": "short",
       "last_full_date": "2026-12-02",
       "bias": "bear",
-      "confidence": 54,
-      "confidence_raw": 54,
+      "confidence": 55,
+      "confidence_raw": 55,
       "horizon": "3d",
       "features": {
         "ret_1d": -2.97,
@@ -869,18 +1260,50 @@
         "invalidation": 70.4
       },
       "reasons": [
-        "แนวโน้มใหญ่เป็นขาลงชัดเจน (trend_regime: down) ราคา 66.05 อยู่ต่ำกว่าทั้ง SMA20 (66.45), SMA50 (76.08) และ SMA200 (98.00)",
-        "ความแข็งแกร่งสัมพัทธ์ต่ำกว่าดัชนีตลาด โดย rs_20d_vs_spy อยู่ที่ -2.67 และผลตอบแทน 60 วันติดลบหนัก -32.20%"
+        "quant_signal ยืนยันขาลงตามกฎ downtrend: close และ SMA20 อยู่ต่ำกว่า SMA50",
+        "dist_sma200_atr อยู่ที่ระดับ -10.03 และ rs_20d_vs_spy ติดลบที่ -2.67 แสดงถึงความอ่อนแอกว่าตลาด"
       ],
       "risks": [
-        "MACD hist ATR ยังแสดงค่าบวกอ่อนๆ ที่ 0.35 และมีแนวรับรองรับที่บริเวณ 56.75"
+        "ราคามีการฟื้นตัวระยะสั้น 5 วันล่าสุด (ret_5d) ที่ 3.25%"
       ],
-      "catalyst": "ความกังวลและแรงขายในกลุ่มพลังงานทางเลือกท่ามกลางการถอนสภาพคล่องในตลาด",
+      "catalyst": "ข่าวสารเกี่ยวกับโครงสร้างราคาแร่ยูเรเนียมและความคืบหน้าของการ IPO บริษัทในเครือ",
       "long_term": {
-        "view": "ชะลอการลงทุนจนกว่าจะยืนเหนือ SMA50 ได้อย่างมั่นคง",
-        "zone": "56.75 - 68.81"
+        "view": "Bearish",
+        "zone": "โซนแนวรับหลักที่ 56.75 และ bear_invalidation ที่ 70.4"
       },
       "search_grounding": false,
+      "events": {
+        "earnings_date": "2027-02-12",
+        "trading_days_to_earnings": 47,
+        "headlines": [
+          {
+            "title": "Cameco (TSX:CCO) Pullback Puts Its Valuation Case Back In Focus",
+            "publisher": "Simply Wall St.",
+            "published": "2026-12-05"
+          },
+          {
+            "title": "10 High-Flying Stocks That Can’t Risk an Earnings Miss",
+            "publisher": "Insider Monkey",
+            "published": "2026-12-05"
+          },
+          {
+            "title": "Centrus Stock Is Down 65% in a Year—The Questions Its Investor Day Has to Answer Monday",
+            "publisher": "MarketBeat",
+            "published": "2026-12-04"
+          },
+          {
+            "title": "UEC Gears Up to Report Q1 Earnings: What's in Store for the Stock?",
+            "publisher": "Zacks",
+            "published": "2026-12-04"
+          },
+          {
+            "title": "Westinghouse Is Heading for an IPO. Here’s What Cameco Shareholders Should Watch Before It Prices.",
+            "publisher": "Motley Fool",
+            "published": "2026-12-04"
+          }
+        ]
+      },
+      "earnings_in_window": false,
       "yesterday": {
         "call": "",
         "result": "n/a",
