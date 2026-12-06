@@ -1,4 +1,4 @@
-# ProTrade | 6-in-1 Self-Evolving Quant Terminal (GitHub Edition v4.5.0)
+# ProTrade | 6-in-1 Self-Evolving Quant Terminal (GitHub Edition v4.5.1)
 
 [![Tests](https://github.com/ropee1407/protrade-terminal/actions/workflows/tests.yml/badge.svg)](https://github.com/ropee1407/protrade-terminal/actions/workflows/tests.yml)
 
@@ -46,6 +46,7 @@
 | `FORCE_RUN` | `false` | Re-run even if today's trading day is already done |
 | `USE_SEARCH` | `false` | Enable Gemini search grounding (turns off JSON schema mode; prefer the built-in events) |
 | `FETCH_EVENTS` | `true` | Fetch earnings dates and headlines from Yahoo Finance |
+| `OVERLOAD_RETRY_WAITS` | `30,60` | When a model answers 503 (overloaded), wait these many seconds and retry the same model before trying the next one. The model used is recorded per ticker (`model`). |
 
 ## Run locally
 

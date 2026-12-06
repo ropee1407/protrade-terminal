@@ -31,12 +31,14 @@ ET = ZoneInfo("America/New_York")
 BKK = ZoneInfo("Asia/Bangkok")
 DATA_DIR = "data"
 PROMPT_VERSION = "v4.5"
-SYSTEM_VERSION = "v4.5.0-Events"
+SYSTEM_VERSION = "v4.5.1-Events"
 PRICE_HISTORY_PERIOD = "1y"  # enough for SMA200 and 52-week range
 
 MAX_MACRO_CALLS = 1
 MAX_MICRO_CALLS = 4
 SLEEP_SECONDS = 15
+# Seconds to wait before each retry of a model that answered 503 (overloaded), before moving down the chain.
+OVERLOAD_RETRY_WAITS = [int(x) for x in os.getenv("OVERLOAD_RETRY_WAITS", "30,60").split(",") if x.strip().isdigit()]
 
 unusable_models = {}
 
@@ -213,6 +215,7 @@ def call_gemini_with_fallback(client, models_chain, contents, sys_instruction, a
 
         current_allow_search = allow_search
         structured = json_schema is not None
+        overload_waits = list(OVERLOAD_RETRY_WAITS)
 
         while True:
             use_schema = False
@@ -257,8 +260,15 @@ def call_gemini_with_fallback(client, models_chain, contents, sys_instruction, a
                     last_err = e
                     break
                     
-                elif "503" in err_str:
-                    print(f"    [Retry] Model '{mdl}' overloaded (503). Not blocking model, trying next.")
+                elif "503" in err_str or "UNAVAILABLE" in err_str or "overloaded" in err_str.lower():
+                    # Demand spikes usually pass within a minute: wait and retry the same (better) model
+                    # before dropping to a smaller fallback model.
+                    if overload_waits:
+                        wait = overload_waits.pop(0)
+                        print(f"    [Retry] Model '{mdl}' overloaded (503). Waiting {wait}s, then retrying the same model...")
+                        time.sleep(wait)
+                        continue
+                    print(f"    [Fallback] Model '{mdl}' still overloaded after retries. Not blocking model, trying next.")
                     last_err = e
                     time.sleep(3)
                     break
@@ -860,6 +870,7 @@ def main():
                     "catalyst": t_ai.get("catalyst", "ไม่มีข้อมูล"),
                     "long_term": t_ai.get("long_term", {"view": "ไม่มีข้อมูล", "zone": "ไม่มีข้อมูล"}),
                     "search_grounding": final_batch_search,
+                    "model": used_mdl,
                     "events": ev or None,
                     "earnings_in_window": in_window,
                     "yesterday": yesterday_summary.get(sym, {"call": "", "result": "n/a", "note": "ไม่มีรายการครบกำหนด"}),
@@ -880,6 +891,7 @@ def main():
                     "earnings_in_window": in_window,
                     "headlines_n": len(ev.get("headlines") or []),
                     "prompt_version": f"{PROMPT_VERSION}-MicroBatch",
+                    "model": used_mdl,
                     "config_version": config.get("config_version", 1),
                     "outcome": None,
                     "outcome_close": None,

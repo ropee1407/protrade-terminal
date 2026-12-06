@@ -117,7 +117,9 @@ def sandbox(tmp_path, monkeypatch):
     monkeypatch.setenv("GEMINI_MODEL", "model-a")
     monkeypatch.setenv("GEMINI_FALLBACK_MODELS", "model-b,model-c")
     monkeypatch.setattr(rp, "SLEEP_SECONDS", 0)
-    monkeypatch.setattr(rp.time, "sleep", lambda s: None)
+    sleeps = []
+    monkeypatch.setattr(rp.time, "sleep", sleeps.append)
+    monkeypatch.setattr(rp, "OVERLOAD_RETRY_WAITS", [30, 60])
     rp.unusable_models.clear()
 
     holidays = json.load(open("data/watchlist.json", encoding="utf-8"))["holidays"]
@@ -129,7 +131,7 @@ def sandbox(tmp_path, monkeypatch):
     monkeypatch.setattr(rp.yf, "Ticker", tick)
     gem = FakeGemini()
     monkeypatch.setattr(rp.genai, "Client", gem.client)
-    return pytypes.SimpleNamespace(asof=asof, yf=yf, gem=gem, tick=tick, path=tmp_path)
+    return pytypes.SimpleNamespace(asof=asof, yf=yf, gem=gem, tick=tick, sleeps=sleeps, path=tmp_path)
 
 
 def load(path):
@@ -246,6 +248,31 @@ def test_overloaded_primary_falls_back_to_next_model(sandbox):
     a = load("data/analysis.json")
     assert a["meta"]["status"] == "ok"
     assert a["meta"]["model"] == "model-b"
+    # primary was retried (after 30s, then 60s) on every call before moving down the chain
+    tries_a = [c for c in sandbox.gem.calls if c["model"] == "model-a"]
+    assert len(tries_a) == 3 * 5  # 1 macro + 4 micro calls, 3 attempts each
+    assert sandbox.sleeps.count(30) == 5 and sandbox.sleeps.count(60) == 5
+    assert all(t["model"] == "model-b" for t in a["tickers"].values())
+
+
+def test_short_overload_is_retried_on_the_primary_model(sandbox):
+    state = {"failed": 0}
+
+    def responder(model, has_schema, payload):
+        if model == "model-a" and state["failed"] < 2:  # two 503s in a row, then the spike passes
+            state["failed"] += 1
+            raise Exception("503 UNAVAILABLE. This model is currently experiencing high demand.")
+        return FakeGemini.default(model, has_schema, payload)
+
+    sandbox.gem.responder = responder
+    rp.main()
+    a = load("data/analysis.json")
+    assert a["meta"]["status"] == "ok"
+    assert a["meta"]["model"] == "model-a"  # never had to drop to the fallback
+    assert not any(c["model"] != "model-a" for c in sandbox.gem.calls)
+    assert sandbox.sleeps.count(30) == 1 and sandbox.sleeps.count(60) == 1
+    hist = load(f"data/history/history_{sandbox.asof[:7]}.json")
+    assert {r.get("model") for r in hist if r["date"] == sandbox.asof} <= {"model-a", None}
 
 
 def test_malformed_ai_output_marks_partial_not_crash(sandbox):

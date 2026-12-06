@@ -1,5 +1,5 @@
 {
-  "version": "v4.5.0",
+  "version": "v4.5.1",
   "flags": {
     "disclaimer_footer": true
   },
@@ -26,6 +26,13 @@
     "renderScore"
   ],
   "entries": [
+    {
+      "date": "2026-12-06",
+      "version": "v4.5.1",
+      "changed": [
+        "scripts/run_protrade.py (503 overload: wait 30s then 60s and retry the same model before falling back; model recorded per ticker and in history)"
+      ]
+    },
     {
       "date": "2026-12-06",
       "version": "v4.5.0",
