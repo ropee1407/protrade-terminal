@@ -1,0 +1,133 @@
+"""Unit tests for scripts/quant_features.py (pure functions, no network)."""
+import math
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from quant_features import (
+    compute_features,
+    compute_track_record,
+    confidence_cap,
+    quant_signal,
+    score_call,
+    trend_regime,
+)
+
+
+def make_df(start, slope, n=260, wiggle=2.0):
+    """Deterministic OHLCV: linear trend + a sine wiggle (keeps RSI away from 0/100)."""
+    idx = pd.bdate_range(end="2026-12-04", periods=n)
+    close = np.array([start + slope * i + wiggle * math.sin(i / 3.0) for i in range(n)])
+    return pd.DataFrame(
+        {"Open": close, "High": close * 1.01, "Low": close * 0.99, "Close": close, "Volume": 1_000_000.0},
+        index=idx.strftime("%Y-%m-%d"),
+    )
+
+
+def test_trend_regime_rules():
+    assert trend_regime(110, 105, 100) == "up"
+    assert trend_regime(90, 95, 100) == "down"
+    assert trend_regime(101, 99, 100) == "mixed"
+    assert trend_regime(None, 1, 1) == "unknown"
+
+
+def test_features_uptrend():
+    f = compute_features(make_df(100, 0.3), atr14=2.0)
+    assert f["trend_regime"] == "up"
+    assert f["ret_20d"] > 0 and f["ret_60d"] > 0
+    assert f["above_sma200"] is True
+    assert f["dist_sma50_atr"] > 0
+    assert f["rs_20d_vs_spy"] is None  # filled in later by the runner
+    assert f["range_days"] == 252
+    assert -5 < f["pct_from_high"] <= 0  # near the top of its 1-year range
+
+
+def test_features_downtrend_and_short_history():
+    f = compute_features(make_df(300, -0.5), atr14=2.0)
+    assert f["trend_regime"] == "down"
+    assert f["above_sma200"] is False
+    short = compute_features(make_df(100, 0.3, n=30), atr14=2.0)
+    assert short["sma200"] is None and short["ret_60d"] is None and short["above_sma200"] is None
+
+
+@pytest.mark.parametrize(
+    "regime,rsi,pctb,expected",
+    [
+        ("up", 55, 0.6, "bull"),
+        ("up", 80, 0.9, "neutral"),   # stretched
+        ("down", 45, 0.3, "bear"),
+        ("down", 25, 0.0, "neutral"),  # oversold
+        ("mixed", 30, 0.2, "bull"),
+        ("mixed", 70, 0.8, "bear"),
+        ("mixed", 50, 0.5, "neutral"),
+    ],
+)
+def test_quant_signal(regime, rsi, pctb, expected):
+    assert quant_signal({"trend_regime": regime, "bb_pctb": pctb}, rsi)["bias"] == expected
+
+
+def test_quant_signal_without_rsi():
+    assert quant_signal({"trend_regime": "up"}, None)["bias"] == "neutral"
+
+
+PRICES = {
+    "2026-12-01": {"AAA": [100, 100.0], "SPY": [500, 500.0]},
+    "2026-12-02": {"AAA": [100, 102.0], "SPY": [500, 501.0]},
+    "2026-12-03": {"AAA": [102, 104.0], "SPY": [501, 505.0]},
+    "2026-12-04": {"AAA": [104, 103.0], "SPY": [505, 510.0]},
+}
+
+
+def rec(bias, date="2026-12-02", target="2026-12-04", entry=102.0, outcome="hit", **kw):
+    r = {"ticker": "AAA", "bias": bias, "date": date, "target_date": target, "entry_close": entry,
+         "confidence": 60, "outcome": outcome}
+    r.update(kw)
+    return r
+
+
+def test_score_call_bull_and_bear():
+    s = score_call(rec("bull"), PRICES)
+    # AAA 102 -> 103 = +0.98%; SPY 501 -> 510 = +1.80%; excess = -0.82%
+    assert s["ret_pct"] == pytest.approx(0.980, abs=1e-3)
+    assert s["spy_ret_pct"] == pytest.approx(1.796, abs=1e-3)
+    assert s["excess_pct"] == pytest.approx(-0.816, abs=1e-3)
+    assert s["signed_excess_pct"] == pytest.approx(-0.816, abs=1e-3)  # bull lost to SPY
+    b = score_call(rec("bear"), PRICES)
+    assert b["signed_ret_pct"] == pytest.approx(-0.980, abs=1e-3)
+    assert b["signed_excess_pct"] == pytest.approx(0.816, abs=1e-3)  # bear beat SPY on relative basis
+
+
+def test_score_call_neutral_and_missing():
+    n = score_call(rec("neutral"), PRICES)
+    assert n["signed_ret_pct"] is None and n["signed_excess_pct"] is None and n["ret_pct"] is not None
+    assert score_call(rec("bull", target="2026-12-09"), PRICES) is None
+
+
+def test_track_record_directional_and_fair():
+    records = [
+        rec("bull", date="2026-12-01", target="2026-12-03", entry=100.0, quant_bias="bull"),  # up 4%, SPY +1%
+        rec("bear", date="2026-12-02", target="2026-12-04", entry=102.0, outcome="miss", quant_bias="bull"),
+        rec("neutral", outcome="miss"),
+        rec("bull", target="2026-12-09", outcome=None),  # pending: ignored
+    ]
+    tr = compute_track_record(records, PRICES)
+    assert tr["resolved"] == 3
+    assert tr["hit_rate"] == pytest.approx(1 / 3, abs=1e-3)
+    d = tr["directional"]
+    assert d["n"] == 2 and d["ai_rate"] == 0.5 and d["always_bull_rate"] == 1.0
+    assert d["quant_n"] == 2 and d["quant_rate"] == 1.0
+    fair = tr["fair"]
+    assert fair["ai"]["n"] == 2 and fair["always_bull"]["n"] == 2 and fair["quant"]["n"] == 2
+    # bull call: +4% vs SPY +1% -> excess +3; bear call: AAA +0.98 vs SPY +1.80 -> signed excess +0.82
+    assert fair["ai"]["avg_excess_pct"] == pytest.approx((3.0 + 0.816) / 2, abs=1e-2)
+    assert fair["ai"]["beat_spy_rate"] == 1.0
+    assert tr["by_ticker"]["AAA"]["n"] == 3
+
+
+@pytest.mark.parametrize(
+    "n,rate,expected",
+    [(0, None, None), (19, 0.2, None), (20, 0.382, 55), (34, 0.70, 85), (50, 0.95, 90)],
+)
+def test_confidence_cap(n, rate, expected):
+    assert confidence_cap({"directional": {"n": n, "ai_rate": rate}}) == expected

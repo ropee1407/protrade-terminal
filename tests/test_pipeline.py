@@ -1,0 +1,224 @@
+"""End-to-end tests of scripts/run_protrade.py, fully offline.
+
+Each test runs main() in a temp copy of data/ with a fake yfinance (synthetic prices) and a fake
+Gemini client, so CI never depends on Yahoo Finance or an API key."""
+import json
+import math
+import os
+import shutil
+import types as pytypes
+
+import numpy as np
+import pandas as pd
+import pytest
+
+import run_protrade as rp
+
+REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+
+
+# ---------------------------------------------------------------- fakes
+class FakeYF:
+    def __init__(self, asof):
+        self.idx = pd.bdate_range(end=asof, periods=260)
+        self.fail_batch = False
+        self.calls = []
+
+    def frame(self, sym):
+        k = sum(ord(c) for c in sym)
+        slope = ((k % 7) - 3) * 0.08  # some tickers trend up, some down
+        base = 100 + (k % 50)
+        close = np.array([base + slope * i + 1.5 * math.sin(i / 3.0 + k) for i in range(len(self.idx))])
+        return pd.DataFrame(
+            {"Open": close, "High": close * 1.01, "Low": close * 0.99, "Close": close, "Adj Close": close,
+             "Volume": 1_000_000.0 + k},
+            index=self.idx,
+        )
+
+    def __call__(self, tickers, *args, **kwargs):
+        self.calls.append(tickers)
+        if isinstance(tickers, list):
+            if self.fail_batch:
+                raise RuntimeError("database is locked")
+            return pd.concat({s: self.frame(s) for s in tickers}, axis=1)  # group_by='ticker' layout
+        df = self.frame(tickers)
+        if kwargs.get("multi_level_index", True):  # yfinance >= 0.2.51 default: (Price, Ticker)
+            df.columns = pd.MultiIndex.from_product([df.columns, [tickers]])
+        return df
+
+
+class FakeGemini:
+    """responder(model, has_schema, payload) -> dict to return, or raises."""
+
+    def __init__(self, responder=None):
+        self.calls = []
+        self.responder = responder or self.default
+
+    @staticmethod
+    def default(model, has_schema, payload):
+        if "tickers" not in payload:
+            return {k: f"**ข้อเท็จจริง** {k}" for k in ("macro_md", "analyst_md", "critic_md", "risk_md")}
+        return {
+            sym: {"bias": t["quant_signal"]["bias"], "confidence": 90, "horizon": "3d",
+                  "reasons": ["r1", "r2"], "risks": ["k1"], "catalyst": "c",
+                  "long_term": {"view": "v", "zone": "z"}}
+            for sym, t in payload["tickers"].items()
+        }
+
+    def client(self, api_key=None):
+        outer = self
+
+        class Models:
+            def generate_content(self, model, contents, config):
+                payload = json.loads(contents)
+                schema = getattr(config, "response_json_schema", None)
+                outer.calls.append({"model": model, "schema": schema, "kind": "micro" if "tickers" in payload else "macro"})
+                out = outer.responder(model, schema is not None, payload)
+                text = json.dumps(out, ensure_ascii=False)
+                if schema is None:
+                    text = "Here you go:\n```json\n" + text + "\n```"  # free text must still parse
+                return pytypes.SimpleNamespace(text=text)
+
+        return pytypes.SimpleNamespace(models=Models())
+
+
+# ---------------------------------------------------------------- fixture
+@pytest.fixture
+def sandbox(tmp_path, monkeypatch):
+    shutil.copytree(os.path.join(REPO, "data"), tmp_path / "data")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("GEMINI_API_KEY", "fake-key")
+    monkeypatch.setenv("FORCE_RUN", "true")
+    monkeypatch.setenv("USE_SEARCH", "false")
+    monkeypatch.setenv("GEMINI_MODEL", "model-a")
+    monkeypatch.setenv("GEMINI_FALLBACK_MODELS", "model-b,model-c")
+    monkeypatch.setattr(rp, "SLEEP_SECONDS", 0)
+    monkeypatch.setattr(rp.time, "sleep", lambda s: None)
+    rp.unusable_models.clear()
+
+    holidays = json.load(open("data/watchlist.json", encoding="utf-8"))["holidays"]
+    asof = rp.get_expected_asof(holidays)
+    yf = FakeYF(asof)
+    monkeypatch.setattr(rp.yf, "download", yf)
+    gem = FakeGemini()
+    monkeypatch.setattr(rp.genai, "Client", gem.client)
+    return pytypes.SimpleNamespace(asof=asof, yf=yf, gem=gem, path=tmp_path)
+
+
+def load(path):
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
+
+
+WATCHLIST = load(os.path.join(REPO, "data", "watchlist.json"))["default"]
+
+
+# ---------------------------------------------------------------- tests
+def test_happy_path(sandbox):
+    rp.main()
+    a = load("data/analysis.json")
+    meta = a["meta"]
+    assert meta["status"] == "ok"
+    assert meta["asof"] == sandbox.asof
+    assert meta["version"] == rp.SYSTEM_VERSION
+    assert list(a["tickers"]) == WATCHLIST
+
+    cap = meta["track_record"]["confidence_cap"]
+    for sym, t in a["tickers"].items():
+        assert t["bias"] in ("bull", "bear", "neutral")
+        assert t["quant"]["bias"] == t["bias"]  # fake AI copies the rules signal
+        assert t["features"]["trend_regime"] in ("up", "down", "mixed")
+        assert t["confidence_raw"] == 90
+        assert t["confidence"] == (min(90, cap) if cap else 90)
+        if sym != "SPY":
+            assert t["features"]["rs_20d_vs_spy"] is not None
+
+    # every Gemini call asked for structured JSON, micro schemas require exactly the batch tickers
+    assert sandbox.gem.calls and all(c["schema"] is not None for c in sandbox.gem.calls)
+    micro = [c for c in sandbox.gem.calls if c["kind"] == "micro"]
+    covered = [s for c in micro for s in c["schema"]["required"]]
+    assert sorted(covered) == sorted(WATCHLIST)
+
+    assert "fair_vs_spy" in meta["track_record"]
+    assert load("data/heartbeat.json")["status"] == "ok"
+
+
+def test_history_gets_fair_scores_and_quant_bias(sandbox):
+    rp.main()
+    hist = load(f"data/history/history_{sandbox.asof[:7]}.json")
+    today = [r for r in hist if r["date"] == sandbox.asof]
+    if today and "quant_bias" in today[0]:  # only when this run created today's entries
+        assert all(r["quant_bias"] in ("bull", "bear", "neutral") for r in today)
+    scored = [r for r in hist if r.get("outcome") in ("hit", "miss") and r.get("excess_pct") is not None]
+    resolved = [r for r in hist if r.get("outcome") in ("hit", "miss")]
+    if resolved:
+        assert scored, "resolved calls should be backfilled with ret/excess vs SPY"
+
+
+def test_schema_rejected_falls_back_to_free_text(sandbox):
+    def responder(model, has_schema, payload):
+        if has_schema:
+            raise Exception("400 INVALID_ARGUMENT. response_json_schema is not supported for this model")
+        return FakeGemini.default(model, has_schema, payload)
+
+    sandbox.gem.responder = responder
+    rp.main()
+    a = load("data/analysis.json")
+    assert a["meta"]["status"] == "ok"
+    assert a["meta"]["model"] == "model-a"  # same model retried, not marked unusable
+    assert "model-a" not in rp.unusable_models
+    assert any(c["schema"] is None for c in sandbox.gem.calls)
+
+
+def test_overloaded_primary_falls_back_to_next_model(sandbox):
+    def responder(model, has_schema, payload):
+        if model == "model-a":
+            raise Exception("503 UNAVAILABLE. This model is currently experiencing high demand.")
+        return FakeGemini.default(model, has_schema, payload)
+
+    sandbox.gem.responder = responder
+    rp.main()
+    a = load("data/analysis.json")
+    assert a["meta"]["status"] == "ok"
+    assert a["meta"]["model"] == "model-b"
+
+
+def test_malformed_ai_output_marks_partial_not_crash(sandbox):
+    def responder(model, has_schema, payload):
+        if "tickers" in payload:
+            return {"UNRELATED": {}}  # valid JSON, but none of the requested tickers
+        return FakeGemini.default(model, has_schema, payload)
+
+    sandbox.gem.responder = responder
+    rp.main()
+    a = load("data/analysis.json")
+    assert a["meta"]["status"] == "partial"
+    assert all(t.get("status") == "ไม่มีข้อมูล" for t in a["tickers"].values())
+
+
+def test_batch_download_failure_uses_per_ticker_retry(sandbox):
+    sandbox.yf.fail_batch = True
+    rp.main()
+    a = load("data/analysis.json")
+    assert a["meta"]["status"] == "ok"
+    assert list(a["tickers"]) == WATCHLIST
+    assert sum(1 for c in sandbox.yf.calls if isinstance(c, str)) >= len(WATCHLIST)
+
+
+def test_missing_api_key_fails_cleanly(sandbox, monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "")
+    with pytest.raises(SystemExit) as e:
+        rp.main()
+    assert e.value.code == 1
+    assert load("data/heartbeat.json")["status"] == "failed"
+
+
+def test_skips_when_trading_day_already_done(sandbox, monkeypatch):
+    monkeypatch.setenv("FORCE_RUN", "false")
+    hb = load("data/heartbeat.json")
+    hb.update({"last_ok_asof": sandbox.asof, "status": "ok"})
+    with open("data/heartbeat.json", "w", encoding="utf-8") as f:
+        json.dump(hb, f)
+    rp.main()
+    assert load("data/heartbeat.json")["status"] == "skipped"
+    assert sandbox.gem.calls == [] and sandbox.yf.calls == []

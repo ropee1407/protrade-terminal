@@ -1,5 +1,5 @@
 {
-  "version": "v4.3.0",
+  "version": "v4.4.0",
   "flags": {
     "disclaimer_footer": true
   },
@@ -26,6 +26,16 @@
     "renderScore"
   ],
   "entries": [
+    {
+      "date": "2026-12-06",
+      "version": "v4.4.0",
+      "changed": [
+        "scripts/quant_features.py (score_call / fair_summary: return per call and excess vs SPY, signed by direction)",
+        "scripts/run_protrade.py (backfill ret/excess on resolved history, fair_vs_spy in track record + prompts, Gemini JSON schema output with 400 fallback to free text)",
+        "index.html (fair-score table vs SPY, vs SPY column in recent results, removed unused Gemini API key field and clears any stored key)",
+        "tests/, requirements-dev.txt, .github/workflows/tests.yml (offline pipeline tests + dashboard/JSON checks on every push)"
+      ]
+    },
     {
       "date": "2026-12-06",
       "version": "v4.3.0",

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """
 ProTrade 6-in-1 Self-Evolving Quant System Runner
+v4.4.0: Fair scoring vs SPY (return size + excess), Gemini structured JSON output with free-text fallback
 v4.3.0: Multi-timeframe features, rules baseline, track-record feedback + confidence cap
 v4.2.12: Removed DY (13 Tickers total), Added Retry Logic for Individual Tickers
 """
@@ -20,13 +21,13 @@ import yfinance as yf
 from google import genai
 from google.genai import types
 
-from quant_features import compute_features, quant_signal, compute_track_record, confidence_cap
+from quant_features import compute_features, quant_signal, compute_track_record, confidence_cap, score_call
 
 ET = ZoneInfo("America/New_York")
 BKK = ZoneInfo("Asia/Bangkok")
 DATA_DIR = "data"
-PROMPT_VERSION = "v4.3"
-SYSTEM_VERSION = "v4.3.0-Calibrated"
+PROMPT_VERSION = "v4.4"
+SYSTEM_VERSION = "v4.4.0-FairScore"
 PRICE_HISTORY_PERIOD = "1y"  # enough for SMA200 and 52-week range
 
 MAX_MACRO_CALLS = 1
@@ -166,36 +167,74 @@ def parse_json_response(resp_text):
         txt = txt[start_idx:end_idx]
     return json.loads(txt)
 
-def call_gemini_with_fallback(client, models_chain, contents, sys_instruction, allow_search=True):
+MACRO_SCHEMA = {
+    "type": "object",
+    "properties": {k: {"type": "string"} for k in ("macro_md", "analyst_md", "critic_md", "risk_md")},
+    "required": ["macro_md", "analyst_md", "critic_md", "risk_md"],
+}
+
+MICRO_ITEM_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "bias": {"type": "string", "enum": ["bull", "bear", "neutral"]},
+        "confidence": {"type": "integer", "minimum": 0, "maximum": 100},
+        "horizon": {"type": "string", "enum": ["1d", "3d", "5d"]},
+        "reasons": {"type": "array", "items": {"type": "string"}},
+        "risks": {"type": "array", "items": {"type": "string"}},
+        "catalyst": {"type": "string"},
+        "long_term": {
+            "type": "object",
+            "properties": {"view": {"type": "string"}, "zone": {"type": "string"}},
+            "required": ["view", "zone"],
+        },
+    },
+    "required": ["bias", "confidence", "horizon", "reasons", "risks", "catalyst", "long_term"],
+}
+
+
+def micro_schema(symbols):
+    return {"type": "object", "properties": {s: MICRO_ITEM_SCHEMA for s in symbols}, "required": list(symbols)}
+
+
+def call_gemini_with_fallback(client, models_chain, contents, sys_instruction, allow_search=True, json_schema=None):
+    """json_schema: ask for structured JSON output. Not combinable with search grounding, so it is only
+    sent when search is off; if a model rejects it (400), the same model is retried without it."""
     last_err = None
     global unusable_models
-    
+
     for idx, mdl in enumerate(models_chain):
         if mdl in unusable_models:
             print(f"    [Skip] Model '{mdl}' is marked unusable for this run: {unusable_models[mdl]}")
             continue
-            
+
         current_allow_search = allow_search
-        
+        structured = json_schema is not None
+
         while True:
+            use_schema = False
             try:
                 tools = [{"google_search": {}}] if current_allow_search else None
+                use_schema = structured and not tools
+                cfg = {"system_instruction": sys_instruction, "tools": tools, "temperature": 0.2}
+                if use_schema:
+                    cfg.update(response_mime_type="application/json", response_json_schema=json_schema)
                 resp = client.models.generate_content(
                     model=mdl,
                     contents=contents,
-                    config=types.GenerateContentConfig(
-                        system_instruction=sys_instruction,
-                        tools=tools,
-                        temperature=0.2,
-                    ),
+                    config=types.GenerateContentConfig(**cfg),
                 )
                 parsed = parse_json_response(resp.text)
                 return parsed, mdl, current_allow_search
-                
+
             except Exception as e:
                 err_str = str(e)
-                print(f"    [Error] Model '{mdl}' (search={current_allow_search}) failed: {err_str[:120]}")
-                
+                print(f"    [Error] Model '{mdl}' (search={current_allow_search}, json_schema={use_schema}) failed: {err_str[:120]}")
+
+                if use_schema and ("400" in err_str or "INVALID_ARGUMENT" in err_str):
+                    print(f"    [Fallback] Retrying '{mdl}' without JSON schema (free-text JSON parsing)...")
+                    structured = False
+                    continue
+
                 if "429" in err_str:
                     if current_allow_search:
                         print(f"    [Fallback] Retrying '{mdl}' without search grounding...")
@@ -500,8 +539,15 @@ def main():
     active_rules = [r for r in lessons.get("rules", []) if r.get("expires", "9999-12-31") >= expected_asof]
     lessons["rules"] = active_rules
 
-    # How have past calls actually done? Fed back into the prompts and used to cap confidence.
+    # Fair score (return and excess vs SPY over the horizon) on every resolved call; backfills older records.
     all_records = [rec for recs in hist_by_ym.values() for rec in recs]
+    for rec in all_records:
+        if rec.get("outcome") in ("hit", "miss") and rec.get("excess_pct") is None:
+            s = score_call(rec, prices_all)
+            if s:
+                rec.update({k: s[k] for k in ("ret_pct", "spy_ret_pct", "excess_pct")})
+
+    # How have past calls actually done? Fed back into the prompts and used to cap confidence.
     track = compute_track_record(all_records, prices_all)
     conf_cap = confidence_cap(track)
     track_summary = {
@@ -510,11 +556,13 @@ def main():
         "by_bias": track["by_bias"],
         "by_confidence": track["by_confidence"],
         "directional": track["directional"],
+        "fair_vs_spy": track["fair"],
         "follows_last_day_move_rate": track["follows_last_day_move_rate"],
         "confidence_cap": conf_cap,
     }
     print(f"[Track] resolved={track['resolved']} hit_rate={track['hit_rate']} directional={track['directional']} "
           f"follows_last_day={track['follows_last_day_move_rate']} confidence_cap={conf_cap}")
+    print(f"[Track] fair_vs_spy={track['fair']}")
 
     client = genai.Client(api_key=api_key)
     prev_rev = prev_analysis.get("market_review", {})
@@ -572,6 +620,7 @@ def main():
 - `analyst_md`: ภาษาไทย ไม่เกิน 100 คำ สรุปธีมการถกเถียงภาพรวมระหว่างฝั่ง Bull และ Skeptic วันนี้
 - `critic_md`: ภาษาไทย ไม่เกิน 120 คำ สรุปผลตัดสินวันนี้ (hit/miss/n/a) จุดบอด และการบังคับใช้กฎ `[R...]`
   ต้องอ้างอิง `track_record` ตามตัวเลขจริง: เทียบ directional.ai_rate กับ always_bull_rate และ quant_rate (ถ้ามี),
+  และเทียบ fair_vs_spy (avg_excess_pct = ผลตอบแทนเฉลี่ยต่อ call ที่เกิน SPY, beat_spy_rate) ของ ai กับ always_bull และ quant,
   ระบุว่า confidence สอดคล้องกับผลจริงหรือไม่ (by_confidence) และถ้า follows_last_day_move_rate สูง ให้เตือนเรื่องการไล่ตามแท่งเทียนวันล่าสุด
 - `risk_md`: ภาษาไทย ไม่เกิน 120 คำ วิเคราะห์ความเสี่ยงกระจุกตัวรายเซกเตอร์
 
@@ -588,7 +637,8 @@ def main():
             models_chain,
             json.dumps(macro_payload, ensure_ascii=False),
             macro_sys,
-            allow_search=use_search_env
+            allow_search=use_search_env,
+            json_schema=MACRO_SCHEMA,
         )
         for k in ("macro_md", "analyst_md", "critic_md", "risk_md"):
             if m_json.get(k):
@@ -668,7 +718,7 @@ def main():
    ให้พิจารณาหลายกรอบเวลา: trend_regime, ret_5d, ret_20d, ret_60d, rs_20d_vs_spy, dist_sma*_atr, above_sma200, bb_pctb, macd_hist_atr
    (ถ้า track_record.follows_last_day_move_rate สูง แปลว่าที่ผ่านมาคุณไล่ตามแท่งล่าสุดมากเกินไป)
 4. quant_signal คือ baseline แบบกฎตายตัว ถ้าคุณเลือก bias ต่างจาก quant_signal.bias ต้องมีเหตุผลข้อแรกใน reasons อธิบายว่าทำไม
-5. confidence ต้องสะท้อนผลจริงใน track_record และ ticker_track_record ไม่ใช่ความรู้สึก
+5. confidence ต้องสะท้อนผลจริงใน track_record (รวม fair_vs_spy ที่วัดว่าชนะ SPY หรือไม่) และ ticker_track_record ไม่ใช่ความรู้สึก
    ถ้าสัญญาณขัดแย้งกัน ให้เลือก neutral หรือ confidence ต่ำ (50-60){cap_note}
 6. reasons = หลักฐานที่ "สนับสนุน" bias ที่เลือก (2-3 ข้อ), risks = หลักฐานที่ "ค้าน" bias นั้น (1-2 ข้อ) อ้างตัวเลขจาก tickers[SYM] เสมอ
 7. ตอบเป็น JSON ล้วน โดยมี key เป็นชื่อหุ้นทุกตัวใน {batch_syms} (horizon ต้องเป็น 1d, 3d, หรือ 5d):
@@ -689,7 +739,8 @@ def main():
                 models_chain,
                 json.dumps(micro_payload, ensure_ascii=False),
                 micro_sys,
-                allow_search=search_used_in_macro
+                allow_search=search_used_in_macro,
+                json_schema=micro_schema(batch_syms),
             )
             micro_calls_used += 1
             if used_mdl not in models_used:

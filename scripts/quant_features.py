@@ -123,6 +123,72 @@ def _rate(h, n):
     return round(h / n, 3) if n else None
 
 
+def _close(prices_all, d, ticker):
+    px = (prices_all.get(d) or {}).get(ticker)
+    return float(px[1]) if px and len(px) >= 2 else None
+
+
+DIRECTION = {"bull": 1, "bear": -1}
+
+
+def score_call(rec, prices_all, benchmark="SPY"):
+    """Fair score for one call over its horizon (entry close -> target_date close).
+    Returns None until the target close is known.
+    - ret_pct / spy_ret_pct / excess_pct: raw stock return, benchmark return, stock minus benchmark.
+    - signed_*: multiplied by the call direction (bull +1, bear -1); None for neutral.
+      signed_excess_pct > 0 means the call beat simply holding the benchmark."""
+    entry = rec.get("entry_close")
+    exit_px = _close(prices_all, rec.get("target_date"), rec.get("ticker"))
+    if entry in (None, 0) or exit_px is None:
+        return None
+    ret = (exit_px / float(entry) - 1.0) * 100.0
+    b0 = _close(prices_all, rec.get("date"), benchmark)
+    b1 = _close(prices_all, rec.get("target_date"), benchmark)
+    spy = (b1 / b0 - 1.0) * 100.0 if (b0 and b1) else None
+    excess = ret - spy if spy is not None else None
+    sign = DIRECTION.get(rec.get("bias"))
+    return {
+        "ret_pct": round(ret, 3),
+        "spy_ret_pct": round(spy, 3) if spy is not None else None,
+        "excess_pct": round(excess, 3) if excess is not None else None,
+        "signed_ret_pct": round(sign * ret, 3) if sign else None,
+        "signed_excess_pct": round(sign * excess, 3) if (sign and excess is not None) else None,
+    }
+
+
+def _mean(xs):
+    xs = [x for x in xs if x is not None]
+    return round(sum(xs) / len(xs), 3) if xs else None
+
+
+def fair_summary(records, prices_all, key="bias"):
+    """Average signed return / excess vs SPY and the share of calls that beat SPY,
+    for the strategy whose direction is rec[key] ('bias' = AI, 'quant_bias' = rules).
+    The always-bull baseline is computed on the same records."""
+    strat, bull = [], []
+    for r in records:
+        if r.get("outcome") not in ("hit", "miss"):
+            continue
+        s = score_call(r, prices_all)
+        if not s or s["excess_pct"] is None:
+            continue
+        sign = DIRECTION.get(r.get(key))
+        if sign:
+            strat.append((sign * s["ret_pct"], sign * s["excess_pct"]))
+        if r.get("bias") in DIRECTION:  # baseline on the same set of AI directional calls
+            bull.append((s["ret_pct"], s["excess_pct"]))
+
+    def pack(rows):
+        return {
+            "n": len(rows),
+            "avg_ret_pct": _mean([a for a, _ in rows]),
+            "avg_excess_pct": _mean([b for _, b in rows]),
+            "beat_spy_rate": _rate(sum(1 for _, b in rows if b > 0), len(rows)),
+        }
+
+    return pack(strat), pack(bull)
+
+
 def _prev_close(prices_all, days_sorted, ticker, d):
     for day in reversed([x for x in days_sorted if x < d]):
         px = prices_all.get(day, {}).get(ticker)
@@ -173,7 +239,10 @@ def compute_track_record(records, prices_all):
             q_ok += int((r["quant_bias"] == "bull") == up)
 
     hits = sum(1 for r in resolved if r["outcome"] == "hit")
+    ai_fair, bull_fair = fair_summary(records, prices_all, "bias")
+    quant_fair, _ = fair_summary(records, prices_all, "quant_bias")
     return {
+        "fair": {"ai": ai_fair, "always_bull": bull_fair, "quant": quant_fair},
         "resolved": len(resolved),
         "hit_rate": _rate(hits, len(resolved)),
         "by_bias": {k: {"hits": v[0], "n": v[1], "rate": _rate(*v)} for k, v in by_bias.items()},

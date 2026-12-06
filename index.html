@@ -50,12 +50,8 @@
                 <h3 class="text-sm font-bold text-white"><i class="ph-fill ph-gear mr-1"></i> ตั้งค่าระบบ</h3>
                 <button id="close-settings" class="text-slate-400 hover:text-red-400 transition-colors p-1" aria-label="ปิด"><i class="ph-bold ph-x"></i></button>
             </div>
-            <div>
-                <label class="text-xs font-bold text-slate-400 mb-1 block">Gemini API Key (สำหรับ Instant Scan)</label>
-                <input id="key" type="password" class="inp" placeholder="Paste key..." autocomplete="off">
-            </div>
+            <p class="text-[11px] text-slate-400">Watchlist ของคุณเก็บไว้ในเบราว์เซอร์นี้เท่านั้น ส่งออก/นำเข้าเพื่อย้ายไปเครื่องอื่น</p>
             <div class="flex gap-2 flex-wrap pt-1">
-                <button id="save" class="btn2 !bg-blue-600 !text-white font-bold"><i class="ph-bold ph-floppy-disk mr-1"></i> Save Key</button>
                 <button id="exp" class="btn2"><i class="ph-bold ph-download-simple mr-1"></i> Export Config</button>
                 <label class="btn2 cursor-pointer flex items-center gap-1"><i class="ph-bold ph-upload-simple mr-1"></i> Import Config<input id="imp" type="file" accept=".json" class="hidden"></label>
             </div>
@@ -686,6 +682,22 @@
                 return null;
             };
             let n = 0, ai = 0, bull = 0, qn = 0, qok = 0, fn = 0, fy = 0;
+            // Fair score (mirrors quant_features.score_call): return over the horizon and excess vs SPY, signed by call direction.
+            const fairAcc = () => ({ n: 0, ret: 0, exc: 0, beat: 0 });
+            const fair = { ai: fairAcc(), bull: fairAcc(), quant: fairAcc() };
+            const addFair = (acc, ret, exc) => { acc.n++; acc.ret += ret; acc.exc += exc; if (exc > 0) acc.beat++; };
+            const closeAt = (d, t) => (P[d] && P[d][t] && isNum(P[d][t][1])) ? P[d][t][1] : null;
+            hist.forEach(r => {
+                if ((r.outcome !== 'hit' && r.outcome !== 'miss') || (r.bias !== 'bull' && r.bias !== 'bear')) return;
+                const x1 = closeAt(r.target_date, r.ticker), b0 = closeAt(r.date, 'SPY'), b1 = closeAt(r.target_date, 'SPY');
+                if (!isNum(x1) || !isNum(r.entry_close) || !isNum(b0) || !isNum(b1)) return;
+                const ret = (x1 / r.entry_close - 1) * 100, exc = ret - (b1 / b0 - 1) * 100;
+                const s = r.bias === 'bull' ? 1 : -1;
+                addFair(fair.ai, s * ret, s * exc);
+                addFair(fair.bull, ret, exc);
+                if (r.quant_bias === 'bull' || r.quant_bias === 'bear') { const q = r.quant_bias === 'bull' ? 1 : -1; addFair(fair.quant, q * ret, q * exc); }
+            });
+            const fairOut = a => ({ n: a.n, avgRet: a.n ? a.ret / a.n : null, avgExc: a.n ? a.exc / a.n : null, beat: a.n ? a.beat / a.n : null });
             hist.forEach(r => {
                 if (r.bias !== 'bull' && r.bias !== 'bear') return;
                 const pc = prevClose(r.ticker, r.date);
@@ -709,6 +721,7 @@
                 byConf: group(r => (CONF_BUCKETS.find(([lo, hi]) => (r.confidence || 0) >= lo && (r.confidence || 0) <= hi) || [0, 0, '?'])[2]),
                 byTicker: group(r => r.ticker),
                 dir: { n, ai: n ? ai / n : null, bull: n ? bull / n : null, qn, quant: qn ? qok / qn : null },
+                fair: { ai: fairOut(fair.ai), bull: fairOut(fair.bull), quant: fairOut(fair.quant) },
                 follows: fn ? fy / fn : null,
                 followsN: fn,
                 recent: resolved.slice().sort((a, b) => (b.outcome_date || b.target_date || '').localeCompare(a.outcome_date || a.target_date || '')).slice(0, 15)
@@ -910,6 +923,15 @@
                         <div class="text-[10px] text-slate-500 mt-1">${d.qn ? `${d.qn} calls` : 'เริ่มเก็บผลตั้งแต่ v4.3'}</div>
                     </div>
                 </div>
+                <div class="mb-5">
+                    <div class="text-xs font-bold text-slate-300 mb-1 flex items-center gap-1"><i class="ph-fill ph-scales text-blue-400"></i> คะแนนแบบยุติธรรม: เทียบกับถือ SPY เฉยๆ</div>
+                    <p class="text-[10px] text-slate-500 mb-2">วัดขนาดกำไร/ขาดทุนจริงต่อ call (ไม่ใช่แค่ถูกทิศ) และหักการเคลื่อนไหวของตลาดออก — ค่าเกิน SPY เป็นบวก = มีฝีมือจริง</p>
+                    <div class="overflow-x-auto"><table class="w-full text-xs font-mono whitespace-nowrap">
+                        <thead><tr class="text-slate-500 text-left"><th class="py-1 pr-3">กลยุทธ์</th><th class="pr-3 text-right">Calls</th><th class="pr-3 text-right">ผลตอบแทนเฉลี่ย/call</th><th class="pr-3 text-right">เกิน SPY เฉลี่ย</th><th class="text-right">ชนะ SPY</th></tr></thead>
+                        <tbody>${[['AI', tr.fair.ai, 'text-white'], ['ทายขึ้นทุกตัว', tr.fair.bull, 'text-slate-400'], ['Rules (SMA/RSI)', tr.fair.quant, 'text-slate-400']].map(([l, f, c]) => `<tr class="border-t border-slate-800/60"><td class="py-1.5 pr-3 font-sans ${c}">${l}</td><td class="pr-3 text-right text-slate-400">${f.n || '—'}</td><td class="pr-3 text-right ${isNum(f.avgRet) ? (f.avgRet >= 0 ? 'text-emerald-400' : 'text-red-400') : 'text-slate-600'}">${sgn(f.avgRet)}</td><td class="pr-3 text-right font-bold ${isNum(f.avgExc) ? (f.avgExc >= 0 ? 'text-emerald-400' : 'text-red-400') : 'text-slate-600'}">${sgn(f.avgExc)}</td><td class="text-right ${rateCls(f.beat)}">${pctTxt(f.beat)}</td></tr>`).join('')}</tbody>
+                    </table></div>
+                    ${!tr.fair.quant.n ? '<p class="text-[10px] text-slate-500 mt-1">Rules เริ่มมีผลหลังรอบรายวันของ v4.3 ครบกำหนด (~3 วันทำการ)</p>' : ''}
+                </div>
                 <div class="grid grid-cols-3 gap-3 mb-5">
                     ${biasBox('bull', 'Bull calls', 'text-emerald-400')}${biasBox('bear', 'Bear calls', 'text-red-400')}${biasBox('neutral', 'Neutral calls', 'text-amber-400')}
                 </div>
@@ -941,11 +963,15 @@
             $('#recent-output').innerHTML = `
                 <h3 class="text-sm font-bold text-white flex items-center gap-2 mb-4"><i class="ph-fill ph-clock-counter-clockwise text-slate-400"></i> ผลล่าสุด (${tr.recent.length})</h3>
                 <div class="overflow-x-auto custom-scrollbar"><table class="w-full text-xs font-mono whitespace-nowrap">
-                    <thead><tr class="text-slate-500 text-left"><th class="py-1 pr-3">วันที่</th><th class="pr-3">หุ้น</th><th class="pr-3">มุมมอง</th><th class="pr-3 text-right">เข้า</th><th class="pr-3 text-right">ออก</th><th class="pr-3 text-right">เปลี่ยน</th><th>ผล</th></tr></thead>
+                    <thead><tr class="text-slate-500 text-left"><th class="py-1 pr-3">วันที่</th><th class="pr-3">หุ้น</th><th class="pr-3">มุมมอง</th><th class="pr-3 text-right">เข้า</th><th class="pr-3 text-right">ออก</th><th class="pr-3 text-right">เปลี่ยน</th><th class="pr-3 text-right" title="ผลต่างของหุ้นเทียบ SPY ช่วงเดียวกัน ในทิศที่ทาย (บวก = call นี้ดีกว่าถือ SPY)">vs SPY</th><th>ผล</th></tr></thead>
                     <tbody>${tr.recent.map(r => {
                         const out = isNum(r.outcome_close) ? r.outcome_close : null;
                         const chg = isNum(out) && isNum(r.entry_close) ? (out / r.entry_close - 1) * 100 : null;
-                        return `<tr class="border-t border-slate-800/60"><td class="py-1.5 pr-3 text-slate-400">${esc(r.date)}</td><td class="pr-3 text-white font-bold">${esc(r.ticker)}</td><td class="pr-3">${chip(r.bias, ` ${r.confidence || 0}% ${esc(r.horizon || '')}`)}</td><td class="pr-3 text-right">${num(r.entry_close)}</td><td class="pr-3 text-right">${num(out)}</td><td class="pr-3 text-right ${isNum(chg) ? (chg >= 0 ? 'text-emerald-400' : 'text-red-400') : ''}">${sgn(chg)}</td><td>${r.outcome === 'hit' ? '<span class="text-emerald-400 font-bold">HIT</span>' : '<span class="text-red-400 font-bold">MISS</span>'}</td></tr>`;
+                        const sign = r.bias === 'bull' ? 1 : r.bias === 'bear' ? -1 : 0;
+                        const x1 = P[r.target_date] && P[r.target_date][r.ticker] ? P[r.target_date][r.ticker][1] : null;
+                        const b0 = P[r.date] && P[r.date].SPY ? P[r.date].SPY[1] : null, b1 = P[r.target_date] && P[r.target_date].SPY ? P[r.target_date].SPY[1] : null;
+                        const vs = sign && isNum(x1) && isNum(b0) && isNum(b1) && isNum(r.entry_close) ? sign * (((x1 / r.entry_close) - (b1 / b0)) * 100) : null;
+                        return `<tr class="border-t border-slate-800/60"><td class="py-1.5 pr-3 text-slate-400">${esc(r.date)}</td><td class="pr-3 text-white font-bold">${esc(r.ticker)}</td><td class="pr-3">${chip(r.bias, ` ${r.confidence || 0}% ${esc(r.horizon || '')}`)}</td><td class="pr-3 text-right">${num(r.entry_close)}</td><td class="pr-3 text-right">${num(out)}</td><td class="pr-3 text-right ${isNum(chg) ? (chg >= 0 ? 'text-emerald-400' : 'text-red-400') : ''}">${sgn(chg)}</td><td class="pr-3 text-right ${isNum(vs) ? (vs >= 0 ? 'text-emerald-400' : 'text-red-400') : 'text-slate-600'}">${sgn(vs)}</td><td>${r.outcome === 'hit' ? '<span class="text-emerald-400 font-bold">HIT</span>' : '<span class="text-red-400 font-bold">MISS</span>'}</td></tr>`;
                     }).join('')}</tbody></table></div>`;
 
             setTimeout(() => {
@@ -959,15 +985,13 @@
         function toggleSettings() {
             $('#set').classList.toggle('hidden');
             $('#settings-backdrop').classList.toggle('hidden');
-            try { $('#key').value = localStorage.getItem('protrade_api_key') || ''; } catch (e) {}
         }
         $('#gear').onclick = toggleSettings;
         $('#close-settings').onclick = toggleSettings;
         $('#settings-backdrop').onclick = toggleSettings;
 
-        $('#save').onclick = () => {
-            try { localStorage.setItem('protrade_api_key', $('#key').value.trim()); toast('บันทึก API Key แล้ว'); toggleSettings(); } catch (e) { toast('ไม่สามารถบันทึกได้', 1); }
-        };
+        // The old "Instant Scan" key field was never used by any code; remove any key it left behind.
+        try { localStorage.removeItem('protrade_api_key'); } catch (e) {}
 
         $('#exp').onclick = () => {
             const a = document.createElement('a');

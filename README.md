@@ -1,4 +1,6 @@
-# ProTrade | 6-in-1 Self-Evolving Quant Terminal (GitHub Edition v4.2.1)
+# ProTrade | 6-in-1 Self-Evolving Quant Terminal (GitHub Edition v4.4.0)
+
+[![Tests](https://github.com/ropee1407/protrade-terminal/actions/workflows/tests.yml/badge.svg)](https://github.com/ropee1407/protrade-terminal/actions/workflows/tests.yml)
 
 ระบบวิเคราะห์หุ้นอเมริกาและพอร์ตจำลองแบบอัตโนมัติ 100% บน **GitHub Actions + GitHub Pages** (โหมด Macro 1 + Micro 4 พร้อม Auto-Fallback)
 
@@ -11,12 +13,14 @@
 3. The workflow commits the updated `data/` back to `main`.
 4. **`index.html`** (served by GitHub Pages) reads those JSON files and renders the terminal. `protrade_terminal.html` only redirects to `index.html`.
 
-## How the analysis keeps itself honest (v4.3)
+## How the analysis keeps itself honest (v4.3–v4.4)
 
 - **Indicators beyond one day:** 1/5/20/60-day returns, relative strength vs SPY, distance from SMA20/50/200 in ATR, Bollinger %B, MACD histogram, 20-day volatility, distance from the 1-year high/low.
 - **Rules baseline:** a fixed SMA20/50 trend + RSI rule (`quant_signal`). Its call is stored next to every AI call (`quant_bias`), and the AI must explain itself when it disagrees.
 - **Track record feedback:** before each run the pipeline scores past calls. It compares AI directional accuracy with always-bull and with the rules baseline, checks hit rate by confidence bucket, and measures how often the AI just followed the last daily candle. All of that goes into the prompts.
 - **Confidence cap:** after 20 or more resolved directional calls, AI confidence is capped at its real directional hit rate + 15pp (between 55 and 90). The uncapped value is kept in `confidence_raw`.
+- **Fair score vs SPY (v4.4):** a call is also scored by how much it actually made, not only whether the direction was right. Each resolved call gets `ret_pct`, `spy_ret_pct` and `excess_pct` (return minus SPY over the same days). A bear call earns the opposite sign. AI, always-bull and the rules baseline are compared on average excess return and on how often they beat holding SPY (`meta.track_record.fair_vs_spy`).
+- **Structured AI output (v4.4):** Gemini is asked for JSON that matches a schema (`MACRO_SCHEMA`, `micro_schema`), so replies can't come back half-formed. If a model rejects the schema (HTTP 400), the same model is retried in free-text mode, and that text is parsed as before. Search grounding can't be combined with schema mode, so `USE_SEARCH=true` uses free text.
 - **Dashboard:** *Overview* (all tickers, sortable, heat-mapped) and *Track Record & Risk* (AI vs baselines, calibration, per-ticker accuracy, recent results).
 
 ## Setup (fork / new repo)
@@ -55,12 +59,39 @@ python -m http.server 8000
 
 Then open http://localhost:8000.
 
+## Tests
+
+`.github/workflows/tests.yml` runs on every push and pull request. Run the same checks locally:
+
+```powershell
+pip install -r requirements.txt -r requirements-dev.txt
+python -m pytest -q
+node tests/check_web.js
+```
+
+- `tests/test_quant_features.py` covers the indicators, the rules baseline, fair scoring, the track record and the confidence cap.
+- `tests/test_pipeline.py` runs the whole daily pipeline offline in a temp copy of `data/`, with fake prices and a fake Gemini. It covers:
+  - a normal run;
+  - a schema rejected with a 400;
+  - an overloaded primary model;
+  - malformed AI output;
+  - a failed batch download;
+  - a missing API key;
+  - a skipped day.
+
+  It never touches the network or the real `data/`.
+- `tests/check_web.js` checks that:
+  - every `data/**/*.json` file is strict JSON;
+  - every inline dashboard script is valid JavaScript;
+  - the element ids and functions listed in `data/changelog.json` still exist.
+
 ## Files
 
 | Path | Purpose |
 |---|---|
 | `scripts/run_protrade.py` | Daily pipeline (Phase 0–6) |
-| `scripts/quant_features.py` | Indicators, rules baseline, track record, confidence cap (pure functions, no network/AI) |
+| `scripts/quant_features.py` | Indicators, rules baseline, fair scoring vs SPY, track record, confidence cap (pure functions, no network/AI) |
+| `tests/` | Offline tests and dashboard checks (see *Tests*) |
 | `data/watchlist.json` | Tickers, benchmarks, sectors, NYSE holidays and half days. **Must be strict JSON — no trailing commas**, or the daily run crashes. Add the next year's holidays each December. |
 | `data/config.json` | Strategy parameters and their allowed bounds |
 | `data/analysis.json` | Latest per-ticker analysis + market review |
