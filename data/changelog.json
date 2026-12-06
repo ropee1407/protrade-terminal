@@ -1,5 +1,5 @@
 {
-  "version": "v4.5.1",
+  "version": "v4.6.0",
   "flags": {
     "disclaimer_footer": true
   },
@@ -14,7 +14,8 @@
     "macro-output",
     "daily-review-output",
     "risk-output",
-    "score-output"
+    "score-output",
+    "portfolio-output"
   ],
   "required_functions": [
     "loadData",
@@ -23,9 +24,22 @@
     "evaluateBanners",
     "renderInsight",
     "renderReview",
-    "renderScore"
+    "renderScore",
+    "renderPortfolio"
   ],
   "entries": [
+    {
+      "date": "2026-12-06",
+      "version": "v4.6.0",
+      "changed": [
+        "scripts/backtest.py (new: rules baseline backtest over 2y history, 3-day horizon, vs SPY and always-bull, robustness excluding top-2 tickers)",
+        "scripts/portfolio.py (new: paper portfolio, ATR sizing, ticker/sector/gross caps, long/short) -> data/portfolio.json (live AI vs always-bull vs SPY; backtest rules vs always-bull vs SPY)",
+        "scripts/alert.py + workflow (new: GitHub Issue 'bot-alert' opened on failed/partial runs, closed on the next ok run; issues: write)",
+        "scripts/run_protrade.py (v4.6.0-Portfolio: 2y price history, rules_backtest_3d in macro/micro prompts and critic, portfolio.json)",
+        "index.html (Track Record tab: paper portfolio + backtest equity curves, robustness warning)",
+        "Not done: switching signal source to rules by track record - backtest edge came mostly from WDC/OKLO (excl. them +0.03% vs always-bull -0.01% per call; rules better on 6/12 tickers)"
+      ]
+    },
     {
       "date": "2026-12-06",
       "version": "v4.5.1",

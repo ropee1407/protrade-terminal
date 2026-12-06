@@ -179,6 +179,13 @@ def test_happy_path(sandbox):
     assert "fair_vs_spy" in meta["track_record"]
     assert load("data/heartbeat.json")["status"] == "ok"
 
+    # Rules backtest + paper portfolios are written every run
+    pf = load("data/portfolio.json")
+    assert pf["asof"] == sandbox.asof
+    assert pf["backtest"]["summary"]["rules"]["n"] > 0
+    assert pf["backtest"]["rules"]["curve"] and pf["backtest"]["always_bull"]["curve"]
+    assert pf["live"]["ai"] is not None and pf["live"]["ai"]["curve"]
+
     # NYSE calendar is generated for last/this/next year, so nobody has to type holidays in each December
     cal = load("data/market_calendar.json")
     y = rp.datetime.now(rp.ET).year

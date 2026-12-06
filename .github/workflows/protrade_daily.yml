@@ -12,6 +12,7 @@ on:
 
 permissions:
   contents: write
+  issues: write  # failure alerts (scripts/alert.py)
 
 # Never let two runs (schedule + manual) write data/ at the same time.
 concurrency:
@@ -68,3 +69,11 @@ jobs:
           done
           echo "Could not push data after 3 attempts." >&2
           exit 1
+
+      - name: Alert on failure (opens / closes a GitHub Issue)
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          JOB_STATUS: ${{ job.status }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: python scripts/alert.py

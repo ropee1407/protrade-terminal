@@ -164,6 +164,7 @@
                     <div class="lg:col-span-2 card p-6 shadow-lg border-t-2 border-emerald-500" id="score-output"></div>
                     <div class="card p-6 shadow-lg border-t-2 border-blue-500" id="calib-output"></div>
                 </div>
+                <div class="card p-6 shadow-lg border-t-2 border-purple-500" id="portfolio-output"></div>
                 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
                     <div class="lg:col-span-2 card p-6 shadow-lg" id="recent-output"></div>
                     <div class="card p-6 shadow-lg" id="ticker-output"></div>
@@ -375,12 +376,13 @@
 
         async function loadData() {
             try {
-                const [analysis, watchlist, heartbeat, lessons, calendar] = await Promise.all([
+                const [analysis, watchlist, heartbeat, lessons, calendar, portfolio] = await Promise.all([
                     fetchJsonSafe('data/analysis.json', true),
                     fetchJsonSafe('data/watchlist.json', false),
                     fetchJsonSafe('data/heartbeat.json', false),
                     fetchJsonSafe('data/lessons.json', false),
-                    fetchJsonSafe('data/market_calendar.json', false)
+                    fetchJsonSafe('data/market_calendar.json', false),
+                    fetchJsonSafe('data/portfolio.json', false)
                 ]);
 
                 appData.analysis = analysis;
@@ -388,6 +390,7 @@
                 appData.heartbeat = heartbeat;
                 appData.lessons = lessons;
                 appData.calendar = calendar;
+                appData.portfolio = portfolio;
 
                 const months = getRecentMonths(3);
                 const histResults = await Promise.all(months.map(m => fetchJsonSafe(`data/history/history_${m}.json`, false)));
@@ -901,7 +904,83 @@
             $('#daily-review-output').innerHTML = `<div class="space-y-6"><div>${rev.analyst_md ? parseMdSafe(rev.analyst_md) : '<p class="text-slate-500 text-sm">รอรายงาน Analyst</p>'}</div><div class="bg-slate-800/30 p-4 rounded-lg border border-slate-700/50">${rev.critic_md ? parseMdSafe(rev.critic_md) : '<p class="text-slate-500 text-sm">รอรายงาน Critic</p>'}</div></div>`;
         }
 
+        // Equity curves as a small inline SVG (no chart library): % change from each strategy's start.
+        function equityChart(series, height = 190) {
+            const live = series.filter(s => s.points && s.points.length > 1);
+            if (!live.length) return '<p class="text-xs text-slate-500 py-6 text-center">ยังไม่มีข้อมูลพอสำหรับกราฟ</p>';
+            const dates = [...new Set(live.flatMap(s => s.points.map(p => p[0])))].sort();
+            const xi = Object.fromEntries(dates.map((d, i) => [d, i]));
+            const pct = s => s.points.map(([d, v]) => [d, (v / s.points[0][1] - 1) * 100]);
+            const all = live.flatMap(s => pct(s).map(p => p[1]));
+            let lo = Math.min(0, ...all), hi = Math.max(0, ...all);
+            if (hi - lo < 1) { hi += 0.5; lo -= 0.5; }
+            const W = 600, H = height, pad = 4;
+            const x = d => pad + (dates.length > 1 ? xi[d] / (dates.length - 1) : 0) * (W - 2 * pad);
+            const y = v => pad + (hi - v) / (hi - lo) * (H - 2 * pad);
+            const lines = live.map(s => `<polyline fill="none" stroke="${s.color}" stroke-width="${s.width || 1.8}" ${s.dash ? 'stroke-dasharray="4 3"' : ''} points="${pct(s).map(([d, v]) => `${x(d).toFixed(1)},${y(v).toFixed(1)}`).join(' ')}"/>`).join('');
+            const legend = live.map(s => { const p = pct(s); const last = p[p.length - 1][1]; return `<span class="flex items-center gap-1"><span class="inline-block w-3 h-0.5" style="background:${s.color}"></span>${esc(s.name)} <b class="${last >= 0 ? 'text-emerald-400' : 'text-red-400'}">${sgn(last, 1)}</b></span>`; }).join('');
+            return `<div class="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-slate-300 mb-2">${legend}</div>
+                <svg viewBox="0 0 ${W} ${H}" class="w-full h-auto bg-slate-950/60 rounded border border-slate-800" preserveAspectRatio="none">
+                    <line x1="0" x2="${W}" y1="${y(0).toFixed(1)}" y2="${y(0).toFixed(1)}" stroke="#334155" stroke-width="1"/>${lines}
+                </svg>
+                <div class="flex justify-between text-[10px] text-slate-500 font-mono mt-1"><span>${esc(dates[0])}</span><span>สูงสุด ${sgn(hi, 1)} · ต่ำสุด ${sgn(lo, 1)}</span><span>${esc(dates[dates.length - 1])}</span></div>`;
+        }
+
+        function renderPortfolio() {
+            const o = $('#portfolio-output');
+            if (!o) return;
+            const pf = appData.portfolio;
+            const head = '<h3 class="text-lg font-bold text-white flex items-center gap-2 mb-1"><i class="ph-fill ph-briefcase text-purple-400"></i> พอร์ตจำลอง & Backtest</h3>';
+            if (!pf) { o.innerHTML = head + '<p class="text-sm text-slate-500 py-4">จะมีข้อมูลหลังบอทรันรอบถัดไป (v4.6)</p>'; return; }
+            const C = { ai: '#60a5fa', rules: '#c084fc', bull: '#fbbf24', spy: '#94a3b8' };
+            const row = (name, color, s) => s ? `<tr class="border-t border-slate-800"><td class="py-1.5 pr-3"><span class="inline-block w-2 h-2 rounded-full mr-1.5" style="background:${color}"></span>${name}</td>
+                <td class="text-right font-bold ${s.total_return_pct >= 0 ? 'text-emerald-400' : 'text-red-400'}">${sgn(s.total_return_pct)}</td>
+                <td class="text-right ${isNum(s.benchmark_return_pct) && s.total_return_pct >= s.benchmark_return_pct ? 'text-emerald-400' : 'text-red-400'}">${isNum(s.benchmark_return_pct) ? sgn(s.total_return_pct - s.benchmark_return_pct) : '—'}</td>
+                <td class="text-right text-red-300">${sgn(s.max_drawdown_pct)}</td>
+                <td class="text-right text-slate-400">${s.trades_closed}${s.open_positions ? ` <span class="text-slate-600">(+${s.open_positions} เปิด)</span>` : ''}</td>
+                <td class="text-right text-slate-400">${pctTxt(s.win_rate)}</td></tr>` : '';
+            const table = rows => `<div class="overflow-x-auto"><table class="w-full text-xs font-mono mt-3"><thead class="text-slate-500"><tr><th class="text-left font-normal">กลยุทธ์</th><th class="text-right font-normal">ผลตอบแทน</th><th class="text-right font-normal">เทียบ SPY</th><th class="text-right font-normal">ร่วงสุด</th><th class="text-right font-normal">เทรด</th><th class="text-right font-normal">ชนะ</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+            const lv = pf.live || {}, bt = pf.backtest || {}, sm = bt.summary;
+            const spyOf = (...xs) => { const s = xs.find(v => v && v.benchmark_curve && v.benchmark_curve.length); return s ? s.benchmark_curve : []; };
+            const liveSeries = [
+                { name: 'AI', color: C.ai, points: lv.ai && lv.ai.curve, width: 2.4 },
+                { name: 'Rules', color: C.rules, points: lv.rules && lv.rules.curve },
+                { name: 'ซื้อทุกตัว', color: C.bull, points: lv.always_bull && lv.always_bull.curve },
+                { name: 'ถือ SPY', color: C.spy, points: spyOf(lv.ai, lv.always_bull), dash: true },
+            ];
+            const btSeries = [
+                { name: 'Rules', color: C.rules, points: bt.rules && bt.rules.curve, width: 2.4 },
+                { name: 'ซื้อทุกตัว', color: C.bull, points: bt.always_bull && bt.always_bull.curve },
+                { name: 'ถือ SPY', color: C.spy, points: spyOf(bt.rules, bt.always_bull), dash: true },
+            ];
+            const tick = sm && sm.by_ticker ? Object.entries(sm.by_ticker).sort((a, b) => (b[1].avg_excess_pct || 0) - (a[1].avg_excess_pct || 0)) : [];
+            const r = sm && sm.rules, b = sm && sm.always_bull_same_days, rb = sm && sm.robustness;
+            o.innerHTML = head + `<p class="text-xs text-slate-500 mb-4">เงินเริ่ม ${num(pf.params && pf.params.start_equity, 0)} · ขนาดตามความผันผวน (${pf.params ? pf.params.risk_pct : 1}% ต่อ 1 ATR, ไม่เกิน ${pf.params ? pf.params.max_position_pct : 15}% ต่อตัว / ${pf.params ? pf.params.sector_cap_pct : 40}% ต่อเซกเตอร์) · bull = ซื้อ, bear = ขายชอร์ต, ไม่มีค่าธรรมเนียม/stop — เป็นการจำลอง ไม่ใช่คำแนะนำการลงทุน</p>
+                <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+                    <div>
+                        <h4 class="text-sm font-bold text-slate-200 mb-2">จาก call จริงที่บันทึกไว้ <span class="font-normal text-slate-500 text-xs">${lv.ai ? `${esc(lv.ai.from)} → ${esc(lv.ai.to)}` : ''}</span></h4>
+                        ${equityChart(liveSeries)}
+                        ${table(row('AI', C.ai, lv.ai) + row('Rules', C.rules, lv.rules) + row('ซื้อทุกตัว (call เดียวกัน)', C.bull, lv.always_bull))}
+                        ${!lv.rules ? '<p class="text-[10px] text-slate-500 mt-1">Rules เริ่มมีข้อมูลจริงตั้งแต่ v4.3 — รอ call ครบกำหนด</p>' : ''}
+                        <p class="text-[10px] text-amber-400/80 mt-2">ช่วงเวลายังสั้นมาก ผลแบบนี้ยังสรุปอะไรไม่ได้</p>
+                    </div>
+                    <div>
+                        <h4 class="text-sm font-bold text-slate-200 mb-2">Backtest กฎพื้นฐานย้อนหลัง <span class="font-normal text-slate-500 text-xs">${sm ? `${esc(sm.period.from)} → ${esc(sm.period.to)} · ถือ ${sm.horizon_days} วัน` : ''}</span></h4>
+                        ${equityChart(btSeries)}
+                        ${table(row('Rules', C.rules, bt.rules) + row('ซื้อทุกตัวทุกวัน', C.bull, bt.always_bull))}
+                        ${r && b ? `<div class="grid grid-cols-3 gap-2 mt-3 text-center font-mono">
+                            <div class="bg-slate-950 border border-slate-800 rounded p-2"><div class="text-[10px] text-slate-500">ทายทิศถูก</div><div class="text-sm text-white">${pctTxt(r.dir_rate)} <span class="text-[10px] text-slate-500">vs ${pctTxt(b.dir_rate)}</span></div></div>
+                            <div class="bg-slate-950 border border-slate-800 rounded p-2"><div class="text-[10px] text-slate-500">เกิน SPY / call</div><div class="text-sm ${r.avg_excess_pct >= b.avg_excess_pct ? 'text-emerald-400' : 'text-red-400'}">${sgn(r.avg_excess_pct)} <span class="text-[10px] text-slate-500">vs ${sgn(b.avg_excess_pct)}</span></div></div>
+                            <div class="bg-slate-950 border border-slate-800 rounded p-2"><div class="text-[10px] text-slate-500">ชนะ SPY</div><div class="text-sm text-white">${pctTxt(r.beat_spy_rate)} <span class="text-[10px] text-slate-500">vs ${pctTxt(b.beat_spy_rate)}</span></div></div>
+                        </div>` : ''}
+                        ${rb && rb.rules_excl_top2 && rb.rules_excl_top2.n ? `<div class="mt-3 p-2 rounded border text-[11px] ${rb.rules_excl_top2.avg_excess_pct > rb.always_bull_excl_top2.avg_excess_pct + 0.1 ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200' : 'border-amber-500/40 bg-amber-500/10 text-amber-200'}"><i class="ph-fill ph-scales mr-1"></i>ตัด ${rb.top2_by_rules_excess.map(esc).join(', ')} (2 ตัวที่ดีที่สุด) ออก: Rules เกิน SPY <b>${sgn(rb.rules_excl_top2.avg_excess_pct)}</b> vs ซื้อทุกตัว ${sgn(rb.always_bull_excl_top2.avg_excess_pct)} ต่อ call · กฎชนะในแค่ ${rb.tickers_where_rules_beat_bull}/${rb.tickers} ตัว${rb.rules_excl_top2.avg_excess_pct > rb.always_bull_excl_top2.avg_excess_pct + 0.1 ? '' : ' — ผลดีส่วนใหญ่มาจากไม่กี่ตัว ยังไม่ใช่ข้อได้เปรียบที่เชื่อถือได้'}</div>` : ''}
+                        ${tick.length ? `<details class="mt-3"><summary class="text-xs text-slate-400 cursor-pointer">ผลรายตัว (เกิน SPY เฉลี่ยต่อ call)</summary><div class="grid grid-cols-2 sm:grid-cols-3 gap-1 mt-2 text-[11px] font-mono">${tick.map(([t, v]) => `<div class="flex justify-between bg-slate-950/60 rounded px-2 py-1"><span class="text-slate-300">${esc(t)}</span><span class="${v.avg_excess_pct >= 0 ? 'text-emerald-400' : 'text-red-400'}">${sgn(v.avg_excess_pct)}</span></div>`).join('')}</div><p class="text-[10px] text-slate-500 mt-2">ถ้าผลดีมาจากไม่กี่ตัว แปลว่ากฎยังไม่ได้ผลแบบทั่วไป</p></details>` : ''}
+                    </div>
+                </div>`;
+        }
+
         function renderScore() {
+            renderPortfolio();
             const rev = appData.analysis && appData.analysis.market_review ? appData.analysis.market_review : {};
             $('#risk-output').innerHTML = `<h3 class="text-lg font-bold text-white flex items-center gap-2 mb-3"><i class="ph-fill ph-shield-warning text-red-400"></i> Portfolio Risk Manager</h3>` +
                 (rev.risk_md ? parseMdSafe(rev.risk_md) : '<p class="text-slate-500 text-center text-sm py-4">รอรายงาน Portfolio Risk Manager</p>');

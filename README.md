@@ -1,4 +1,4 @@
-# ProTrade | 6-in-1 Self-Evolving Quant Terminal (GitHub Edition v4.5.1)
+# ProTrade | 6-in-1 Self-Evolving Quant Terminal (GitHub Edition v4.6.0)
 
 [![Tests](https://github.com/ropee1407/protrade-terminal/actions/workflows/tests.yml/badge.svg)](https://github.com/ropee1407/protrade-terminal/actions/workflows/tests.yml)
 
@@ -13,7 +13,7 @@
 3. The workflow commits the updated `data/` back to `main`.
 4. **`index.html`** (served by GitHub Pages) reads those JSON files and renders the terminal. `protrade_terminal.html` only redirects to `index.html`.
 
-## How the analysis keeps itself honest (v4.3–v4.5)
+## How the analysis keeps itself honest (v4.3–v4.6)
 
 - **Indicators beyond one day:** 1/5/20/60-day returns, relative strength vs SPY, distance from SMA20/50/200 in ATR, Bollinger %B, MACD histogram, 20-day volatility, distance from the 1-year high/low.
 - **Rules baseline:** a fixed SMA20/50 trend + RSI rule (`quant_signal`). Its call is stored next to every AI call (`quant_bias`), and the AI must explain itself when it disagrees.
@@ -27,7 +27,16 @@
   - SPY/QQQ headlines for the macro desk.
 
   If an earnings report falls inside a call's horizon, confidence is capped at 60 and the risk is listed. The call is then tagged `earnings_in_window` in history, so its accuracy can be measured separately. Everything the AI was shown is saved in `analysis.json` and shown on the dashboard. Set `FETCH_EVENTS=false` to turn this off.
-- **Dashboard:** *Overview* (all tickers, sortable, heat-mapped) and *Track Record & Risk* (AI vs baselines, calibration, per-ticker accuracy, recent results).
+- **Rules backtest (v4.6):** `scripts/backtest.py` rebuilds the rules signal for every past day of the 2-year price history, using the same math as the live pipeline. It scores each signal over 3 trading days against SPY and against always-bull on the same days. A robustness check drops the two best tickers. The summary goes to the AI as `rules_backtest_3d` (macro and per ticker).
+- **Paper portfolio (v4.6):** `scripts/portfolio.py` turns calls into a simulated $100k portfolio:
+  - position size is 1% of equity per 1 ATR, capped at 15% per ticker, 40% per sector and 100% gross;
+  - bull calls go long and bear calls go short;
+  - there are no costs or stops.
+
+  `data/portfolio.json` holds two sections. *Live* runs the recorded AI calls against always-bull and SPY. *Backtest* runs the rules against always-bull and SPY.
+- **Why the rules don't replace the AI:** in the backtest (2025-03 → 2026-12) the rules beat always-bull on average, but nearly all of that edge came from WDC and OKLO. Without them, the rules made +0.03% per call vs SPY while always-bull made −0.01%, and the rules won on only 6 of 12 tickers. So the signal source is not switched automatically. The numbers are shown to the AI and on the dashboard instead.
+- **Failure alert (v4.6):** the last workflow step (`scripts/alert.py`) opens a GitHub Issue labelled `bot-alert` when a run fails or is partial. It adds a comment if that issue is already open, and closes it on the next good run. Watch the repo (Issues) to get an email.
+- **Dashboard:** *Overview* (all tickers, sortable, heat-mapped) and *Track Record & Risk* (paper portfolio and backtest equity curves, AI vs baselines, calibration, per-ticker accuracy, recent results).
 
 ## Setup (fork / new repo)
 
@@ -78,6 +87,7 @@ node tests/check_web.js
 ```
 
 - `tests/test_events.py` covers earnings-date and headline parsing (old and new Yahoo formats), the horizon cap, and best-effort fetching.
+- `tests/test_backtest_portfolio_alert.py` checks three things. The backtest signal must match the live rules signal day by day. Portfolio P&L and caps are checked against hand-computed numbers. The alert open/comment/close flow runs against a fake `gh`.
 - `tests/test_market_calendar.py` checks the holiday rules against NYSE's published calendars for 2022 and 2024–2027.
 - `tests/test_quant_features.py` covers the indicators, the rules baseline, fair scoring, the track record and the confidence cap.
 - `tests/test_pipeline.py` runs the whole daily pipeline offline in a temp copy of `data/`, with fake prices and a fake Gemini. It covers:
@@ -102,6 +112,9 @@ node tests/check_web.js
 | `scripts/run_protrade.py` | Daily pipeline (Phase 0–6) |
 | `scripts/quant_features.py` | Indicators, rules baseline, fair scoring vs SPY, track record, confidence cap (pure functions, no network/AI) |
 | `scripts/events.py` | Next earnings date, recent headlines, earnings-in-horizon confidence cap |
+| `scripts/backtest.py` | Historical test of the rules baseline (3-day horizon, vs SPY and always-bull, robustness) |
+| `scripts/portfolio.py` → `data/portfolio.json` | Paper portfolio simulation (ATR sizing, ticker/sector/gross caps) |
+| `scripts/alert.py` | Opens / comments on / closes the `bot-alert` GitHub Issue after each run |
 | `tests/` | Offline tests and dashboard checks (see *Tests*) |
 | `data/watchlist.json` | Tickers, benchmarks, sectors, and any one-off market closures. **Must be strict JSON — no trailing commas**, or the daily run crashes. |
 | `scripts/market_calendar.py` → `data/market_calendar.json` | NYSE holidays and 1 pm early closes, computed from the exchange's rules for last, this and next year on every run. Nothing to update each December. A closure that isn't a regular holiday (e.g. a national day of mourning) goes in `holidays` in `watchlist.json` and is merged in. |

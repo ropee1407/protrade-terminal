@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """
 ProTrade 6-in-1 Self-Evolving Quant System Runner
+v4.6.0: Rules backtest (2y daily, 3d horizon) fed to the prompts + paper portfolios (live AI/rules/always-bull and backtest) vs SPY
 v4.5.0: Known events instead of AI web search: next earnings date (caps confidence when inside the horizon) + recent headlines
 v4.4.1: NYSE holidays/early closes computed from exchange rules (data/market_calendar.json)
 v4.4.0: Fair scoring vs SPY (return size + excess), Gemini structured JSON output with free-text fallback
@@ -26,13 +27,15 @@ from google.genai import types
 from quant_features import compute_features, quant_signal, compute_track_record, confidence_cap, score_call
 from market_calendar import build_calendar
 from events import fetch_events, earnings_in_window, apply_event_cap, EARNINGS_CONF_CAP
+from backtest import backtest_rules, all_days_long_trades
+from portfolio import simulate, thin, DEFAULTS as PORTFOLIO_DEFAULTS
 
 ET = ZoneInfo("America/New_York")
 BKK = ZoneInfo("Asia/Bangkok")
 DATA_DIR = "data"
-PROMPT_VERSION = "v4.5"
-SYSTEM_VERSION = "v4.5.1-Events"
-PRICE_HISTORY_PERIOD = "1y"  # enough for SMA200 and 52-week range
+PROMPT_VERSION = "v4.6"
+SYSTEM_VERSION = "v4.6.0-Portfolio"
+PRICE_HISTORY_PERIOD = "2y"  # SMA200 + 52-week range, and ~1.7 years of rules backtest after warm-up
 
 MAX_MACRO_CALLS = 1
 MAX_MICRO_CALLS = 4
@@ -286,6 +289,57 @@ def chunk_list(items, n_chunks):
     k, m = divmod(len(items), n_chunks)
     return [items[i * k + min(i, m):(i + 1) * k + min(i + 1, m)] for i in range(n_chunks)]
 
+def _load_all(pattern_dir):
+    out = []
+    if os.path.isdir(pattern_dir):
+        for name in sorted(os.listdir(pattern_dir)):
+            if name.endswith(".json"):
+                out.append(load_json(os.path.join(pattern_dir, name)))
+    return out
+
+def _pack(sim):
+    if not sim:
+        return None
+    sim = dict(sim)
+    sim["curve"] = thin(sim["curve"])
+    sim["benchmark_curve"] = thin(sim["benchmark_curve"])
+    return sim
+
+def build_portfolio_doc(asof, frames_bt, bt_summary, bt_trades, sectors, params):
+    """Paper portfolios: live (from every stored call) and rules backtest, all vs holding SPY."""
+    pf_params = {
+        "risk_pct": float(params.get("risk_per_trade_pct", PORTFOLIO_DEFAULTS["risk_pct"])),
+        "max_position_pct": float(params.get("max_position_pct", PORTFOLIO_DEFAULTS["max_position_pct"])),
+        "sector_cap_pct": float(params.get("sector_concentration_pct", PORTFOLIO_DEFAULTS["sector_cap_pct"])),
+    }
+    records = [r for recs in _load_all(f"{DATA_DIR}/history") if isinstance(recs, list) for r in recs]
+    closes = {}
+    for month in _load_all(f"{DATA_DIR}/prices"):
+        for d, m in (month or {}).items():
+            closes.setdefault(d, {}).update({k: v[1] for k, v in m.items() if v and len(v) >= 2})
+    live_bull = [dict(r, bias="bull") for r in records if r.get("bias") in ("bull", "bear")]
+    live = {
+        "ai": _pack(simulate(records, closes, sectors, key="bias", params=pf_params)),
+        "rules": _pack(simulate(records, closes, sectors, key="quant_bias", params=pf_params)),
+        "always_bull": _pack(simulate(live_bull, closes, sectors, params=pf_params)),
+    }
+    bt = {"summary": bt_summary, "rules": None, "always_bull": None}
+    if bt_trades:
+        bt_closes = {}
+        for s, df in frames_bt.items():
+            for d, c in df["Close"].items():
+                bt_closes.setdefault(d, {})[s] = float(c)
+        bt["rules"] = _pack(simulate(bt_trades, bt_closes, sectors, params=pf_params))
+        bt["always_bull"] = _pack(simulate(all_days_long_trades(frames_bt, 3), bt_closes, sectors, params=pf_params))
+    return {
+        "asof": asof,
+        "params": {**PORTFOLIO_DEFAULTS, **pf_params},
+        "method": "Enter at the signal-day close, exit at the target-date close; size = risk_pct of equity per 1 ATR, "
+                  "capped per ticker/sector/gross; bull long, bear short, neutral flat; no stops, no costs.",
+        "live": live,
+        "backtest": bt,
+    }
+
 def market_headlines(events_by_ticker, benchmarks, limit=8):
     """Benchmark (SPY/QQQ) headlines, newest first, de-duplicated: the macro desk's news context."""
     seen, out = set(), []
@@ -382,6 +436,7 @@ def main():
     full_refresh_days = int(params.get("full_refresh_days", 5))
 
     metrics_by_ticker = {}
+    frames_bt = {}  # per-ticker OHLC up to expected_asof, for the rules backtest
     monthly_price_updates = {}
     missing_from_batch = []
 
@@ -491,6 +546,7 @@ def main():
 
             features = compute_features(df, atr14)
             quant = quant_signal(features, rsi14)
+            frames_bt[sym] = df[["Open", "High", "Low", "Close"]].astype(float)
 
             metrics_by_ticker[sym] = {
                 "features": features,
@@ -609,6 +665,19 @@ def main():
           f"follows_last_day={track['follows_last_day_move_rate']} confidence_cap={conf_cap}")
     print(f"[Track] fair_vs_spy={track['fair']}")
 
+    # Rules baseline tested on the downloaded history (3-day horizon), so the AI and the dashboard know
+    # how much the yardstick itself is worth instead of waiting weeks for live results.
+    bt_summary, bt_trades = None, []
+    try:
+        bt_summary, bt_trades = backtest_rules(frames_bt, horizon=3)
+        if bt_summary:
+            print(f"[Backtest] rules 3d {bt_summary['period']}: {bt_summary['rules']} vs always-bull {bt_summary['always_bull_same_days']}")
+    except Exception as e:
+        print(f"  [Warning] Rules backtest failed: {str(e)[:120]}")
+    bt_compact = None
+    if bt_summary:
+        bt_compact = {k: bt_summary[k] for k in ("horizon_days", "period", "rules", "always_bull_same_days", "by_bias", "robustness")}
+
     client = genai.Client(api_key=api_key)
     prev_rev = prev_analysis.get("market_review", {})
     meta_status = "ok"
@@ -653,6 +722,7 @@ def main():
             "active_rules": active_rules,
             "track_record": track_summary,
             "market_headlines": market_headlines(events_by_ticker, benchmarks),
+            "rules_backtest_3d": bt_compact,
             "upcoming_earnings": sorted(
                 [{"ticker": s, "date": e["earnings_date"], "trading_days": e["trading_days_to_earnings"]}
                  for s, e in events_by_ticker.items()
@@ -675,6 +745,7 @@ def main():
   ต้องอ้างอิง `track_record` ตามตัวเลขจริง: เทียบ directional.ai_rate กับ always_bull_rate และ quant_rate (ถ้ามี),
   และเทียบ fair_vs_spy (avg_excess_pct = ผลตอบแทนเฉลี่ยต่อ call ที่เกิน SPY, beat_spy_rate) ของ ai กับ always_bull และ quant,
   ระบุว่า confidence สอดคล้องกับผลจริงหรือไม่ (by_confidence) และถ้า follows_last_day_move_rate สูง ให้เตือนเรื่องการไล่ตามแท่งเทียนวันล่าสุด
+  ถ้ามี rules_backtest_3d ให้เทียบสั้นๆ ว่ากฎพื้นฐานย้อนหลังชนะ always-bull หรือไม่
 - `risk_md`: ภาษาไทย ไม่เกิน 120 คำ วิเคราะห์ความเสี่ยงกระจุกตัวรายเซกเตอร์
 
 ตอบเป็น JSON ล้วน:
@@ -746,6 +817,7 @@ def main():
                     "quant_signal": m.get("quant"),
                     "ticker_track_record": track["by_ticker"].get(sym),
                     "events": events_by_ticker.get(sym),
+                    "rules_backtest_3d": (bt_summary or {}).get("by_ticker", {}).get(sym),
                 }
 
             micro_payload = {
@@ -772,6 +844,7 @@ def main():
    ให้พิจารณาหลายกรอบเวลา: trend_regime, ret_5d, ret_20d, ret_60d, rs_20d_vs_spy, dist_sma*_atr, above_sma200, bb_pctb, macd_hist_atr
    (ถ้า track_record.follows_last_day_move_rate สูง แปลว่าที่ผ่านมาคุณไล่ตามแท่งล่าสุดมากเกินไป)
 4. quant_signal คือ baseline แบบกฎตายตัว ถ้าคุณเลือก bias ต่างจาก quant_signal.bias ต้องมีเหตุผลข้อแรกใน reasons อธิบายว่าทำไม
+   rules_backtest_3d = ผลย้อนหลังของกฎนี้กับหุ้นตัวนั้น (dir_rate, avg_excess_pct เทียบ SPY) ถ้ากฎเคยได้ผลดีกับหุ้นตัวนี้ ให้น้ำหนักมากขึ้น ถ้าไม่ได้ผล อย่าพึ่งมัน
 5. confidence ต้องสะท้อนผลจริงใน track_record (รวม fair_vs_spy ที่วัดว่าชนะ SPY หรือไม่) และ ticker_track_record ไม่ใช่ความรู้สึก
    ถ้าสัญญาณขัดแย้งกัน ให้เลือก neutral หรือ confidence ต่ำ (50-60){cap_note}
 6. reasons = หลักฐานที่ "สนับสนุน" bias ที่เลือก (2-3 ข้อ), risks = หลักฐานที่ "ค้าน" bias นั้น (1-2 ข้อ) อ้างตัวเลขจาก tickers[SYM] เสมอ
@@ -929,6 +1002,16 @@ def main():
 
     save_json(f"{DATA_DIR}/lessons.json", lessons)
     save_json(f"{DATA_DIR}/config.json", config)
+
+    try:
+        portfolio_doc = build_portfolio_doc(expected_asof, frames_bt, bt_summary, bt_trades,
+                                            watchlist_cfg.get("sectors", {}), params)
+        save_json(f"{DATA_DIR}/portfolio.json", portfolio_doc)
+        live_ai = (portfolio_doc["live"].get("ai") or {})
+        print(f"[Portfolio] live AI {live_ai.get('total_return_pct')}% vs SPY {live_ai.get('benchmark_return_pct')}% | "
+              f"backtest rules {(portfolio_doc['backtest'].get('rules') or {}).get('total_return_pct')}%")
+    except Exception as e:
+        print(f"  [Warning] Paper portfolio failed: {str(e)[:120]}")
 
     if macro_calls_used == 0 and micro_calls_used == 0:
         meta_status = "failed"
