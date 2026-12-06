@@ -51,7 +51,8 @@ Then open http://localhost:8000.
 
 | Path | Purpose |
 |---|---|
-| `scripts/run_protrade.py` | Daily pipeline (Phase 0–6). The default watchlist lives here unless `data/watchlist.json` exists. |
+| `scripts/run_protrade.py` | Daily pipeline (Phase 0–6) |
+| `data/watchlist.json` | Tickers, benchmarks, sectors, NYSE holidays and half days. **Must be strict JSON — no trailing commas**, or the daily run crashes. Add the next year's holidays each December. |
 | `data/config.json` | Strategy parameters and their allowed bounds |
 | `data/analysis.json` | Latest per-ticker analysis + market review |
 | `data/history/`, `data/prices/` | Monthly history and price snapshots |
