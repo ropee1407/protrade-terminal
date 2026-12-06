@@ -381,11 +381,19 @@
                 $('#file-protocol-banner').classList.remove('hidden');
             }
 
-            if (appData.watchlist && Array.isArray(appData.watchlist.default) && appData.watchlist.default.length > 0) {
+            // Default watchlist: data/watchlist.json if present, otherwise the tickers the pipeline actually analyzed.
+            let defaultWl = [];
+            if (appData.watchlist && Array.isArray(appData.watchlist.default)) {
+                defaultWl = appData.watchlist.default;
+            } else if (appData.analysis && appData.analysis.tickers && typeof appData.analysis.tickers === 'object') {
+                defaultWl = Object.keys(appData.analysis.tickers);
+            }
+            defaultWl = defaultWl.filter(t => typeof t === 'string' && RE.test(t));
+            if (defaultWl.length > 0) {
                 let hasLocal = false;
                 try { hasLocal = !!localStorage.getItem('protrade_watchlist'); } catch (e) {}
                 if (!hasLocal) {
-                    wl = [...appData.watchlist.default];
+                    wl = [...defaultWl];
                     if (!wl.includes(cur)) cur = wl[0];
                 }
             }

@@ -1,5 +1,7 @@
-google-genai>=1.0.0
-yfinance>=0.2.50
-pandas>=2.2.0
-numpy>=1.26.0
-tzdata>=2024.1
+# Pinned to the versions the daily workflow (Python 3.11) installs as of 2026-12-06.
+# Bump deliberately and test with "Run workflow" (force_run=true) before relying on it.
+google-genai==3.7.0
+yfinance==1.8.0
+pandas==3.1.2
+numpy==2.4.6  # numpy 2.5+ requires Python 3.12
+tzdata==2026.6
