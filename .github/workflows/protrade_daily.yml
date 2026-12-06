@@ -13,15 +13,21 @@ on:
 permissions:
   contents: write
 
+# Never let two runs (schedule + manual) write data/ at the same time.
+concurrency:
+  group: protrade-daily
+  cancel-in-progress: false
+
 jobs:
   run-protrade:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Set up Python 3.11
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: '3.11'
           cache: 'pip'
@@ -33,9 +39,10 @@ jobs:
 
       - name: Run ProTrade Quant Pipeline (Phase 0-6)
         env:
+          PYTHONUNBUFFERED: '1'  # real-time log lines with accurate timestamps
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: gemini-3.8-flash
-          GEMINI_FALLBACK_MODELS: gemini-3-flash,gemini-4-hydrogen,gemini-3.5-flash-lite
+          GEMINI_FALLBACK_MODELS: gemini-4-hydrogen,gemini-3.5-flash-lite
           FORCE_RUN: ${{ github.event.inputs.force_run || 'false' }}
           USE_SEARCH: 'false'
         run: |
@@ -45,11 +52,19 @@ jobs:
         run: |
           git config user.name "protrade-bot[bot]"
           git config user.email "protrade-bot[bot]@users.noreply.github.com"
-          git pull --rebase origin main || echo "No rebase needed or failed"
           git add data/
           if git diff --staged --quiet; then
             echo "No changes to commit."
-          else
-            git commit -m "chore(data): autonomous ProTrade update $(date -u +'%Y-%m-%d %H:%M UTC')"
-            git push
+            exit 0
           fi
+          git commit -m "chore(data): autonomous ProTrade update $(date -u +'%Y-%m-%d %H:%M UTC')"
+          # Commit first, then rebase onto anything pushed meanwhile, so the push can't be rejected.
+          for attempt in 1 2 3; do
+            if git pull --rebase origin main && git push origin HEAD:main; then
+              exit 0
+            fi
+            echo "Push attempt $attempt failed; retrying..."
+            sleep $((attempt * 10))
+          done
+          echo "Could not push data after 3 attempts." >&2
+          exit 1

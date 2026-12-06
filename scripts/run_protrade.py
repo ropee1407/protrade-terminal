@@ -245,7 +245,6 @@ def main():
         fallback_models = [m.strip() for m in fallback_env.split(",") if m.strip()]
     else:
         fallback_models = [
-            "gemini-3-flash",
             "gemini-4-hydrogen",
             "gemini-3.5-flash-lite",
         ]

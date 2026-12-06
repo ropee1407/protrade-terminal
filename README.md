@@ -32,7 +32,7 @@
 |---|---|---|
 | `GEMINI_API_KEY` | — (secret, required) | Gemini API key |
 | `GEMINI_MODEL` | `gemini-3.8-flash` | Primary model |
-| `GEMINI_FALLBACK_MODELS` | `gemini-3-flash,gemini-4-hydrogen,gemini-3.5-flash-lite` | Tried in order if the primary fails |
+| `GEMINI_FALLBACK_MODELS` | `gemini-4-hydrogen,gemini-3.5-flash-lite` | Tried in order if the primary fails |
 | `FORCE_RUN` | `false` | Re-run even if today's trading day is already done |
 | `USE_SEARCH` | `false` | Enable Gemini search grounding |
 
