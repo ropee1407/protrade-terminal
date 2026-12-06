@@ -189,6 +189,51 @@ def fair_summary(records, prices_all, key="bias"):
     return pack(strat), pack(bull)
 
 
+def wilson(k, n, z=1.96):
+    """95% interval for a hit rate k/n (Wilson score: sane at small n and near 0/1). None if n == 0."""
+    if not n:
+        return None
+    p = k / n
+    den = 1 + z * z / n
+    mid = (p + z * z / (2 * n)) / den
+    half = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / den
+    return [round(max(0.0, mid - half), 3), round(min(1.0, mid + half), 3)]
+
+
+def clustered_mean_ci(rows, horizon_days=3, z=1.96):
+    """rows: (date, value). Mean of value with a rough 95% interval that does not pretend every call is
+    independent: values are first averaged per signal date (tickers on one day move together), and the
+    number of dates is divided by the horizon (a 3-day call overlaps the next two days' calls).
+    Returns {mean, ci95, n, n_eff, verdict} or None. verdict: 'positive' / 'negative' if the interval
+    excludes 0, else 'unclear'. Indicative only."""
+    by_date = {}
+    for d, v in rows:
+        if v is not None:
+            by_date.setdefault(d, []).append(float(v))
+    if not by_date:
+        return None
+    day_means = [sum(v) / len(v) for v in by_date.values()]
+    n_values = sum(len(v) for v in by_date.values())
+    mean = sum(v for vs in by_date.values() for v in vs) / n_values
+    n_eff = len(day_means) / max(1, horizon_days)
+    if len(day_means) < 2 or n_eff < 2:
+        return {"mean": round(mean, 3), "ci95": None, "n": n_values, "n_eff": round(n_eff, 1), "verdict": "unclear"}
+    m = sum(day_means) / len(day_means)
+    var = sum((x - m) ** 2 for x in day_means) / (len(day_means) - 1)
+    half = z * math.sqrt(var / n_eff)
+    lo, hi = mean - half, mean + half
+    verdict = "positive" if lo > 0 else "negative" if hi < 0 else "unclear"
+    return {"mean": round(mean, 3), "ci95": [round(lo, 3), round(hi, 3)], "n": n_values,
+            "n_eff": round(n_eff, 1), "verdict": verdict}
+
+
+def horizon_days_of(rec, default=3):
+    try:
+        return int(str(rec.get("horizon", default)).rstrip("d"))
+    except ValueError:
+        return default
+
+
 def _prev_close(prices_all, days_sorted, ticker, d):
     for day in reversed([x for x in days_sorted if x < d]):
         px = prices_all.get(day, {}).get(ticker)
@@ -241,7 +286,38 @@ def compute_track_record(records, prices_all):
     hits = sum(1 for r in resolved if r["outcome"] == "hit")
     ai_fair, bull_fair = fair_summary(records, prices_all, "bias")
     quant_fair, _ = fair_summary(records, prices_all, "quant_bias")
+
+    # Is the AI's edge real or luck? Per-call excess vs SPY, and AI minus always-bull on the same call
+    # (0 for a bull call, -2 x excess for a bear call), with intervals that respect overlapping calls.
+    ai_exc, ai_edge, earn = [], [], {}
+    horizons = []
+    for r in records:
+        sign = DIRECTION.get(r.get("bias"))
+        if not sign or r.get("outcome") not in ("hit", "miss"):
+            continue
+        s = score_call(r, prices_all)
+        if not s or s["excess_pct"] is None:
+            continue
+        horizons.append(horizon_days_of(r))
+        ai_exc.append((r["date"], sign * s["excess_pct"]))
+        ai_edge.append((r["date"], sign * s["excess_pct"] - s["excess_pct"]))
+        if r.get("earnings_in_window") is not None:  # recorded from v4.5 on
+            e = earn.setdefault("in_window" if r["earnings_in_window"] else "outside", [0, 0, []])
+            e[0] += int(sign * s["ret_pct"] > 0)
+            e[1] += 1
+            e[2].append(sign * s["excess_pct"])
+    h = round(sum(horizons) / len(horizons)) if horizons else 3
+    uncertainty = {
+        "ai_excess_vs_spy": clustered_mean_ci(ai_exc, h),
+        "ai_minus_always_bull": clustered_mean_ci(ai_edge, h),
+        "directional_ci95": {"ai": wilson(ai_ok, n_dir), "always_bull": wilson(bull_ok, n_dir), "quant": wilson(q_ok, q_n)},
+        "note": "95% intervals; calls on the same day are averaged and overlap is discounted. Indicative only.",
+    }
+    by_earnings = {k: {"n": v[1], "dir_rate": _rate(v[0], v[1]), "dir_ci95": wilson(v[0], v[1]),
+                       "avg_excess_pct": _mean(v[2])} for k, v in earn.items()}
     return {
+        "uncertainty": uncertainty,
+        "by_earnings": by_earnings,
         "fair": {"ai": ai_fair, "always_bull": bull_fair, "quant": quant_fair},
         "resolved": len(resolved),
         "hit_rate": _rate(hits, len(resolved)),

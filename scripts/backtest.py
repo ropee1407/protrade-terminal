@@ -10,7 +10,7 @@ import math
 
 import pandas as pd
 
-from quant_features import DIRECTION, quant_signal, trend_regime
+from quant_features import DIRECTION, clustered_mean_ci, quant_signal, trend_regime
 
 WARMUP_DAYS = 60  # SMA50 + RSI need this much history before the first signal
 
@@ -84,6 +84,7 @@ def backtest_rules(frames, horizon=3, benchmark="SPY", warmup=WARMUP_DAYS):
     spy_close = bench["Close"].astype(float)
     trades, rows_rules, rows_bull_same, rows_bull_all = [], [], [], []
     by_bias, by_ticker, bull_by_ticker = {}, {}, {}
+    dated_exc, dated_edge = [], []
     neutral = total = 0
     first = last = None
 
@@ -112,6 +113,8 @@ def backtest_rules(frames, horizon=3, benchmark="SPY", warmup=WARMUP_DAYS):
             row = (s * ret, s * exc)
             rows_rules.append(row)
             rows_bull_same.append((ret, exc))
+            dated_exc.append((d, s * exc))
+            dated_edge.append((d, s * exc - exc))  # rules minus always-bull on the same ticker-day
             by_bias.setdefault(b, []).append(row)
             by_ticker.setdefault(sym, []).append(row)
             bull_by_ticker.setdefault(sym, []).append((ret, exc))  # always-bull on the same days
@@ -143,6 +146,11 @@ def backtest_rules(frames, horizon=3, benchmark="SPY", warmup=WARMUP_DAYS):
         "by_bias": {k: _stats(v) for k, v in sorted(by_bias.items())},
         "by_ticker": {k: _stats(v) for k, v in sorted(by_ticker.items())},
         "robustness": robustness,
+        "uncertainty": {
+            "rules_excess_vs_spy": clustered_mean_ci(dated_exc, horizon),
+            "rules_minus_always_bull": clustered_mean_ci(dated_edge, horizon),
+        },
+        "tickers": sorted(by_ticker),
         "note": "Overlapping daily samples; close-to-close; no costs. Indicative only.",
     }
     return summary, trades

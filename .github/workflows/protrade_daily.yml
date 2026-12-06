@@ -9,6 +9,10 @@ on:
         description: 'บังคับรันใหม่แม้วันทำการล่าสุดจะรันไปแล้ว (true/false)'
         required: false
         default: 'false'
+      alert_test:
+        description: 'ทดสอบระบบแจ้งเตือนอย่างเดียว: เปิดแล้วปิด issue ทดสอบ ไม่รัน pipeline ไม่ใช้โควต้า Gemini (true/false)'
+        required: false
+        default: 'false'
 
 permissions:
   contents: write
@@ -39,6 +43,7 @@ jobs:
           pip install -r requirements.txt
 
       - name: Run ProTrade Quant Pipeline (Phase 0-6)
+        if: github.event.inputs.alert_test != 'true'
         env:
           PYTHONUNBUFFERED: '1'  # real-time log lines with accurate timestamps
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
@@ -50,6 +55,7 @@ jobs:
           python scripts/run_protrade.py
 
       - name: Commit and push updated data files
+        if: github.event.inputs.alert_test != 'true'
         run: |
           git config user.name "protrade-bot[bot]"
           git config user.email "protrade-bot[bot]@users.noreply.github.com"
@@ -75,5 +81,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           JOB_STATUS: ${{ job.status }}
+          ALERT_TEST: ${{ github.event.inputs.alert_test || 'false' }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: python scripts/alert.py

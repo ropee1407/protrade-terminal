@@ -1,5 +1,5 @@
 {
-  "version": "v4.6.0",
+  "version": "v4.7.0",
   "flags": {
     "disclaimer_footer": true
   },
@@ -15,7 +15,10 @@
     "daily-review-output",
     "risk-output",
     "score-output",
-    "portfolio-output"
+    "portfolio-output",
+    "track-filters",
+    "tf-period",
+    "tf-model"
   ],
   "required_functions": [
     "loadData",
@@ -25,9 +28,24 @@
     "renderInsight",
     "renderReview",
     "renderScore",
-    "renderPortfolio"
+    "renderPortfolio",
+    "trackRecord",
+    "wilsonCi",
+    "clusteredCi"
   ],
   "entries": [
+    {
+      "date": "2026-12-06",
+      "version": "v4.7.0",
+      "changed": [
+        "data/watchlist.json backtest_universe (40 large S&P 500 names across sectors) + run_protrade.py universe backtest -> portfolio.json backtest_universe, rules_backtest_universe_3d in the macro prompt (rules +9% vs always-bull +18% vs SPY +27%)",
+        "scripts/quant_features.py (wilson, clustered_mean_ci: 95% intervals averaged per day and discounted for 3-day overlap; track_record.uncertainty and by_earnings)",
+        "scripts/backtest.py (summary.uncertainty: rules excess vs SPY and rules minus always-bull with 95% intervals)",
+        "scripts/run_protrade.py (v4.7.0-Honest: 12-month track record window, archive of month files older than 24 months to data/archive/, data/data_index.json, critic prompt must call 'unclear' results luck)",
+        "scripts/alert.py + workflow input alert_test (opens and closes a [self-test] issue, skips the pipeline, no Gemini quota)",
+        "index.html (Track Record filters by period/model, 95% intervals + skill-or-luck box, earnings-window split, watchlist vs large-cap backtest toggle, loads months from data_index.json, mobile table fixes)"
+      ]
+    },
     {
       "date": "2026-12-06",
       "version": "v4.6.0",

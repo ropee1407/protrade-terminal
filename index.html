@@ -160,6 +160,16 @@
             </section>
 
             <section id="p-score" role="tabpanel" class="pn hidden flex-col gap-6 animate-fade-in pb-8">
+                <div id="track-filters" class="card px-4 py-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
+                    <span class="text-slate-400"><i class="ph ph-funnel mr-1"></i>กรองผลงาน AI</span>
+                    <label class="flex items-center gap-1 text-slate-400">ช่วง
+                        <select id="tf-period" class="bg-slate-950 border border-slate-700 rounded px-2 py-1 text-slate-200">
+                            <option value="all">ทั้งหมดที่โหลด</option><option value="90">90 วัน</option><option value="30">30 วัน</option>
+                        </select></label>
+                    <label class="flex items-center gap-1 text-slate-400">โมเดล
+                        <select id="tf-model" class="bg-slate-950 border border-slate-700 rounded px-2 py-1 text-slate-200"><option value="all">ทุกโมเดล</option></select></label>
+                    <span id="tf-count" class="text-slate-500 font-mono"></span>
+                </div>
                 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
                     <div class="lg:col-span-2 card p-6 shadow-lg border-t-2 border-emerald-500" id="score-output"></div>
                     <div class="card p-6 shadow-lg border-t-2 border-blue-500" id="calib-output"></div>
@@ -392,10 +402,19 @@
                 appData.calendar = calendar;
                 appData.portfolio = portfolio;
 
-                const months = getRecentMonths(3);
-                const histResults = await Promise.all(months.map(m => fetchJsonSafe(`data/history/history_${m}.json`, false)));
-                // 4 months of closes so the dashboard can derive SMA50 / trend for tickers without pipeline features
-                const priceResults = await Promise.all(getRecentMonths(4).map(m => fetchJsonSafe(`data/prices/prices_${m}.json`, false)));
+                // data/data_index.json (v4.7) lists the month files that exist: load the track-record window
+                // (12 months) of history and the closes it needs. Older dashboards' fallback: last 3 / 4 months.
+                const idx = await fetchJsonSafe('data/data_index.json', false);
+                let histMonths = getRecentMonths(3), priceMonths = getRecentMonths(4);
+                if (idx && Array.isArray(idx.history) && idx.history.length) {
+                    histMonths = idx.history.slice(-(idx.track_window_months || 12));
+                    const first = histMonths[0];
+                    priceMonths = (idx.prices || []).filter(m => m >= first || m === (idx.prices || []).filter(x => x < first).slice(-1)[0]);
+                    // at least 4 months of closes so SMA50 / trend can be derived for any ticker
+                    getRecentMonths(4).forEach(m => { if (!priceMonths.includes(m)) priceMonths.push(m); });
+                }
+                const histResults = await Promise.all(histMonths.map(m => fetchJsonSafe(`data/history/history_${m}.json`, false)));
+                const priceResults = await Promise.all(priceMonths.sort().map(m => fetchJsonSafe(`data/prices/prices_${m}.json`, false)));
 
                 appData.history = histResults.filter(Array.isArray).flat();
                 appData.prices = Object.assign({}, ...priceResults.filter(Boolean));
@@ -676,10 +695,58 @@
         }
 
         const CONF_BUCKETS = [[0, 59, '<60'], [60, 69, '60-69'], [70, 79, '70-79'], [80, 100, '80+']];
+        // 95% interval for a hit rate (Wilson score), same as quant_features.wilson
+        function wilsonCi(k, n, z = 1.96) {
+            if (!n) return null;
+            const p = k / n, den = 1 + z * z / n, mid = (p + z * z / (2 * n)) / den;
+            const half = z * Math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / den;
+            return [Math.max(0, mid - half), Math.min(1, mid + half)];
+        }
+        // Mean with a rough 95% interval that averages calls per day and discounts 3-day overlap
+        // (mirrors quant_features.clustered_mean_ci).
+        function clusteredCi(rows, h = 3, z = 1.96) {
+            const by = {};
+            rows.forEach(([d, v]) => { if (isNum(v)) (by[d] = by[d] || []).push(v); });
+            const days = Object.values(by);
+            if (!days.length) return null;
+            const all = days.flat(), mean = all.reduce((a, b) => a + b, 0) / all.length;
+            const dm = days.map(v => v.reduce((a, b) => a + b, 0) / v.length);
+            const nEff = dm.length / Math.max(1, h);
+            if (dm.length < 2 || nEff < 2) return { mean, ci: null, n: all.length, verdict: 'unclear' };
+            const m = dm.reduce((a, b) => a + b, 0) / dm.length;
+            const half = z * Math.sqrt(dm.reduce((a, b) => a + (b - m) ** 2, 0) / (dm.length - 1) / nEff);
+            return { mean, ci: [mean - half, mean + half], n: all.length, verdict: mean - half > 0 ? 'positive' : mean + half < 0 ? 'negative' : 'unclear' };
+        }
+        const trackFilter = { period: 'all', model: 'all' };
+        function filteredHistory(f = trackFilter) {
+            let hist = Array.isArray(appData.history) ? appData.history : [];
+            if (f.model !== 'all') hist = hist.filter(r => (r.model || 'ไม่ระบุ') === f.model);
+            if (f.period !== 'all') {
+                const days = priceDays(), last = days[days.length - 1] || '';
+                const from = last ? new Date(Date.parse(last) - Number(f.period) * 864e5).toISOString().slice(0, 10) : '';
+                hist = hist.filter(r => (r.date || '') >= from);
+            }
+            return hist;
+        }
+        function initTrackFilters() {
+            const sel = $('#tf-model');
+            if (!sel || sel._src === appData.history) return;  // rebuild only when a new history set is loaded
+            sel._src = appData.history;
+            const models = [...new Set((appData.history || []).map(r => r.model || 'ไม่ระบุ'))].sort();
+            if (trackFilter.model !== 'all' && !models.includes(trackFilter.model)) trackFilter.model = 'all';
+            sel.innerHTML = '<option value="all">ทุกโมเดล</option>' + models.map(m => `<option value="${esc(m)}">${esc(m)}</option>`).join('');
+            sel.value = trackFilter.model;
+            sel.onchange = () => { trackFilter.model = sel.value; renderScore(); };
+            $('#tf-period').onchange = e => { trackFilter.period = e.target.value; renderScore(); };
+        }
+
         let _trackCache = null;
-        function trackRecord() {
-            if (_trackCache && _trackCache.src === appData.history) return _trackCache.val;
-            const hist = Array.isArray(appData.history) ? appData.history : [];
+        // filtered=true only in the Track Record tab; Overview / Deep Insight always use everything loaded
+        function trackRecord(filtered = false) {
+            const f = filtered ? trackFilter : { period: 'all', model: 'all' };
+            const key = f.period + '|' + f.model;
+            if (_trackCache && _trackCache.src === appData.history && _trackCache.key === key) return _trackCache.val;
+            const hist = filteredHistory(f);
             const P = appData.prices || {};
             const days = priceDays();
             const resolved = hist.filter(r => r.outcome === 'hit' || r.outcome === 'miss');
@@ -699,12 +766,19 @@
             const fair = { ai: fairAcc(), bull: fairAcc(), quant: fairAcc() };
             const addFair = (acc, ret, exc) => { acc.n++; acc.ret += ret; acc.exc += exc; if (exc > 0) acc.beat++; };
             const closeAt = (d, t) => (P[d] && P[d][t] && isNum(P[d][t][1])) ? P[d][t][1] : null;
+            const aiExc = [], aiEdge = [], earn = {};
             hist.forEach(r => {
                 if ((r.outcome !== 'hit' && r.outcome !== 'miss') || (r.bias !== 'bull' && r.bias !== 'bear')) return;
                 const x1 = closeAt(r.target_date, r.ticker), b0 = closeAt(r.date, 'SPY'), b1 = closeAt(r.target_date, 'SPY');
                 if (!isNum(x1) || !isNum(r.entry_close) || !isNum(b0) || !isNum(b1)) return;
                 const ret = (x1 / r.entry_close - 1) * 100, exc = ret - (b1 / b0 - 1) * 100;
                 const s = r.bias === 'bull' ? 1 : -1;
+                aiExc.push([r.date, s * exc]);
+                aiEdge.push([r.date, s * exc - exc]);
+                if (typeof r.earnings_in_window === 'boolean') {
+                    const e = earn[r.earnings_in_window ? 'in' : 'out'] = earn[r.earnings_in_window ? 'in' : 'out'] || { n: 0, ok: 0, exc: 0 };
+                    e.n++; if (s * ret > 0) e.ok++; e.exc += s * exc;
+                }
                 addFair(fair.ai, s * ret, s * exc);
                 addFair(fair.bull, ret, exc);
                 if (r.quant_bias === 'bull' || r.quant_bias === 'bear') { const q = r.quant_bias === 'bull' ? 1 : -1; addFair(fair.quant, q * ret, q * exc); }
@@ -732,13 +806,16 @@
                 byBias: group(r => r.bias),
                 byConf: group(r => (CONF_BUCKETS.find(([lo, hi]) => (r.confidence || 0) >= lo && (r.confidence || 0) <= hi) || [0, 0, '?'])[2]),
                 byTicker: group(r => r.ticker),
-                dir: { n, ai: n ? ai / n : null, bull: n ? bull / n : null, qn, quant: qn ? qok / qn : null },
+                dir: { n, ai: n ? ai / n : null, bull: n ? bull / n : null, qn, quant: qn ? qok / qn : null,
+                       aiCi: wilsonCi(ai, n), bullCi: wilsonCi(bull, n), quantCi: wilsonCi(qok, qn) },
+                unc: { exc: clusteredCi(aiExc), edge: clusteredCi(aiEdge) },
+                earn,
                 fair: { ai: fairOut(fair.ai), bull: fairOut(fair.bull), quant: fairOut(fair.quant) },
                 follows: fn ? fy / fn : null,
                 followsN: fn,
                 recent: resolved.slice().sort((a, b) => (b.outcome_date || b.target_date || '').localeCompare(a.outcome_date || a.target_date || '')).slice(0, 15)
             };
-            _trackCache = { src: appData.history, val };
+            _trackCache = { src: appData.history, key, val };
             return val;
         }
 
@@ -926,6 +1003,7 @@
                 <div class="flex justify-between text-[10px] text-slate-500 font-mono mt-1"><span>${esc(dates[0])}</span><span>สูงสุด ${sgn(hi, 1)} · ต่ำสุด ${sgn(lo, 1)}</span><span>${esc(dates[dates.length - 1])}</span></div>`;
         }
 
+        let btSource = 'uni';  // backtest shown by default: the less hand-picked large-cap universe
         function renderPortfolio() {
             const o = $('#portfolio-output');
             if (!o) return;
@@ -939,8 +1017,15 @@
                 <td class="text-right text-red-300">${sgn(s.max_drawdown_pct)}</td>
                 <td class="text-right text-slate-400">${s.trades_closed}${s.open_positions ? ` <span class="text-slate-600">(+${s.open_positions} เปิด)</span>` : ''}</td>
                 <td class="text-right text-slate-400">${pctTxt(s.win_rate)}</td></tr>` : '';
-            const table = rows => `<div class="overflow-x-auto"><table class="w-full text-xs font-mono mt-3"><thead class="text-slate-500"><tr><th class="text-left font-normal">กลยุทธ์</th><th class="text-right font-normal">ผลตอบแทน</th><th class="text-right font-normal">เทียบ SPY</th><th class="text-right font-normal">ร่วงสุด</th><th class="text-right font-normal">เทรด</th><th class="text-right font-normal">ชนะ</th></tr></thead><tbody>${rows}</tbody></table></div>`;
-            const lv = pf.live || {}, bt = pf.backtest || {}, sm = bt.summary;
+            const table = rows => `<div class="overflow-x-auto"><table class="w-full text-xs font-mono mt-3 whitespace-nowrap"><thead class="text-slate-500"><tr><th class="text-left font-normal pr-3">กลยุทธ์</th><th class="text-right font-normal">ผลตอบแทน</th><th class="text-right font-normal">เทียบ SPY</th><th class="text-right font-normal">ร่วงสุด</th><th class="text-right font-normal">เทรด</th><th class="text-right font-normal">ชนะ</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+            const uniOk = !!(pf.backtest_universe && pf.backtest_universe.summary);
+            if (!uniOk) btSource = 'watch';
+            const lv = pf.live || {}, bt = (btSource === 'uni' ? pf.backtest_universe : pf.backtest) || {}, sm = bt.summary;
+            const srcBtn = (k, label) => `<button data-bt="${k}" class="px-2 py-1 rounded border text-[11px] ${btSource === k ? 'border-purple-400 bg-purple-500/20 text-purple-100' : 'border-slate-700 text-slate-400 hover:text-slate-200'}">${label}</button>`;
+            const srcToggle = uniOk ? `<div class="flex flex-wrap gap-2 mb-2">${srcBtn('watch', `Watchlist (${Object.keys((pf.backtest.summary || {}).by_ticker || {}).length} ตัว)`)}${srcBtn('uni', `หุ้นใหญ่ ${Object.keys(pf.backtest_universe.summary.by_ticker || {}).length} ตัว (ไม่ได้เลือกจากผล)`)}</div>
+                <p class="text-[10px] text-slate-500 mb-2">${btSource === 'uni' ? 'หุ้นใหญ่ S&P 500 กระจายทุกเซกเตอร์ เลือกไว้ล่วงหน้าโดยไม่ดูผลตอบแทน — ใช้วัดว่ากฎได้ผลทั่วไปไหม (ยังมีอคติจากการเป็นบริษัทที่รอดมาถึงวันนี้อยู่บ้าง)' : 'Watchlist ถูกเลือกด้วยมือ (รู้ผลแล้ว เช่น OKLO, WDC) ตัวเลขจึงดูดีเกินจริง — เทียบกับปุ่มหุ้นใหญ่'}</p>` : '';
+            const btUnc = sm && sm.uncertainty && sm.uncertainty.rules_minus_always_bull;
+            const uncLine = btUnc ? `<div class="mt-2 text-[11px] font-mono ${btUnc.verdict === 'positive' ? 'text-emerald-300' : btUnc.verdict === 'negative' ? 'text-red-300' : 'text-amber-300'}">Rules − ซื้อทุกตัว: ${sgn(btUnc.mean)} ต่อ call${btUnc.ci95 ? ` (95%: ${sgn(btUnc.ci95[0])} ถึง ${sgn(btUnc.ci95[1])})` : ''} — ${btUnc.verdict === 'positive' ? 'ชนะอย่างมีนัย' : btUnc.verdict === 'negative' ? 'แพ้อย่างมีนัย' : 'แยกจากดวงไม่ได้'}</div>` : '';
             const spyOf = (...xs) => { const s = xs.find(v => v && v.benchmark_curve && v.benchmark_curve.length); return s ? s.benchmark_curve : []; };
             const liveSeries = [
                 { name: 'AI', color: C.ai, points: lv.ai && lv.ai.curve, width: 2.4 },
@@ -966,6 +1051,7 @@
                     </div>
                     <div>
                         <h4 class="text-sm font-bold text-slate-200 mb-2">Backtest กฎพื้นฐานย้อนหลัง <span class="font-normal text-slate-500 text-xs">${sm ? `${esc(sm.period.from)} → ${esc(sm.period.to)} · ถือ ${sm.horizon_days} วัน` : ''}</span></h4>
+                        ${srcToggle}
                         ${equityChart(btSeries)}
                         ${table(row('Rules', C.rules, bt.rules) + row('ซื้อทุกตัวทุกวัน', C.bull, bt.always_bull))}
                         ${r && b ? `<div class="grid grid-cols-3 gap-2 mt-3 text-center font-mono">
@@ -973,30 +1059,49 @@
                             <div class="bg-slate-950 border border-slate-800 rounded p-2"><div class="text-[10px] text-slate-500">เกิน SPY / call</div><div class="text-sm ${r.avg_excess_pct >= b.avg_excess_pct ? 'text-emerald-400' : 'text-red-400'}">${sgn(r.avg_excess_pct)} <span class="text-[10px] text-slate-500">vs ${sgn(b.avg_excess_pct)}</span></div></div>
                             <div class="bg-slate-950 border border-slate-800 rounded p-2"><div class="text-[10px] text-slate-500">ชนะ SPY</div><div class="text-sm text-white">${pctTxt(r.beat_spy_rate)} <span class="text-[10px] text-slate-500">vs ${pctTxt(b.beat_spy_rate)}</span></div></div>
                         </div>` : ''}
-                        ${rb && rb.rules_excl_top2 && rb.rules_excl_top2.n ? `<div class="mt-3 p-2 rounded border text-[11px] ${rb.rules_excl_top2.avg_excess_pct > rb.always_bull_excl_top2.avg_excess_pct + 0.1 ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200' : 'border-amber-500/40 bg-amber-500/10 text-amber-200'}"><i class="ph-fill ph-scales mr-1"></i>ตัด ${rb.top2_by_rules_excess.map(esc).join(', ')} (2 ตัวที่ดีที่สุด) ออก: Rules เกิน SPY <b>${sgn(rb.rules_excl_top2.avg_excess_pct)}</b> vs ซื้อทุกตัว ${sgn(rb.always_bull_excl_top2.avg_excess_pct)} ต่อ call · กฎชนะในแค่ ${rb.tickers_where_rules_beat_bull}/${rb.tickers} ตัว${rb.rules_excl_top2.avg_excess_pct > rb.always_bull_excl_top2.avg_excess_pct + 0.1 ? '' : ' — ผลดีส่วนใหญ่มาจากไม่กี่ตัว ยังไม่ใช่ข้อได้เปรียบที่เชื่อถือได้'}</div>` : ''}
+                        ${uncLine}
+                        ${rb && rb.rules_excl_top2 && rb.rules_excl_top2.n ? `<div class="mt-3 p-2 rounded border text-[11px] ${rb.rules_excl_top2.avg_excess_pct > rb.always_bull_excl_top2.avg_excess_pct + 0.1 ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200' : 'border-amber-500/40 bg-amber-500/10 text-amber-200'}"><i class="ph-fill ph-scales mr-1"></i>ตัด ${rb.top2_by_rules_excess.map(esc).join(', ')} (2 ตัวที่ดีที่สุด) ออก: Rules เกิน SPY <b>${sgn(rb.rules_excl_top2.avg_excess_pct)}</b> vs ซื้อทุกตัว ${sgn(rb.always_bull_excl_top2.avg_excess_pct)} ต่อ call · กฎชนะ ${rb.tickers_where_rules_beat_bull}/${rb.tickers} ตัว${rb.rules_excl_top2.avg_excess_pct > rb.always_bull_excl_top2.avg_excess_pct + 0.1 ? '' : (r && b && r.avg_excess_pct > b.avg_excess_pct + 0.1 ? ' — ผลดีส่วนใหญ่มาจากไม่กี่ตัว ยังไม่ใช่ข้อได้เปรียบที่เชื่อถือได้' : ' — ไม่มีข้อได้เปรียบที่ชัดเจน')}</div>` : ''}
                         ${tick.length ? `<details class="mt-3"><summary class="text-xs text-slate-400 cursor-pointer">ผลรายตัว (เกิน SPY เฉลี่ยต่อ call)</summary><div class="grid grid-cols-2 sm:grid-cols-3 gap-1 mt-2 text-[11px] font-mono">${tick.map(([t, v]) => `<div class="flex justify-between bg-slate-950/60 rounded px-2 py-1"><span class="text-slate-300">${esc(t)}</span><span class="${v.avg_excess_pct >= 0 ? 'text-emerald-400' : 'text-red-400'}">${sgn(v.avg_excess_pct)}</span></div>`).join('')}</div><p class="text-[10px] text-slate-500 mt-2">ถ้าผลดีมาจากไม่กี่ตัว แปลว่ากฎยังไม่ได้ผลแบบทั่วไป</p></details>` : ''}
                     </div>
                 </div>`;
+            o.querySelectorAll('button[data-bt]').forEach(b => b.onclick = () => { btSource = b.dataset.bt; renderPortfolio(); });
         }
 
         function renderScore() {
             renderPortfolio();
+            initTrackFilters();
             const rev = appData.analysis && appData.analysis.market_review ? appData.analysis.market_review : {};
             $('#risk-output').innerHTML = `<h3 class="text-lg font-bold text-white flex items-center gap-2 mb-3"><i class="ph-fill ph-shield-warning text-red-400"></i> Portfolio Risk Manager</h3>` +
                 (rev.risk_md ? parseMdSafe(rev.risk_md) : '<p class="text-slate-500 text-center text-sm py-4">รอรายงาน Portfolio Risk Manager</p>');
 
-            const tr = trackRecord();
+            const tr = trackRecord(true);
+            const filtered = trackFilter.period !== 'all' || trackFilter.model !== 'all';
+            $('#tf-count').textContent = `${tr.total} calls · ${tr.resolved} มีผลแล้ว`;
             if (!tr.total) {
-                ['#score-output', '#calib-output', '#recent-output', '#ticker-output'].forEach(id => $(id).innerHTML = '<p class="text-slate-500 text-center py-10 text-sm">รอข้อมูลประเมินผลจาก data/history/</p>');
+                const msg = filtered ? 'ไม่มี call ที่ตรงกับตัวกรองนี้' : 'รอข้อมูลประเมินผลจาก data/history/';
+                ['#score-output', '#calib-output', '#recent-output', '#ticker-output'].forEach(id => $(id).innerHTML = `<p class="text-slate-500 text-center py-10 text-sm">${msg}</p>`);
                 return;
             }
+            const ciTxt = ci => ci ? `<span class="text-[10px] text-slate-500 font-normal">95%: ${pctTxt(ci[0])}–${pctTxt(ci[1])}</span>` : '';
+            const u = tr.unc, ed = u.edge, ex = u.exc;
+            const verdictBox = ed ? (() => {
+                const cls = ed.verdict === 'positive' ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200' : ed.verdict === 'negative' ? 'border-red-500/40 bg-red-500/10 text-red-200' : 'border-amber-500/40 bg-amber-500/10 text-amber-200';
+                const say = ed.verdict === 'positive' ? 'AI ชนะ "ซื้อทุกตัว" อย่างมีนัย (ช่วง 95% ไม่คร่อม 0)' : ed.verdict === 'negative' ? 'AI แพ้ "ซื้อทุกตัว" อย่างมีนัย (ช่วง 95% ไม่คร่อม 0)' : ed.ci ? 'ยังแยกฝีมือออกจากดวงไม่ได้ — ช่วง 95% คร่อม 0' : 'ข้อมูลยังน้อยเกินกว่าจะบอกได้ว่าเป็นฝีมือหรือดวง';
+                return `<div class="p-3 rounded border text-xs mb-5 ${cls}"><i class="ph-fill ph-chart-bar mr-1"></i><b>${say}</b>
+                    <div class="mt-1 font-mono text-[11px] opacity-90">AI − ซื้อทุกตัว: ${sgn(ed.mean)} ต่อ call ${ed.ci ? `(95%: ${sgn(ed.ci[0])} ถึง ${sgn(ed.ci[1])})` : '(ข้อมูลยังไม่พอคำนวณช่วง)'}${ex ? ` · AI เกิน SPY: ${sgn(ex.mean)}${ex.ci ? ` (${sgn(ex.ci[0])} ถึง ${sgn(ex.ci[1])})` : ''}` : ''}</div>
+                    <div class="mt-1 text-[10px] opacity-70">นับเฉลี่ยรายวัน (หุ้นวันเดียวกันขึ้นลงพร้อมกัน) และหักผลที่ call 3 วันซ้อนกัน — เป็นค่าประมาณ</div></div>`;
+            })() : '';
+            const eIn = tr.earn.in, eOut = tr.earn.out;
+            const earnBox = (eIn || eOut) ? `<div class="mb-5"><div class="text-xs font-bold text-slate-300 mb-2 flex items-center gap-1"><i class="ph-fill ph-calendar-star text-amber-400"></i> มีงบออกในช่วงถือ vs ไม่มี</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs font-mono">${[['มีงบในช่วงถือ (เพดาน 60%)', eIn], ['ไม่มีงบ', eOut]].map(([l, e]) => `<div class="bg-slate-950 p-3 rounded border border-slate-800"><div class="text-[10px] text-slate-500 mb-1 font-sans">${l}</div>${e ? `<div class="text-white">ทิศถูก ${pctTxt(e.ok / e.n)} <span class="text-slate-500">(${e.ok}/${e.n})</span></div><div class="${e.exc / e.n >= 0 ? 'text-emerald-400' : 'text-red-400'}">เกิน SPY ${sgn(e.exc / e.n)} / call</div>${ciTxt(wilsonCi(e.ok, e.n))}` : '<span class="text-slate-600">ยังไม่มี</span>'}</div>`).join('')}</div>
+                <p class="text-[10px] text-slate-500 mt-1">เริ่มบันทึกตั้งแต่ v4.5 — ใช้ดูว่าการลด confidence ช่วงงบช่วยจริงไหม</p></div>` : '';
 
             const rateCls = (r, base = 0.5) => !isNum(r) ? 'text-slate-500' : r >= base + 0.05 ? 'text-emerald-400' : r < base - 0.05 ? 'text-red-400' : 'text-amber-400';
             const bar = (r, cls) => `<div class="w-full bg-slate-950 rounded-full h-2 border border-slate-800"><div class="${cls} h-2 rounded-full progress-fill" style="width:${isNum(r) ? Math.round(r * 100) : 0}%"></div></div>`;
             const d = tr.dir;
             const beat = isNum(d.ai) && isNum(d.bull) ? d.ai - d.bull : null;
             const bb = tr.byBias;
-            const biasBox = (k, label, cls) => { const v = bb[k]; return `<div class="bg-slate-950 p-3 rounded border border-slate-800"><div class="text-[10px] text-slate-500 uppercase mb-1">${label}</div><div class="${cls} font-bold text-lg font-mono">${v ? pctTxt(v.rate) : '—'} <span class="text-xs text-slate-600 font-normal">${v ? `(${v.hits}/${v.n})` : ''}</span></div></div>`; };
+            const biasBox = (k, label, cls) => { const v = bb[k]; return `<div class="bg-slate-950 p-2 sm:p-3 rounded border border-slate-800"><div class="text-[10px] text-slate-500 uppercase mb-1">${label}</div><div class="${cls} font-bold text-base sm:text-lg font-mono">${v ? pctTxt(v.rate) : '—'} <span class="text-xs text-slate-600 font-normal">${v ? `(${v.hits}/${v.n})` : ''}</span></div></div>`; };
 
             $('#score-output').innerHTML = `
                 <h3 class="text-lg font-bold text-white flex items-center gap-2 mb-1"><i class="ph-fill ph-target text-emerald-500 text-xl"></i> AI Scorecard</h3>
@@ -1006,18 +1111,23 @@
                         <div class="text-[10px] text-slate-500 uppercase mb-1">AI ทายทิศถูก (close-to-close)</div>
                         <div class="text-3xl font-mono font-bold ${rateCls(d.ai, isNum(d.bull) ? d.bull : 0.5)}">${pctTxt(d.ai)}</div>
                         <div class="text-[10px] text-slate-500 mt-1">${d.n} calls bull/bear</div>
+                        ${ciTxt(d.aiCi)}
                     </div>
                     <div class="bg-slate-950 p-4 rounded border border-slate-800">
                         <div class="text-[10px] text-slate-500 uppercase mb-1">Baseline: ทายขึ้นทุกตัว</div>
                         <div class="text-3xl font-mono font-bold text-slate-300">${pctTxt(d.bull)}</div>
                         <div class="text-[10px] mt-1 ${isNum(beat) ? (beat >= 0 ? 'text-emerald-400' : 'text-red-400') : 'text-slate-500'}">${isNum(beat) ? `AI ${beat >= 0 ? 'ชนะ' : 'แพ้'} ${Math.abs(beat * 100).toFixed(0)} จุด` : '—'}</div>
+                        ${ciTxt(d.bullCi)}
                     </div>
                     <div class="bg-slate-950 p-4 rounded border border-slate-800">
                         <div class="text-[10px] text-slate-500 uppercase mb-1">Baseline: Rules (SMA/RSI)</div>
                         <div class="text-3xl font-mono font-bold text-slate-300">${pctTxt(d.quant)}</div>
                         <div class="text-[10px] text-slate-500 mt-1">${d.qn ? `${d.qn} calls` : 'เริ่มเก็บผลตั้งแต่ v4.3'}</div>
+                        ${ciTxt(d.quantCi)}
                     </div>
                 </div>
+                ${verdictBox}
+                ${earnBox}
                 <div class="mb-5">
                     <div class="text-xs font-bold text-slate-300 mb-1 flex items-center gap-1"><i class="ph-fill ph-scales text-blue-400"></i> คะแนนแบบยุติธรรม: เทียบกับถือ SPY เฉยๆ</div>
                     <p class="text-[10px] text-slate-500 mb-2">วัดขนาดกำไร/ขาดทุนจริงต่อ call (ไม่ใช่แค่ถูกทิศ) และหักการเคลื่อนไหวของตลาดออก — ค่าเกิน SPY เป็นบวก = มีฝีมือจริง</p>
@@ -1027,7 +1137,7 @@
                     </table></div>
                     ${!tr.fair.quant.n ? '<p class="text-[10px] text-slate-500 mt-1">Rules เริ่มมีผลหลังรอบรายวันของ v4.3 ครบกำหนด (~3 วันทำการ)</p>' : ''}
                 </div>
-                <div class="grid grid-cols-3 gap-3 mb-5">
+                <div class="grid grid-cols-3 gap-2 sm:gap-3 mb-5">
                     ${biasBox('bull', 'Bull calls', 'text-emerald-400')}${biasBox('bear', 'Bear calls', 'text-red-400')}${biasBox('neutral', 'Neutral calls', 'text-amber-400')}
                 </div>
                 ${isNum(tr.follows) ? `<div class="p-3 rounded border text-xs mb-4 ${tr.follows > 0.65 ? 'border-amber-500/40 bg-amber-500/10 text-amber-300' : 'border-slate-800 bg-slate-950 text-slate-400'}"><i class="ph-fill ph-footprints mr-1"></i> AI เลือกทิศตามแท่งเทียนวันล่าสุด <b>${pctTxt(tr.follows)}</b> ของ ${tr.followsN} calls${tr.follows > 0.65 ? ' — ไล่ตามราคาเกินไป (ระบบ v4.3 ส่งตัวเลขนี้กลับไปให้ AI ปรับตัว)' : ''}</div>` : ''}

@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """
 ProTrade 6-in-1 Self-Evolving Quant System Runner
+v4.7.0: Backtest on a fixed large-cap universe (less hand-picked), 95% intervals, earnings-window scoring,
+        12-month track record, archive of files older than 24 months, data/data_index.json for the dashboard
 v4.6.0: Rules backtest (2y daily, 3d horizon) fed to the prompts + paper portfolios (live AI/rules/always-bull and backtest) vs SPY
 v4.5.0: Known events instead of AI web search: next earnings date (caps confidence when inside the horizon) + recent headlines
 v4.4.1: NYSE holidays/early closes computed from exchange rules (data/market_calendar.json)
@@ -33,10 +35,12 @@ from portfolio import simulate, thin, DEFAULTS as PORTFOLIO_DEFAULTS
 ET = ZoneInfo("America/New_York")
 BKK = ZoneInfo("Asia/Bangkok")
 DATA_DIR = "data"
-PROMPT_VERSION = "v4.6"
-SYSTEM_VERSION = "v4.6.0-Portfolio"
+PROMPT_VERSION = "v4.7"
+SYSTEM_VERSION = "v4.7.0-Honest"
 PRICE_HISTORY_PERIOD = "2y"  # SMA200 + 52-week range, and ~1.7 years of rules backtest after warm-up
 
+TRACK_WINDOW_MONTHS = 12   # track record / confidence cap look back this far
+ARCHIVE_AFTER_MONTHS = 24  # history/prices files older than this move to data/archive/
 MAX_MACRO_CALLS = 1
 MAX_MICRO_CALLS = 4
 SLEEP_SECONDS = 15
@@ -297,6 +301,79 @@ def _load_all(pattern_dir):
                 out.append(load_json(os.path.join(pattern_dir, name)))
     return out
 
+def _months_back(ym, n):
+    y, m = int(ym[:4]), int(ym[5:7])
+    m -= n
+    while m <= 0:
+        m += 12
+        y -= 1
+    return f"{y:04d}-{m:02d}"
+
+def _month_files(sub, prefix):
+    d = f"{DATA_DIR}/{sub}"
+    if not os.path.isdir(d):
+        return []
+    return sorted(n[len(prefix):-5] for n in os.listdir(d) if n.startswith(prefix) and n.endswith(".json"))
+
+def load_track_window(asof, months=TRACK_WINDOW_MONTHS):
+    """History records from the last `months` months and every stored price month they need (read-only)."""
+    first = _months_back(asof[:7], months - 1)
+    records = []
+    for ym in _month_files("history", "history_"):
+        if ym >= first:
+            recs = load_json(f"{DATA_DIR}/history/history_{ym}.json", [])
+            records.extend(r for r in recs if isinstance(r, dict))
+    prices = {}
+    for ym in _month_files("prices", "prices_"):
+        if ym >= _months_back(first, 1):
+            for d, m in (load_json(f"{DATA_DIR}/prices/prices_{ym}.json", {}) or {}).items():
+                prices.setdefault(d, {}).update(m)
+    return records, prices
+
+def archive_old_months(asof, keep_months=ARCHIVE_AFTER_MONTHS):
+    """Move history/prices files older than keep_months into data/archive/ so the live folders (and what
+    the dashboard and track record read) stay small. Nothing is deleted. Returns the moved file names."""
+    cutoff = _months_back(asof[:7], keep_months - 1)  # keep exactly keep_months, this month included
+    moved = []
+    for sub, prefix in (("history", "history_"), ("prices", "prices_")):
+        for ym in _month_files(sub, prefix):
+            if ym < cutoff:
+                os.makedirs(f"{DATA_DIR}/archive/{sub}", exist_ok=True)
+                os.replace(f"{DATA_DIR}/{sub}/{prefix}{ym}.json", f"{DATA_DIR}/archive/{sub}/{prefix}{ym}.json")
+                moved.append(f"{sub}/{prefix}{ym}.json")
+    return moved
+
+def write_data_index(asof):
+    """data/data_index.json: which month files exist, so the dashboard loads exactly those."""
+    idx = {"asof": asof, "history": _month_files("history", "history_"), "prices": _month_files("prices", "prices_"),
+           "track_window_months": TRACK_WINDOW_MONTHS, "archive_after_months": ARCHIVE_AFTER_MONTHS}
+    save_json(f"{DATA_DIR}/data_index.json", idx)
+    return idx
+
+def download_frames(symbols, asof, log=print):
+    """Daily OHLC up to asof for a list of symbols, in one batch. Best effort: a symbol that fails is left out,
+    and a failed batch returns {} (the universe backtest is optional, the daily run must not depend on it)."""
+    if not symbols:
+        return {}
+    try:
+        data = yf.download(list(symbols), period=PRICE_HISTORY_PERIOD, interval="1d", auto_adjust=False, progress=False,
+                           group_by="ticker", threads=False, timeout=15)
+    except Exception as e:
+        log(f"  [Warning] Universe download failed: {str(e)[:120]}")
+        return {}
+    out = {}
+    for s in symbols:
+        try:
+            df = data[s] if len(symbols) > 1 else data
+            df = df.dropna(subset=["Open", "High", "Low", "Close"])
+            df.index = pd.to_datetime(df.index).strftime("%Y-%m-%d")
+            df = df[df.index <= asof]
+            if len(df) > 80:
+                out[s] = df[["Open", "High", "Low", "Close"]].astype(float)
+        except Exception:
+            continue
+    return out
+
 def _pack(sim):
     if not sim:
         return None
@@ -305,7 +382,18 @@ def _pack(sim):
     sim["benchmark_curve"] = thin(sim["benchmark_curve"])
     return sim
 
-def build_portfolio_doc(asof, frames_bt, bt_summary, bt_trades, sectors, params):
+def _backtest_section(frames, summary, trades, sectors, pf_params):
+    sec = {"summary": summary, "rules": None, "always_bull": None}
+    if trades:
+        closes = {}
+        for s, df in frames.items():
+            for d, c in df["Close"].items():
+                closes.setdefault(d, {})[s] = float(c)
+        sec["rules"] = _pack(simulate(trades, closes, sectors, params=pf_params))
+        sec["always_bull"] = _pack(simulate(all_days_long_trades(frames, 3), closes, sectors, params=pf_params))
+    return sec
+
+def build_portfolio_doc(asof, frames_bt, bt_summary, bt_trades, sectors, params, universe=None):
     """Paper portfolios: live (from every stored call) and rules backtest, all vs holding SPY."""
     pf_params = {
         "risk_pct": float(params.get("risk_per_trade_pct", PORTFOLIO_DEFAULTS["risk_pct"])),
@@ -323,14 +411,11 @@ def build_portfolio_doc(asof, frames_bt, bt_summary, bt_trades, sectors, params)
         "rules": _pack(simulate(records, closes, sectors, key="quant_bias", params=pf_params)),
         "always_bull": _pack(simulate(live_bull, closes, sectors, params=pf_params)),
     }
-    bt = {"summary": bt_summary, "rules": None, "always_bull": None}
-    if bt_trades:
-        bt_closes = {}
-        for s, df in frames_bt.items():
-            for d, c in df["Close"].items():
-                bt_closes.setdefault(d, {})[s] = float(c)
-        bt["rules"] = _pack(simulate(bt_trades, bt_closes, sectors, params=pf_params))
-        bt["always_bull"] = _pack(simulate(all_days_long_trades(frames_bt, 3), bt_closes, sectors, params=pf_params))
+    bt = _backtest_section(frames_bt, bt_summary, bt_trades, sectors, pf_params)
+    bt_uni = None
+    if universe and universe.get("summary"):
+        bt_uni = _backtest_section(universe["frames"], universe["summary"], universe["trades"],
+                                   universe.get("sectors") or {}, pf_params)
     return {
         "asof": asof,
         "params": {**PORTFOLIO_DEFAULTS, **pf_params},
@@ -338,6 +423,7 @@ def build_portfolio_doc(asof, frames_bt, bt_summary, bt_trades, sectors, params)
                   "capped per ticker/sector/gross; bull long, bear short, neutral flat; no stops, no costs.",
         "live": live,
         "backtest": bt,
+        "backtest_universe": bt_uni,
     }
 
 def market_headlines(events_by_ticker, benchmarks, limit=8):
@@ -649,9 +735,18 @@ def main():
                 rec.update({k: s[k] for k in ("ret_pct", "spy_ret_pct", "excess_pct")})
 
     # How have past calls actually done? Fed back into the prompts and used to cap confidence.
-    track = compute_track_record(all_records, prices_all)
+    # Track record over the last TRACK_WINDOW_MONTHS: older months read-only from disk, the two months
+    # just updated from memory.
+    win_records, win_prices = load_track_window(expected_asof)
+    win_records = [r for r in win_records if r.get("date", "")[:7] not in hist_by_ym] + all_records
+    for d_k, m in prices_all.items():
+        win_prices.setdefault(d_k, {}).update(m)
+    track = compute_track_record(win_records, win_prices)
     conf_cap = confidence_cap(track)
     track_summary = {
+        "window_months": TRACK_WINDOW_MONTHS,
+        "uncertainty": track["uncertainty"],
+        "by_earnings": track["by_earnings"],
         "resolved": track["resolved"],
         "hit_rate": track["hit_rate"],
         "by_bias": track["by_bias"],
@@ -676,7 +771,27 @@ def main():
         print(f"  [Warning] Rules backtest failed: {str(e)[:120]}")
     bt_compact = None
     if bt_summary:
-        bt_compact = {k: bt_summary[k] for k in ("horizon_days", "period", "rules", "always_bull_same_days", "by_bias", "robustness")}
+        bt_compact = {k: bt_summary[k] for k in ("horizon_days", "period", "rules", "always_bull_same_days", "by_bias", "robustness", "uncertainty")}
+
+    # Same test on a fixed list of large caps chosen without looking at returns: the watchlist itself was
+    # picked by hand (with hindsight), so its backtest flatters any trend rule.
+    universe_cfg = watchlist_cfg.get("backtest_universe") or {}
+    universe = None
+    if universe_cfg and os.getenv("BACKTEST_UNIVERSE", "true").lower() != "false" and "SPY" in frames_bt:
+        try:
+            print(f"[{datetime.now(BKK).isoformat(timespec='seconds')}] Universe backtest: downloading {len(universe_cfg)} large caps...")
+            frames_uni = download_frames([s for s in universe_cfg if s != "SPY"], expected_asof)
+            frames_uni["SPY"] = frames_bt["SPY"]
+            u_sum, u_trades = backtest_rules(frames_uni, horizon=3)
+            if u_sum:
+                universe = {"frames": frames_uni, "summary": u_sum, "trades": u_trades, "sectors": universe_cfg}
+                print(f"[Backtest-Universe] {len(frames_uni) - 1} tickers: rules {u_sum['rules']} vs always-bull {u_sum['always_bull_same_days']}")
+        except Exception as e:
+            print(f"  [Warning] Universe backtest failed: {str(e)[:120]}")
+    uni_compact = None
+    if universe:
+        us = universe["summary"]
+        uni_compact = {"tickers": len(us["by_ticker"]), **{k: us[k] for k in ("period", "rules", "always_bull_same_days", "robustness", "uncertainty")}}
 
     client = genai.Client(api_key=api_key)
     prev_rev = prev_analysis.get("market_review", {})
@@ -723,6 +838,7 @@ def main():
             "track_record": track_summary,
             "market_headlines": market_headlines(events_by_ticker, benchmarks),
             "rules_backtest_3d": bt_compact,
+            "rules_backtest_universe_3d": uni_compact,
             "upcoming_earnings": sorted(
                 [{"ticker": s, "date": e["earnings_date"], "trading_days": e["trading_days_to_earnings"]}
                  for s, e in events_by_ticker.items()
@@ -745,7 +861,9 @@ def main():
   ต้องอ้างอิง `track_record` ตามตัวเลขจริง: เทียบ directional.ai_rate กับ always_bull_rate และ quant_rate (ถ้ามี),
   และเทียบ fair_vs_spy (avg_excess_pct = ผลตอบแทนเฉลี่ยต่อ call ที่เกิน SPY, beat_spy_rate) ของ ai กับ always_bull และ quant,
   ระบุว่า confidence สอดคล้องกับผลจริงหรือไม่ (by_confidence) และถ้า follows_last_day_move_rate สูง ให้เตือนเรื่องการไล่ตามแท่งเทียนวันล่าสุด
-  ถ้ามี rules_backtest_3d ให้เทียบสั้นๆ ว่ากฎพื้นฐานย้อนหลังชนะ always-bull หรือไม่
+  ถ้ามี rules_backtest_3d ให้เทียบสั้นๆ ว่ากฎพื้นฐานย้อนหลังชนะ always-bull หรือไม่ และเทียบกับ rules_backtest_universe_3d (หุ้นใหญ่ที่ไม่ได้เลือกจากผลย้อนหลัง)
+  ดู track_record.uncertainty: ถ้า verdict = "unclear" (ช่วงความเชื่อมั่น 95% คร่อม 0) ต้องเขียนว่ายังแยกฝีมือออกจากดวงไม่ได้ ห้ามสรุปว่า AI ชนะหรือแพ้
+  ถ้า track_record.by_earnings มีทั้ง in_window และ outside ให้เทียบสั้นๆ ว่า call ที่มีงบในช่วงถือแม่นกว่าหรือแย่กว่า
 - `risk_md`: ภาษาไทย ไม่เกิน 120 คำ วิเคราะห์ความเสี่ยงกระจุกตัวรายเซกเตอร์
 
 ตอบเป็น JSON ล้วน:
@@ -1004,12 +1122,21 @@ def main():
     save_json(f"{DATA_DIR}/config.json", config)
 
     try:
+        moved = archive_old_months(expected_asof)
+        if moved:
+            print(f"[Archive] moved to data/archive/: {moved}")
+        write_data_index(expected_asof)
+    except Exception as e:
+        print(f"  [Warning] Archive/index failed: {str(e)[:120]}")
+
+    try:
         portfolio_doc = build_portfolio_doc(expected_asof, frames_bt, bt_summary, bt_trades,
-                                            watchlist_cfg.get("sectors", {}), params)
+                                            watchlist_cfg.get("sectors", {}), params, universe)
         save_json(f"{DATA_DIR}/portfolio.json", portfolio_doc)
         live_ai = (portfolio_doc["live"].get("ai") or {})
         print(f"[Portfolio] live AI {live_ai.get('total_return_pct')}% vs SPY {live_ai.get('benchmark_return_pct')}% | "
-              f"backtest rules {(portfolio_doc['backtest'].get('rules') or {}).get('total_return_pct')}%")
+              f"backtest rules {(portfolio_doc['backtest'].get('rules') or {}).get('total_return_pct')}% | "
+              f"universe rules {((portfolio_doc.get('backtest_universe') or {}).get('rules') or {}).get('total_return_pct')}%")
     except Exception as e:
         print(f"  [Warning] Paper portfolio failed: {str(e)[:120]}")
 

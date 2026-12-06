@@ -185,6 +185,14 @@ def test_happy_path(sandbox):
     assert pf["backtest"]["summary"]["rules"]["n"] > 0
     assert pf["backtest"]["rules"]["curve"] and pf["backtest"]["always_bull"]["curve"]
     assert pf["live"]["ai"] is not None and pf["live"]["ai"]["curve"]
+    # v4.7: same rules test on the fixed large-cap universe, intervals, earnings split, data index
+    uni = pf["backtest_universe"]
+    assert uni and uni["summary"]["rules"]["n"] > 0 and uni["rules"]["curve"]
+    assert len(uni["summary"]["by_ticker"]) > 20
+    assert "rules_minus_always_bull" in pf["backtest"]["summary"]["uncertainty"]
+    assert "uncertainty" in meta["track_record"] and "by_earnings" in meta["track_record"]
+    assert meta["track_record"]["window_months"] == rp.TRACK_WINDOW_MONTHS
+    assert load("data/data_index.json")["history"]
 
     # NYSE calendar is generated for last/this/next year, so nobody has to type holidays in each December
     cal = load("data/market_calendar.json")

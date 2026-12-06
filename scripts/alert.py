@@ -10,6 +10,8 @@ import sys
 
 LABEL = "bot-alert"
 TITLE = "ProTrade daily run needs attention"
+TEST_LABEL = "bot-alert-test"
+TEST_TITLE = "[self-test] ProTrade alert check"
 
 
 def decide(job_status, heartbeat):
@@ -29,7 +31,22 @@ def gh(*args):
     return subprocess.run(["gh", *args], check=True, capture_output=True, text=True).stdout
 
 
+def self_test(run_url=""):
+    """ALERT_TEST=true: prove the token and gh work by opening a test issue and closing it straight away.
+    Uses its own label, so it never touches a real open alert."""
+    gh("label", "create", TEST_LABEL, "--color", "bfd4f2", "--description", "Alert self-test (safe to ignore)", "--force")
+    url = gh("issue", "create", "--title", TEST_TITLE, "--label", TEST_LABEL,
+             "--body", f"Self-test of the failure alert. It closes itself right away.\n\nRun log: {run_url}").strip()
+    number = url.rstrip("/").rsplit("/", 1)[-1]
+    gh("issue", "close", number, "--comment", "Self-test passed: this workflow can open and close issues.")
+    print(f"[alert] self-test ok: opened and closed {url}")
+    return number
+
+
 def main():
+    if os.getenv("ALERT_TEST", "false").lower() == "true":
+        self_test(os.getenv("RUN_URL", ""))
+        return
     try:
         with open("data/heartbeat.json", encoding="utf-8") as f:
             hb = json.load(f)
