@@ -142,6 +142,13 @@ def test_happy_path(sandbox):
     assert "fair_vs_spy" in meta["track_record"]
     assert load("data/heartbeat.json")["status"] == "ok"
 
+    # NYSE calendar is generated for last/this/next year, so nobody has to type holidays in each December
+    cal = load("data/market_calendar.json")
+    y = rp.datetime.now(rp.ET).year
+    assert cal["years"] == [y - 1, y, y + 1]
+    assert any(d.startswith(f"{y + 1}-") for d in cal["holidays"])
+    assert rp.get_expected_asof(cal["holidays"]) == sandbox.asof
+
 
 def test_history_gets_fair_scores_and_quant_bias(sandbox):
     rp.main()

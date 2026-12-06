@@ -1,5 +1,5 @@
 {
-  "version": "v4.4.0",
+  "version": "v4.4.1",
   "flags": {
     "disclaimer_footer": true
   },
@@ -26,6 +26,16 @@
     "renderScore"
   ],
   "entries": [
+    {
+      "date": "2026-12-06",
+      "version": "v4.4.1",
+      "changed": [
+        "scripts/market_calendar.py (new: NYSE holidays + early closes from exchange rules, merged with one-off dates from watchlist.json)",
+        "scripts/run_protrade.py (writes data/market_calendar.json for last/this/next year and uses it for trading-day math)",
+        "index.html (reads market_calendar.json; market status knows 1 pm early closes)",
+        "data/watchlist.json (hand-typed holiday list removed; only one-off closures go there now)"
+      ]
+    },
     {
       "date": "2026-12-06",
       "version": "v4.4.0",

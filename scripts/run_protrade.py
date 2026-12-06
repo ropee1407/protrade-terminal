@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """
 ProTrade 6-in-1 Self-Evolving Quant System Runner
+v4.4.1: NYSE holidays/early closes computed from exchange rules (data/market_calendar.json)
 v4.4.0: Fair scoring vs SPY (return size + excess), Gemini structured JSON output with free-text fallback
 v4.3.0: Multi-timeframe features, rules baseline, track-record feedback + confidence cap
 v4.2.12: Removed DY (13 Tickers total), Added Retry Logic for Individual Tickers
@@ -22,12 +23,13 @@ from google import genai
 from google.genai import types
 
 from quant_features import compute_features, quant_signal, compute_track_record, confidence_cap, score_call
+from market_calendar import build_calendar
 
 ET = ZoneInfo("America/New_York")
 BKK = ZoneInfo("Asia/Bangkok")
 DATA_DIR = "data"
 PROMPT_VERSION = "v4.4"
-SYSTEM_VERSION = "v4.4.0-FairScore"
+SYSTEM_VERSION = "v4.4.1-FairScore"
 PRICE_HISTORY_PERIOD = "1y"  # enough for SMA200 and 52-week range
 
 MAX_MACRO_CALLS = 1
@@ -320,7 +322,16 @@ def main():
     lessons = load_json(f"{DATA_DIR}/lessons.json", {"rules": [], "last_review": "2026-01-01", "failed_runs": []})
     prev_analysis = load_json(f"{DATA_DIR}/analysis.json", {"tickers": {}})
 
-    holidays = watchlist_cfg.get("holidays", [])
+    # NYSE holidays from the exchange rules (last, this and next year) + any one-off closures listed by hand
+    this_year = datetime.now(ET).year
+    market_cal = build_calendar(
+        [this_year - 1, this_year, this_year + 1],
+        watchlist_cfg.get("holidays", []),
+        watchlist_cfg.get("half_days", []),
+    )
+    if load_json(f"{DATA_DIR}/market_calendar.json") != market_cal:
+        save_json(f"{DATA_DIR}/market_calendar.json", market_cal)
+    holidays = market_cal["holidays"]
     expected_asof = get_expected_asof(holidays)
     now_bkk_iso = datetime.now(BKK).isoformat(timespec="seconds")
     

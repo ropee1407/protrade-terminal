@@ -1,4 +1,4 @@
-# ProTrade | 6-in-1 Self-Evolving Quant Terminal (GitHub Edition v4.4.0)
+# ProTrade | 6-in-1 Self-Evolving Quant Terminal (GitHub Edition v4.4.1)
 
 [![Tests](https://github.com/ropee1407/protrade-terminal/actions/workflows/tests.yml/badge.svg)](https://github.com/ropee1407/protrade-terminal/actions/workflows/tests.yml)
 
@@ -69,6 +69,7 @@ python -m pytest -q
 node tests/check_web.js
 ```
 
+- `tests/test_market_calendar.py` checks the holiday rules against NYSE's published calendars for 2022 and 2024–2027.
 - `tests/test_quant_features.py` covers the indicators, the rules baseline, fair scoring, the track record and the confidence cap.
 - `tests/test_pipeline.py` runs the whole daily pipeline offline in a temp copy of `data/`, with fake prices and a fake Gemini. It covers:
   - a normal run;
@@ -92,7 +93,8 @@ node tests/check_web.js
 | `scripts/run_protrade.py` | Daily pipeline (Phase 0–6) |
 | `scripts/quant_features.py` | Indicators, rules baseline, fair scoring vs SPY, track record, confidence cap (pure functions, no network/AI) |
 | `tests/` | Offline tests and dashboard checks (see *Tests*) |
-| `data/watchlist.json` | Tickers, benchmarks, sectors, NYSE holidays and half days. **Must be strict JSON — no trailing commas**, or the daily run crashes. Add the next year's holidays each December. |
+| `data/watchlist.json` | Tickers, benchmarks, sectors, and any one-off market closures. **Must be strict JSON — no trailing commas**, or the daily run crashes. |
+| `scripts/market_calendar.py` → `data/market_calendar.json` | NYSE holidays and 1 pm early closes, computed from the exchange's rules for last, this and next year on every run. Nothing to update each December. A closure that isn't a regular holiday (e.g. a national day of mourning) goes in `holidays` in `watchlist.json` and is merged in. |
 | `data/config.json` | Strategy parameters and their allowed bounds |
 | `data/analysis.json` | Latest per-ticker analysis + market review |
 | `data/history/`, `data/prices/` | Monthly history and price snapshots |

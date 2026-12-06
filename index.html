@@ -332,8 +332,15 @@
                 .replace(/`([^`]+)`/g, '<code class="px-1 py-0.5 bg-slate-800 text-blue-300 rounded text-xs font-mono">$1</code>');
         }
 
+        // NYSE calendar: computed by the pipeline (data/market_calendar.json) + one-off dates in watchlist.json
+        function marketDays(key) {
+            const a = (appData.calendar && appData.calendar[key]) || [];
+            const b = (appData.watchlist && appData.watchlist[key]) || [];
+            return [...new Set([...a, ...b])];
+        }
+
         function evaluateBanners() {
-            const holidays = (appData.watchlist && appData.watchlist.holidays) || [];
+            const holidays = marketDays('holidays');
             const meta = appData.analysis && appData.analysis.meta;
             const hb = appData.heartbeat;
 
@@ -368,17 +375,19 @@
 
         async function loadData() {
             try {
-                const [analysis, watchlist, heartbeat, lessons] = await Promise.all([
+                const [analysis, watchlist, heartbeat, lessons, calendar] = await Promise.all([
                     fetchJsonSafe('data/analysis.json', true),
                     fetchJsonSafe('data/watchlist.json', false),
                     fetchJsonSafe('data/heartbeat.json', false),
-                    fetchJsonSafe('data/lessons.json', false)
+                    fetchJsonSafe('data/lessons.json', false),
+                    fetchJsonSafe('data/market_calendar.json', false)
                 ]);
 
                 appData.analysis = analysis;
                 appData.watchlist = watchlist;
                 appData.heartbeat = heartbeat;
                 appData.lessons = lessons;
+                appData.calendar = calendar;
 
                 const months = getRecentMonths(3);
                 const histResults = await Promise.all(months.map(m => fetchJsonSafe(`data/history/history_${m}.json`, false)));
@@ -446,13 +455,13 @@
         }
 
         function mkt() {
-            const holidays = (appData.watchlist && appData.watchlist.holidays) || [];
+            const holidays = marketDays('holidays'), halfDays = marketDays('half_days');
             const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', weekday: 'short', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date()).map(x => [x.type, x.value]));
             const d = `${p.year}-${p.month}-${p.day}`, m = (+p.hour % 24) * 60 + +p.minute;
             let s, c = 'text-red-400';
             if (['Sat', 'Sun'].includes(p.weekday)) s = 'ปิด (สุดสัปดาห์)';
             else if (holidays.includes(d)) s = 'ปิด (วันหยุด)';
-            else if (m >= 570 && m < 960) { s = '● OPEN'; c = 'text-emerald-400 animate-pulse'; }
+            else if (m >= 570 && m < (halfDays.includes(d) ? 780 : 960)) { s = halfDays.includes(d) ? '● OPEN (ปิดเร็ว 13:00 ET)' : '● OPEN'; c = 'text-emerald-400 animate-pulse'; }
             else s = 'CLOSED';
             const e = $('#mkt'); e.textContent = s; e.className = 'font-bold tracking-wider ' + c;
         }
