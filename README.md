@@ -7,9 +7,17 @@
 ## How it works
 
 1. **`.github/workflows/protrade_daily.yml`** runs `scripts/run_protrade.py` at 22:00 UTC, Monday–Friday (after the US close), or on demand from the Actions tab.
-2. The script pulls prices with `yfinance`, computes indicators, asks Gemini for a macro review + 4 micro batches, and writes JSON into `data/`.
+2. The script pulls 1 year of prices with `yfinance`, computes multi-timeframe indicators and a rules baseline (`scripts/quant_features.py`), scores past calls, then asks Gemini for a macro review + 4 micro batches and writes JSON into `data/`.
 3. The workflow commits the updated `data/` back to `main`.
 4. **`index.html`** (served by GitHub Pages) reads those JSON files and renders the terminal. `protrade_terminal.html` only redirects to `index.html`.
+
+## How the analysis keeps itself honest (v4.3)
+
+- **Indicators beyond one day:** 1/5/20/60-day returns, relative strength vs SPY, distance from SMA20/50/200 in ATR, Bollinger %B, MACD histogram, 20-day volatility, distance from the 1-year high/low.
+- **Rules baseline:** a fixed SMA20/50 trend + RSI rule (`quant_signal`). Its call is stored next to every AI call (`quant_bias`), and the AI must explain itself when it disagrees.
+- **Track record feedback:** before each run the pipeline scores past calls. It compares AI directional accuracy with always-bull and with the rules baseline, checks hit rate by confidence bucket, and measures how often the AI just followed the last daily candle. All of that goes into the prompts.
+- **Confidence cap:** after 20 or more resolved directional calls, AI confidence is capped at its real directional hit rate + 15pp (between 55 and 90). The uncapped value is kept in `confidence_raw`.
+- **Dashboard:** *Overview* (all tickers, sortable, heat-mapped) and *Track Record & Risk* (AI vs baselines, calibration, per-ticker accuracy, recent results).
 
 ## Setup (fork / new repo)
 
@@ -52,6 +60,7 @@ Then open http://localhost:8000.
 | Path | Purpose |
 |---|---|
 | `scripts/run_protrade.py` | Daily pipeline (Phase 0–6) |
+| `scripts/quant_features.py` | Indicators, rules baseline, track record, confidence cap (pure functions, no network/AI) |
 | `data/watchlist.json` | Tickers, benchmarks, sectors, NYSE holidays and half days. **Must be strict JSON — no trailing commas**, or the daily run crashes. Add the next year's holidays each December. |
 | `data/config.json` | Strategy parameters and their allowed bounds |
 | `data/analysis.json` | Latest per-ticker analysis + market review |

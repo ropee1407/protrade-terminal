@@ -35,7 +35,7 @@
 </head>
 <body class="bg-term text-slate-200 font-sans h-dvh w-full overflow-hidden flex flex-col md:flex-row antialiased selection:bg-blue-500/30 relative">
 
-    <aside class="w-full md:w-72 bg-slate-900 border-b md:border-b-0 md:border-r border-slate-800 flex flex-col shrink-0 z-30 shadow-2xl relative max-h-[38dvh] md:max-h-none">
+    <aside class="w-full md:w-72 bg-slate-900 border-b md:border-b-0 md:border-r border-slate-800 flex flex-col shrink-0 z-30 shadow-2xl relative max-h-[38dvh] md:max-h-none overflow-y-auto md:overflow-visible">
         <div class="p-4 border-b border-slate-800 flex justify-between items-center bg-slate-950 shrink-0 relative z-40">
             <h2 class="text-xl font-bold flex items-center gap-2 text-white">
                 <span class="h-8 w-8 bg-blue-600 rounded flex items-center justify-center shadow-[0_0_15px_rgba(37,99,235,0.4)]"><i class="ph-bold ph-chart-line-up"></i></span>
@@ -45,7 +45,7 @@
         </div>
         
         <div id="settings-backdrop" class="hidden fixed inset-0 z-30"></div>
-        <div id="set" class="hidden absolute top-full left-0 w-full z-40 p-4 bg-slate-850 border-b border-slate-800 space-y-4 shadow-xl">
+        <div id="set" class="hidden fixed top-[65px] left-0 w-full md:w-72 z-40 p-4 bg-slate-850 border-b border-slate-800 space-y-4 shadow-xl">
             <div class="flex justify-between items-center mb-2">
                 <h3 class="text-sm font-bold text-white"><i class="ph-fill ph-gear mr-1"></i> ตั้งค่าระบบ</h3>
                 <button id="close-settings" class="text-slate-400 hover:text-red-400 transition-colors p-1" aria-label="ปิด"><i class="ph-bold ph-x"></i></button>
@@ -69,14 +69,14 @@
             <button class="btn2 hover:bg-blue-600 hover:text-white" aria-label="เพิ่ม"><i class="ph-bold ph-plus text-lg"></i></button>
         </form>
 
-        <div class="px-4 pt-3 pb-1 flex justify-between items-center shrink-0">
+        <div class="px-4 pt-3 pb-1 hidden md:flex justify-between items-center shrink-0">
             <span class="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Active Watchlist</span>
             <i class="ph ph-list text-slate-500"></i>
         </div>
 
         <ul id="wl" class="flex md:flex-col overflow-x-auto md:overflow-y-auto p-2 gap-1 shrink-0 md:flex-1 custom-scrollbar min-h-0 relative z-10"></ul>
         
-        <div class="p-3 border-t border-slate-800 bg-slate-950 flex justify-between items-center text-[10px] font-mono text-slate-500 shrink-0 relative z-10">
+        <div class="p-3 border-t border-slate-800 bg-slate-950 hidden md:flex justify-between items-center text-[10px] font-mono text-slate-500 shrink-0 relative z-10">
             <span id="net"></span>
             <span id="sys-version" class="text-blue-400 font-bold px-2 py-0.5 bg-blue-900/30 rounded border border-blue-500/20">Loading...</span>
         </div>
@@ -99,17 +99,17 @@
             </div>
         </div>
 
-        <header class="px-4 md:px-6 py-4 bg-slate-900 border-b border-slate-800 flex flex-col sm:flex-row justify-between sm:items-end gap-3 shrink-0 shadow-sm relative z-10">
+        <header class="px-4 md:px-6 py-3 sm:py-4 bg-slate-900 border-b border-slate-800 flex flex-row justify-between items-center sm:items-end gap-3 shrink-0 shadow-sm relative z-10">
             <div class="flex items-center gap-3">
                 <div class="h-12 w-12 rounded bg-slate-800 border border-slate-700 hidden sm:flex items-center justify-center shadow-inner">
                     <i class="ph-duotone ph-buildings text-blue-400 text-2xl"></i>
                 </div>
                 <div class="flex flex-col">
                     <div class="flex items-baseline gap-3">
-                        <h1 id="h1" class="text-3xl font-bold font-mono tracking-tight text-white">---</h1>
+                        <h1 id="h1" class="text-2xl sm:text-3xl font-bold font-mono tracking-tight text-white">---</h1>
                         <span id="fresh" class="text-xs font-semibold px-2 py-0.5 rounded border text-slate-400 border-slate-700">Loading...</span>
                     </div>
-                    <p class="text-[10px] sm:text-xs text-slate-400 font-medium mt-1">Institutional-Grade Autonomous Terminal</p>
+                    <p class="hidden sm:block text-xs text-slate-400 font-medium mt-1">Institutional-Grade Autonomous Terminal</p>
                 </div>
             </div>
             <div class="flex gap-4 text-sm font-mono items-center">
@@ -118,7 +118,7 @@
                     <span id="mkt" class="font-bold text-slate-300">Checking...</span>
                 </div>
                 <div class="w-px h-8 bg-slate-800 hidden sm:block"></div>
-                <div class="flex flex-col sm:items-end">
+                <div class="hidden sm:flex flex-col sm:items-end">
                     <span class="text-slate-500 text-[10px] uppercase">Data Source</span>
                     <span class="text-blue-400 flex items-center gap-1"><i class="ph-fill ph-lightning"></i> TradingView & Quant Agent</span>
                 </div>
@@ -126,14 +126,25 @@
         </header>
 
         <nav id="tabs" role="tablist" class="bg-slate-900 border-b border-slate-800 px-4 md:px-6 flex gap-6 overflow-x-auto hide-scrollbar shrink-0 relative z-10">
+            <button role="tab" class="tab" data-t="overview"><i class="ph-bold ph-squares-four"></i> Overview</button>
             <button role="tab" class="tab" data-t="technical"><i class="ph-bold ph-chart-polar"></i> Technical</button>
             <button role="tab" class="tab" data-t="fundamental"><i class="ph-bold ph-wallet"></i> Fundamentals</button>
             <button role="tab" class="tab" data-t="insight"><i class="ph-bold ph-target"></i> Deep Insight <span class="bg-emerald-600/20 text-emerald-400 border border-emerald-500/30 text-[9px] px-1.5 py-0.5 rounded ml-1">AI</span></button>
             <button role="tab" class="tab" data-t="review"><i class="ph-bold ph-globe-hemisphere-west"></i> Macro & Review</button>
-            <button role="tab" class="tab" data-t="score"><i class="ph-bold ph-shield-check"></i> Portfolio Risk & Score</button>
+            <button role="tab" class="tab" data-t="score"><i class="ph-bold ph-shield-check"></i> Track Record & Risk</button>
         </nav>
 
         <div class="flex-1 overflow-y-auto custom-scrollbar p-4 md:p-6 min-h-0 relative z-0">
+            <section id="p-overview" role="tabpanel" class="pn hidden flex-col gap-4 animate-fade-in pb-8">
+                <div id="ov-summary" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
+                <div class="card shadow-lg overflow-hidden">
+                    <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between gap-2 flex-wrap">
+                        <h3 class="text-sm font-bold text-white flex items-center gap-2"><i class="ph-fill ph-squares-four text-blue-400"></i> ภาพรวมทุกตัว (Market Overview)</h3>
+                        <span class="text-[10px] text-slate-500">คลิกหัวคอลัมน์เพื่อเรียง · คลิกแถวเพื่อดู Deep Insight</span>
+                    </div>
+                    <div class="overflow-x-auto custom-scrollbar"><table id="ov-table" class="w-full text-xs font-mono whitespace-nowrap"></table></div>
+                </div>
+            </section>
             <section id="p-technical" role="tabpanel" class="pn hidden flex-col gap-4 animate-fade-in"><div class="card h-[55dvh] min-h-[400px] p-0.5 shadow-lg"><div id="tv-chart" class="h-full w-full flex items-center justify-center bg-slate-900"><div class="text-slate-500 text-sm flex flex-col items-center"><i class="ph-duotone ph-spinner-gap animate-spin text-2xl mb-2"></i>Loading Chart...</div></div></div><div class="card h-[450px] p-1 shadow-lg pb-8"><div id="tv-ta" class="h-full w-full flex items-center justify-center bg-slate-900"><div class="text-slate-500 text-sm flex flex-col items-center"><i class="ph-duotone ph-spinner-gap animate-spin text-2xl mb-2"></i>Loading Technicals...</div></div></div></section>
             <section id="p-fundamental" role="tabpanel" class="pn hidden flex-col xl:grid xl:grid-cols-2 gap-6 animate-fade-in pb-8"><div class="card h-[600px] p-1 shadow-lg"><div id="tv-pf" class="h-full w-full flex items-center justify-center bg-slate-900"><div class="text-slate-500 text-sm flex flex-col items-center"><i class="ph-duotone ph-spinner-gap animate-spin text-2xl mb-2"></i>Loading Profile...</div></div></div><div class="card h-[600px] p-1 shadow-lg"><div id="tv-fn" class="h-full w-full flex items-center justify-center bg-slate-900"><div class="text-slate-500 text-sm flex flex-col items-center"><i class="ph-duotone ph-spinner-gap animate-spin text-2xl mb-2"></i>Loading Financials...</div></div></div></section>
 
@@ -154,9 +165,14 @@
 
             <section id="p-score" role="tabpanel" class="pn hidden flex-col gap-6 animate-fade-in pb-8">
                 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                    <div class="lg:col-span-2 card p-6 shadow-lg border-t-2 border-red-500 bg-red-950/10" id="risk-output"></div>
-                    <div class="card p-6 shadow-lg border-t-2 border-emerald-500" id="score-output"></div>
+                    <div class="lg:col-span-2 card p-6 shadow-lg border-t-2 border-emerald-500" id="score-output"></div>
+                    <div class="card p-6 shadow-lg border-t-2 border-blue-500" id="calib-output"></div>
                 </div>
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div class="lg:col-span-2 card p-6 shadow-lg" id="recent-output"></div>
+                    <div class="card p-6 shadow-lg" id="ticker-output"></div>
+                </div>
+                <div class="card p-6 shadow-lg border-t-2 border-red-500 bg-red-950/10" id="risk-output"></div>
             </section>
             
             <footer class="text-center py-6 border-t border-slate-800/50 mt-10">
@@ -370,7 +386,8 @@
 
                 const months = getRecentMonths(3);
                 const histResults = await Promise.all(months.map(m => fetchJsonSafe(`data/history/history_${m}.json`, false)));
-                const priceResults = await Promise.all(months.map(m => fetchJsonSafe(`data/prices/prices_${m}.json`, false)));
+                // 4 months of closes so the dashboard can derive SMA50 / trend for tickers without pipeline features
+                const priceResults = await Promise.all(getRecentMonths(4).map(m => fetchJsonSafe(`data/prices/prices_${m}.json`, false)));
 
                 appData.history = histResults.filter(Array.isArray).flat();
                 appData.prices = Object.assign({}, ...priceResults.filter(Boolean));
@@ -402,6 +419,7 @@
             renderWL();
             head();
             renderInsight();
+            if (tab === 'overview') renderOverview();
             if (tab === 'review') renderReview();
             if (tab === 'score') renderScore();
         }
@@ -419,9 +437,9 @@
         try { cur = localStorage.getItem('pt_cur') || wl[0]; } catch (e) {}
         if (!wl.includes(cur)) cur = wl[0];
 
-        let tab = 'technical';
-        try { tab = localStorage.getItem('pt_tab') || 'technical'; } catch (e) {}
-        if (!['technical', 'fundamental', 'insight', 'review', 'score'].includes(tab)) tab = 'technical';
+        let tab = 'overview';
+        try { tab = localStorage.getItem('pt_tab') || 'overview'; } catch (e) {}
+        if (!['overview', 'technical', 'fundamental', 'insight', 'review', 'score'].includes(tab)) tab = 'overview';
         const loaded = {};
 
         let tt;
@@ -553,6 +571,7 @@
             $$('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.t === t));
             $$('.pn').forEach(p => { const on = p.id === 'p-' + t; p.classList.toggle('hidden', !on); p.classList.toggle('flex', on); });
             loadTab();
+            if (t === 'overview') renderOverview();
             if (t === 'review') renderReview();
             if (t === 'score') renderScore();
             window.dispatchEvent(new Event('resize'));
@@ -606,6 +625,182 @@
             .replace(/\(Skeptic\)/gi, '<span class="bg-red-900/40 text-red-400 px-1.5 py-0.5 rounded text-[10px] uppercase font-bold mr-1">Skeptic</span>');
         const list = (t, a) => a && a.length ? `<h4 class="text-xs font-bold text-slate-400 mt-4 mb-2">${t}</h4><ul class="list-none text-sm space-y-2 text-slate-300">${a.map(x => `<li class="flex items-start"><i class="ph-fill ph-caret-right text-slate-600 mt-1 mr-1.5 shrink-0"></i> <span>${formatArg(esc(x))}</span></li>`).join('')}</ul>` : '';
 
+        // ---------- Analytics helpers (mirror scripts/quant_features.py) ----------
+        const isNum = v => typeof v === 'number' && isFinite(v);
+        const sgn = (v, dec = 2, unit = '%') => isNum(v) ? `${v > 0 ? '+' : ''}${v.toFixed(dec)}${unit}` : '—';
+        const pctTxt = r => isNum(r) ? `${(r * 100).toFixed(0)}%` : '—';
+        const heat = (v, scale = 5) => {
+            if (!isNum(v) || v === 0) return '';
+            const a = (Math.min(Math.abs(v) / scale, 1) * 0.35 + 0.05).toFixed(2);
+            return `background:${v > 0 ? `rgba(16,185,129,${a})` : `rgba(239,68,68,${a})`}`;
+        };
+        const BIAS_CHIP = {
+            bull: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30',
+            bear: 'text-red-400 bg-red-500/10 border-red-500/30',
+            neutral: 'text-amber-400 bg-amber-500/10 border-amber-500/30'
+        };
+        const chip = (bias, extra = '') => bias ? `<span class="inline-block px-1.5 py-0.5 rounded border text-[10px] font-bold uppercase ${BIAS_CHIP[bias] || 'text-slate-400 border-slate-700'}">${esc(bias)}${extra}</span>` : '<span class="text-slate-600">—</span>';
+        const REGIME = { up: ['ขาขึ้น', 'text-emerald-400'], down: ['ขาลง', 'text-red-400'], mixed: ['ผสม', 'text-amber-400'], unknown: ['—', 'text-slate-500'] };
+
+        function priceDays() { return Object.keys(appData.prices || {}).sort(); }
+        function closeSeries(t) {
+            return priceDays().map(d => [d, appData.prices[d] && appData.prices[d][t] ? appData.prices[d][t][1] : null]).filter(x => isNum(x[1]));
+        }
+        function retOver(s, k) { return s.length > k ? (s[s.length - 1][1] / s[s.length - 1 - k][1] - 1) * 100 : null; }
+        function smaOf(s, w) { if (s.length < w) return null; let sum = 0; for (let i = s.length - w; i < s.length; i++) sum += s[i][1]; return sum / w; }
+        function regimeOf(c, s20, s50) {
+            if (!isNum(c) || !isNum(s20) || !isNum(s50)) return 'unknown';
+            if (c > s50 && s20 > s50) return 'up';
+            if (c < s50 && s20 < s50) return 'down';
+            return 'mixed';
+        }
+
+        // Pipeline features when present (v4.3+), otherwise derived from the stored daily closes.
+        function featuresFor(t) {
+            const d = (appData.analysis && appData.analysis.tickers && appData.analysis.tickers[t]) || {};
+            const f = Object.assign({}, d.features || {});
+            const s = closeSeries(t);
+            if (!isNum(f.ret_1d)) f.ret_1d = retOver(s, 1);
+            if (!isNum(f.ret_5d)) f.ret_5d = retOver(s, 5);
+            if (!isNum(f.ret_20d)) f.ret_20d = retOver(s, 20);
+            if (!f.trend_regime) f.trend_regime = s.length ? regimeOf(s[s.length - 1][1], smaOf(s, 20), smaOf(s, 50)) : 'unknown';
+            return f;
+        }
+
+        const CONF_BUCKETS = [[0, 59, '<60'], [60, 69, '60-69'], [70, 79, '70-79'], [80, 100, '80+']];
+        let _trackCache = null;
+        function trackRecord() {
+            if (_trackCache && _trackCache.src === appData.history) return _trackCache.val;
+            const hist = Array.isArray(appData.history) ? appData.history : [];
+            const P = appData.prices || {};
+            const days = priceDays();
+            const resolved = hist.filter(r => r.outcome === 'hit' || r.outcome === 'miss');
+            const group = fn => {
+                const m = {};
+                resolved.forEach(r => { const k = fn(r); m[k] = m[k] || { hits: 0, n: 0 }; m[k].n++; if (r.outcome === 'hit') m[k].hits++; });
+                Object.values(m).forEach(v => v.rate = v.n ? v.hits / v.n : null);
+                return m;
+            };
+            const prevClose = (t, d) => {
+                for (let i = days.length - 1; i >= 0; i--) { if (days[i] < d && P[days[i]][t]) return P[days[i]][t][1]; }
+                return null;
+            };
+            let n = 0, ai = 0, bull = 0, qn = 0, qok = 0, fn = 0, fy = 0;
+            hist.forEach(r => {
+                if (r.bias !== 'bull' && r.bias !== 'bear') return;
+                const pc = prevClose(r.ticker, r.date);
+                if (isNum(pc) && isNum(r.entry_close) && r.entry_close !== pc) { fn++; if ((r.entry_close > pc) === (r.bias === 'bull')) fy++; }
+                if (r.outcome !== 'hit' && r.outcome !== 'miss') return;
+                const tp = P[r.target_date] && P[r.target_date][r.ticker];
+                if (!tp || !isNum(tp[1])) return;
+                const up = tp[1] > r.entry_close;
+                n++; if ((r.bias === 'bull') === up) ai++; if (up) bull++;
+                if (r.quant_bias === 'bull' || r.quant_bias === 'bear') { qn++; if ((r.quant_bias === 'bull') === up) qok++; }
+            });
+            const hits = resolved.filter(r => r.outcome === 'hit').length;
+            const val = {
+                total: hist.length,
+                resolved: resolved.length,
+                pending: hist.filter(r => r.outcome == null).length,
+                na: hist.filter(r => r.outcome === 'n/a').length,
+                hitRate: resolved.length ? hits / resolved.length : null,
+                hits,
+                byBias: group(r => r.bias),
+                byConf: group(r => (CONF_BUCKETS.find(([lo, hi]) => (r.confidence || 0) >= lo && (r.confidence || 0) <= hi) || [0, 0, '?'])[2]),
+                byTicker: group(r => r.ticker),
+                dir: { n, ai: n ? ai / n : null, bull: n ? bull / n : null, qn, quant: qn ? qok / qn : null },
+                follows: fn ? fy / fn : null,
+                followsN: fn,
+                recent: resolved.slice().sort((a, b) => (b.outcome_date || b.target_date || '').localeCompare(a.outcome_date || a.target_date || '')).slice(0, 15)
+            };
+            _trackCache = { src: appData.history, val };
+            return val;
+        }
+
+        // ---------- Overview ----------
+        let ovSort = { key: null, dir: 1 };
+        const OV_COLS = [
+            ['ticker', 'Ticker', 'left'], ['sector', 'Sector', 'left'], ['close', 'Close', 'right'],
+            ['ret_1d', '1D', 'right'], ['ret_5d', '5D', 'right'], ['ret_20d', '20D', 'right'], ['rs', 'RS vs SPY', 'right'],
+            ['rsi', 'RSI', 'right'], ['regime', 'Trend', 'left'], ['ai', 'AI', 'left'], ['quant', 'Rules', 'left'], ['tr', 'Hit rate', 'right']
+        ];
+
+        function overviewRows() {
+            const A = (appData.analysis && appData.analysis.tickers) || {};
+            const sectors = (appData.watchlist && appData.watchlist.sectors) || {};
+            const tr = trackRecord();
+            const syms = [...new Set([...Object.keys(A), ...wl])];
+            return syms.map(t => {
+                const d = A[t] || {};
+                const f = featuresFor(t);
+                const tt = tr.byTicker[t];
+                return {
+                    ticker: t, sector: sectors[t] || '', close: isNum(d.close) ? d.close : (closeSeries(t).slice(-1)[0] || [])[1],
+                    ret_1d: f.ret_1d, ret_5d: f.ret_5d, ret_20d: f.ret_20d, rs: f.rs_20d_vs_spy, rsi: d.rsi14,
+                    regime: f.trend_regime, ai: d.status === 'ไม่มีข้อมูล' ? null : d.bias, conf: d.confidence,
+                    quant: d.quant ? d.quant.bias : null, tr: tt ? tt.rate : null, trN: tt ? tt.n : 0, trH: tt ? tt.hits : 0
+                };
+            });
+        }
+
+        function renderOverview() {
+            const rows = overviewRows();
+            const tr = trackRecord();
+            const cnt = (k, v) => rows.filter(r => r[k] === v).length;
+            const both = rows.filter(r => r.ai && r.quant);
+            const agree = both.filter(r => r.ai === r.quant).length;
+            const breadthUp = rows.filter(r => isNum(r.ret_1d) && r.ret_1d > 0).length;
+            const withRet = rows.filter(r => isNum(r.ret_1d)).length;
+            const card = (title, body, sub, icon) => `<div class="card p-4 shadow-lg"><div class="text-[10px] uppercase tracking-wider text-slate-500 mb-2 flex items-center gap-1"><i class="ph-fill ${icon}"></i> ${title}</div><div class="text-sm text-white font-mono">${body}</div><div class="text-[10px] text-slate-500 mt-1">${sub}</div></div>`;
+            const dirTxt = tr.dir.n ? `<span class="${tr.dir.ai >= tr.dir.bull ? 'text-emerald-400' : 'text-red-400'} font-bold text-lg">${pctTxt(tr.dir.ai)}</span> <span class="text-slate-500 text-xs">vs ซื้อตลอด ${pctTxt(tr.dir.bull)}</span>` : '<span class="text-slate-500">รอข้อมูล</span>';
+            $('#ov-summary').innerHTML = [
+                card('มุมมอง AI', `<span class="text-emerald-400">${cnt('ai', 'bull')} Bull</span> · <span class="text-red-400">${cnt('ai', 'bear')} Bear</span> · <span class="text-amber-400">${cnt('ai', 'neutral')} Neutral</span>`, 'จาก analysis.json รอบล่าสุด', 'ph-robot'),
+                card('Rules Baseline', both.length ? `<span class="text-emerald-400">${cnt('quant', 'bull')} Bull</span> · <span class="text-red-400">${cnt('quant', 'bear')} Bear</span> · <span class="text-amber-400">${cnt('quant', 'neutral')} Neutral</span>` : '<span class="text-slate-500">เริ่มบันทึกตั้งแต่ v4.3</span>', both.length ? `AI เห็นตรงกับกฎ ${agree}/${both.length} ตัว` : 'กฎตายตัว: เทรนด์ SMA20/50 + RSI', 'ph-ruler'),
+                card('Breadth วันล่าสุด', withRet ? `<span class="text-lg font-bold ${breadthUp * 2 >= withRet ? 'text-emerald-400' : 'text-red-400'}">${breadthUp}/${withRet}</span> <span class="text-xs text-slate-500">ตัวปิดบวก</span>` : '—', 'จากราคาปิดใน data/prices', 'ph-chart-bar'),
+                card('ความแม่นยำทิศทาง AI', dirTxt, tr.dir.n ? `${tr.dir.n} calls ที่ปิดผลแล้ว · ดูแท็บ Track Record` : 'ยังไม่มีผลที่ครบกำหนด', 'ph-target')
+            ].join('');
+
+            if (ovSort.key) {
+                const k = ovSort.key, dir = ovSort.dir;
+                rows.sort((a, b) => {
+                    const x = a[k], y = b[k];
+                    if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1;
+                    return (typeof x === 'number' ? x - y : String(x).localeCompare(String(y))) * dir;
+                });
+            }
+            const th = OV_COLS.map(([k, l, al]) => `<th data-k="${k}" class="px-3 py-2 text-${al} font-semibold text-slate-400 cursor-pointer select-none hover:text-white">${l}${ovSort.key === k ? (ovSort.dir > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('');
+            const body = rows.map(r => {
+                const [rg, rgc] = REGIME[r.regime] || REGIME.unknown;
+                const agreeIcon = r.ai && r.quant ? (r.ai === r.quant ? '<i class="ph-bold ph-check text-emerald-500 ml-1" title="ตรงกับ Rules"></i>' : '<i class="ph-bold ph-x text-amber-500 ml-1" title="ต่างจาก Rules"></i>') : '';
+                return `<tr data-t="${esc(r.ticker)}" class="border-t border-slate-800/70 hover:bg-slate-800/40 cursor-pointer ${r.ticker === cur ? 'bg-blue-600/10' : ''}">
+                    <td class="px-3 py-2 font-bold text-white">${esc(r.ticker)}</td>
+                    <td class="px-3 py-2 text-slate-400 font-sans">${esc(r.sector || '—')}</td>
+                    <td class="px-3 py-2 text-right text-slate-200">${num(r.close)}</td>
+                    <td class="px-3 py-2 text-right" style="${heat(r.ret_1d, 3)}">${sgn(r.ret_1d)}</td>
+                    <td class="px-3 py-2 text-right" style="${heat(r.ret_5d, 6)}">${sgn(r.ret_5d)}</td>
+                    <td class="px-3 py-2 text-right" style="${heat(r.ret_20d, 12)}">${sgn(r.ret_20d)}</td>
+                    <td class="px-3 py-2 text-right ${isNum(r.rs) ? (r.rs >= 0 ? 'text-emerald-400' : 'text-red-400') : 'text-slate-600'}">${sgn(r.rs, 1, 'pp')}</td>
+                    <td class="px-3 py-2 text-right ${isNum(r.rsi) ? (r.rsi >= 70 ? 'text-red-400' : r.rsi <= 30 ? 'text-emerald-400' : 'text-slate-300') : 'text-slate-600'}">${isNum(r.rsi) ? r.rsi.toFixed(0) : '—'}</td>
+                    <td class="px-3 py-2 font-sans ${rgc}">${rg}</td>
+                    <td class="px-3 py-2">${chip(r.ai, isNum(r.conf) ? ` ${r.conf}%` : '')}</td>
+                    <td class="px-3 py-2">${chip(r.quant)}${agreeIcon}</td>
+                    <td class="px-3 py-2 text-right ${r.trN ? (r.tr >= 0.5 ? 'text-emerald-400' : 'text-red-400') : 'text-slate-600'}" title="${r.trH}/${r.trN} calls">${r.trN ? `${pctTxt(r.tr)} <span class="text-slate-600">(${r.trN})</span>` : '—'}</td>
+                </tr>`;
+            }).join('');
+            const tbl = $('#ov-table');
+            tbl.innerHTML = `<thead class="bg-slate-950/60"><tr>${th}</tr></thead><tbody>${body || `<tr><td colspan="${OV_COLS.length}" class="text-center text-slate-500 py-10">กำลังโหลดข้อมูล...</td></tr>`}</tbody>`;
+            tbl.querySelectorAll('th').forEach(h => h.onclick = () => {
+                const k = h.dataset.k;
+                ovSort = ovSort.key === k ? { key: k, dir: -ovSort.dir } : { key: k, dir: ['ticker', 'sector', 'regime', 'ai', 'quant'].includes(k) ? 1 : -1 };
+                renderOverview();
+            });
+            tbl.querySelectorAll('tbody tr[data-t]').forEach(tr => tr.onclick = () => {
+                const t = tr.dataset.t;
+                if (!wl.includes(t)) { wl.push(t); try { localStorage.setItem('protrade_watchlist', JSON.stringify(wl)); } catch (e) {} }
+                pick(t); setTab('insight');
+            });
+        }
+
         function renderInsight() {
             const o = $('#ins');
             const data = appData.analysis && appData.analysis.tickers ? appData.analysis.tickers[cur] : null;
@@ -626,23 +821,44 @@
 
             const [b, c] = BI[data.bias] || BI['neutral'];
             const lvls = data.levels || {};
+            const f = featuresFor(cur);
+            const tr = trackRecord();
+            const tt = tr.byTicker[cur];
+            const capped = isNum(data.confidence_raw) && data.confidence_raw !== data.confidence;
+            const q = data.quant;
+            const [rg, rgc] = REGIME[f.trend_regime] || REGIME.unknown;
+            const stats = [
+                ['1 วัน', sgn(f.ret_1d), f.ret_1d], ['5 วัน', sgn(f.ret_5d), f.ret_5d], ['20 วัน', sgn(f.ret_20d), f.ret_20d], ['60 วัน', sgn(f.ret_60d), f.ret_60d],
+                ['RS vs SPY (20D)', sgn(f.rs_20d_vs_spy, 1, 'pp'), f.rs_20d_vs_spy],
+                ['RSI 14', isNum(data.rsi14) ? data.rsi14.toFixed(0) : '—', null],
+                ['Bollinger %B', isNum(f.bb_pctb) ? f.bb_pctb.toFixed(2) : '—', null],
+                ['ห่าง SMA50', sgn(f.dist_sma50_atr, 1, ' ATR'), f.dist_sma50_atr],
+                ['ห่าง SMA200', sgn(f.dist_sma200_atr, 1, ' ATR'), f.dist_sma200_atr],
+                ['ผันผวน 20D (ต่อปี)', isNum(f.rvol_20d_ann_pct) ? f.rvol_20d_ann_pct.toFixed(0) + '%' : '—', null],
+                ['จากจุดสูงสุด 1 ปี', sgn(f.pct_from_high, 1), f.pct_from_high],
+                ['Volume / เฉลี่ย 20D', isNum(data.vol_ratio_20d) ? data.vol_ratio_20d.toFixed(2) + 'x' : '—', null]
+            ].filter(([, v]) => v !== '—');
 
             o.innerHTML = `
                 <div class="card p-5 lg:p-6 shadow-lg relative overflow-hidden">
                     <div class="absolute top-0 right-0 w-32 h-32 bg-blue-500/5 rounded-full blur-3xl -mr-10 -mt-10"></div>
                     <div class="flex flex-wrap items-center gap-3 mb-6 relative z-10">
                         <span class="px-3 py-1.5 rounded-md border font-bold text-sm shadow-sm ${c}">${b}</span>
-                        <span class="font-mono text-sm px-2 py-1 bg-slate-800 rounded text-slate-300 border border-slate-700">มั่นใจ <span class="text-white font-bold">${data.confidence || 0}%</span> / กรอบ <span class="text-white">${esc(data.horizon || '-')}</span></span>
+                        <span class="font-mono text-sm px-2 py-1 bg-slate-800 rounded text-slate-300 border border-slate-700" ${capped ? `title="AI ให้ ${data.confidence_raw}% แต่ถูกจำกัดตามผลงานจริงใน Track Record"` : ''}>มั่นใจ <span class="text-white font-bold">${data.confidence || 0}%</span>${capped ? ` <span class="text-[10px] text-amber-400">(AI ${data.confidence_raw}% → จำกัด)</span>` : ''} / กรอบ <span class="text-white">${esc(data.horizon || '-')}</span></span>
+                        ${q ? `<span class="text-xs px-2 py-1 bg-slate-950 rounded border border-slate-800 text-slate-400 flex items-center gap-1.5" title="${esc(q.rule || '')}">Rules: ${chip(q.bias)} ${q.bias === data.bias ? '<span class="text-emerald-400">ตรงกัน</span>' : '<span class="text-amber-400">ต่างกัน</span>'}</span>` : ''}
+                        <span class="text-xs px-2 py-1 bg-slate-950 rounded border border-slate-800 ${rgc}">เทรนด์: ${rg}</span>
                         ${data.analysis_mode ? `<span class="font-mono text-[10px] uppercase px-2 py-1 bg-slate-950 rounded text-slate-400 border border-slate-800">Mode: ${esc(data.analysis_mode)}</span>` : ''}
                         <div class="sm:ml-auto flex flex-col items-end"><span class="text-sm font-mono font-bold text-white">ปิด ${num(data.close)}</span><span class="text-[10px] text-slate-500">Source: ${esc(data.source || '-')}</span></div>
                     </div>
                     <div class="grid grid-cols-3 gap-3 font-mono text-center mb-6 relative z-10">
                         ${[['แนวรับ (Support)', lvls.support, 'text-emerald-400'], ['แนวต้าน (Resistance)', lvls.resistance, 'text-red-400'], ['จุดยอมแพ้ (Invalidation)', lvls.invalidation, 'text-amber-400']].map(([l, v, k]) => `<div class="bg-slate-950 border border-slate-800 rounded-lg p-3 shadow-inner flex flex-col justify-center"><div class="text-[10px] sm:text-xs text-slate-500 mb-1 leading-tight">${l}</div><div class="${k} font-bold text-base sm:text-lg">${num(v)}</div></div>`).join('')}
                     </div>
+                    ${stats.length ? `<div class="relative z-10 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 mb-6">${stats.map(([l, v, raw]) => `<div class="bg-slate-950/70 border border-slate-800 rounded p-2"><div class="text-[10px] text-slate-500 leading-tight">${l}</div><div class="font-mono text-sm font-bold ${isNum(raw) ? (raw > 0 ? 'text-emerald-400' : raw < 0 ? 'text-red-400' : 'text-slate-300') : 'text-slate-200'}">${v}</div></div>`).join('')}</div>` : ''}
                     <div class="relative z-10 grid grid-cols-1 md:grid-cols-2 gap-4 bg-slate-900/50 p-4 rounded-lg border border-slate-800/50">
-                        <div>${list('<i class="ph-fill ph-trend-up text-emerald-500 mr-1"></i> ปัจจัยสนับสนุน (Bull Case)', data.reasons)}</div>
-                        <div>${list('<i class="ph-fill ph-trend-down text-red-500 mr-1"></i> ข้อโต้แย้ง/ความเสี่ยง (Skeptic Case)', data.risks)}</div>
+                        <div>${list('<i class="ph-fill ph-check-circle text-emerald-500 mr-1"></i> เหตุผลที่สนับสนุนมุมมองนี้', data.reasons)}</div>
+                        <div>${list('<i class="ph-fill ph-warning text-red-500 mr-1"></i> ความเสี่ยง / ข้อโต้แย้ง', data.risks)}</div>
                     </div>
+                    ${tt ? `<div class="mt-4 text-xs font-mono text-slate-400 relative z-10"><i class="ph ph-clock-counter-clockwise mr-1"></i>สถิติ AI กับ ${esc(cur)}: ถูก <span class="${tt.rate >= 0.5 ? 'text-emerald-400' : 'text-red-400'} font-bold">${tt.hits}/${tt.n}</span> (${pctTxt(tt.rate)}) — ${tt.n < 10 ? 'ตัวอย่างยังน้อย อย่าเพิ่งเชื่อมาก' : 'ใช้ประกอบการตัดสินใจ'}</div>` : ''}
                     ${data.catalyst ? `<div class="mt-5 p-3 border-l-2 border-blue-500 bg-blue-900/10 text-sm relative z-10"><b class="text-blue-400">ตัวเร่ง (Catalyst):</b> <span class="text-slate-300">${esc(data.catalyst)}</span></div>` : ''}
                     ${data.long_term ? `<div class="mt-5 pt-5 border-t border-slate-800 relative z-10"><h4 class="text-sm font-bold text-slate-300 mb-2 flex items-center gap-2"><i class="ph-duotone ph-binoculars text-purple-400"></i> มุมมองระยะยาว (Long Term)</h4><p class="text-sm text-slate-400 mb-2">${esc(data.long_term.view || '')}</p>${data.long_term.zone ? `<p class="text-sm font-mono"><span class="text-slate-500">โซนสะสม:</span> <span class="text-purple-400 font-bold">${esc(data.long_term.zone)}</span></p>` : ''}</div>` : ''}
                     ${data.yesterday && data.yesterday.call ? `<div class="mt-4 pt-4 border-t border-slate-800/60 flex items-center justify-between text-xs text-slate-400 font-mono"><span>ผลรอบก่อน (${esc(data.yesterday.call)}): <strong class="uppercase text-white">${esc(data.yesterday.result || 'n/a')}</strong></span><span>${esc(data.yesterday.note || '')}</span></div>` : ''}
@@ -658,84 +874,85 @@
 
         function renderScore() {
             const rev = appData.analysis && appData.analysis.market_review ? appData.analysis.market_review : {};
-            $('#risk-output').innerHTML = rev.risk_md ? parseMdSafe(rev.risk_md) : '<p class="text-slate-500 text-center text-sm py-4">รอรายงาน Portfolio Risk Manager</p>';
-            
-            const hist = Array.isArray(appData.history) ? appData.history : [];
-            const count = hist.length;
-            
-            if (count === 0) {
-                $('#score-output').innerHTML = '<p class="text-slate-500 text-center py-10">รอข้อมูลประเมินผลจาก data/history/</p>';
+            $('#risk-output').innerHTML = `<h3 class="text-lg font-bold text-white flex items-center gap-2 mb-3"><i class="ph-fill ph-shield-warning text-red-400"></i> Portfolio Risk Manager</h3>` +
+                (rev.risk_md ? parseMdSafe(rev.risk_md) : '<p class="text-slate-500 text-center text-sm py-4">รอรายงาน Portfolio Risk Manager</p>');
+
+            const tr = trackRecord();
+            if (!tr.total) {
+                ['#score-output', '#calib-output', '#recent-output', '#ticker-output'].forEach(id => $(id).innerHTML = '<p class="text-slate-500 text-center py-10 text-sm">รอข้อมูลประเมินผลจาก data/history/</p>');
                 return;
             }
 
-            let totalDecided = 0;
-            let hits = 0;
-            let misses = 0;
-            let bullHits = 0, bullTotal = 0;
-            let bearHits = 0, bearTotal = 0;
-            
-            hist.forEach(rec => {
-                if (rec.outcome === 'hit' || rec.outcome === 'miss') {
-                    totalDecided++;
-                    if (rec.outcome === 'hit') hits++;
-                    if (rec.outcome === 'miss') misses++;
-                    if (rec.bias === 'bull') {
-                        bullTotal++;
-                        if (rec.outcome === 'hit') bullHits++;
-                    } else if (rec.bias === 'bear') {
-                        bearTotal++;
-                        if (rec.outcome === 'hit') bearHits++;
-                    }
-                }
-            });
-
-            const winRate = totalDecided > 0 ? ((hits / totalDecided) * 100).toFixed(1) : 0;
-            const bullRate = bullTotal > 0 ? ((bullHits / bullTotal) * 100).toFixed(1) : 0;
-            const bearRate = bearTotal > 0 ? ((bearHits / bearTotal) * 100).toFixed(1) : 0;
-            const pending = count - totalDecided;
-
-            let wrColor = 'text-amber-400';
-            let barColor = 'bg-amber-500';
-            if (winRate >= 60) { wrColor = 'text-emerald-400'; barColor = 'bg-emerald-500'; }
-            else if (winRate < 40 && totalDecided > 5) { wrColor = 'text-red-400'; barColor = 'bg-red-500'; }
+            const rateCls = (r, base = 0.5) => !isNum(r) ? 'text-slate-500' : r >= base + 0.05 ? 'text-emerald-400' : r < base - 0.05 ? 'text-red-400' : 'text-amber-400';
+            const bar = (r, cls) => `<div class="w-full bg-slate-950 rounded-full h-2 border border-slate-800"><div class="${cls} h-2 rounded-full progress-fill" style="width:${isNum(r) ? Math.round(r * 100) : 0}%"></div></div>`;
+            const d = tr.dir;
+            const beat = isNum(d.ai) && isNum(d.bull) ? d.ai - d.bull : null;
+            const bb = tr.byBias;
+            const biasBox = (k, label, cls) => { const v = bb[k]; return `<div class="bg-slate-950 p-3 rounded border border-slate-800"><div class="text-[10px] text-slate-500 uppercase mb-1">${label}</div><div class="${cls} font-bold text-lg font-mono">${v ? pctTxt(v.rate) : '—'} <span class="text-xs text-slate-600 font-normal">${v ? `(${v.hits}/${v.n})` : ''}</span></div></div>`; };
 
             $('#score-output').innerHTML = `
-                <div class="flex flex-col h-full">
-                    <h3 class="text-lg font-bold text-white flex items-center gap-2 mb-4">
-                        <i class="ph-fill ph-target text-emerald-500 text-xl"></i> AI Scorecard
-                    </h3>
-                    <div class="flex items-end gap-3 mb-5">
-                        <div class="text-4xl font-mono font-bold ${wrColor}">${winRate}%</div>
-                        <div class="text-xs text-slate-400 pb-1">Win Rate (All)</div>
+                <h3 class="text-lg font-bold text-white flex items-center gap-2 mb-1"><i class="ph-fill ph-target text-emerald-500 text-xl"></i> AI Scorecard</h3>
+                <p class="text-xs text-slate-500 mb-5">วัดเทียบกับ baseline ง่ายๆ — ถ้า AI ไม่ชนะ "ทายขึ้นทุกตัว" แปลว่ายังไม่ได้เพิ่มคุณค่า</p>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-5">
+                    <div class="bg-slate-950 p-4 rounded border border-slate-800">
+                        <div class="text-[10px] text-slate-500 uppercase mb-1">AI ทายทิศถูก (close-to-close)</div>
+                        <div class="text-3xl font-mono font-bold ${rateCls(d.ai, isNum(d.bull) ? d.bull : 0.5)}">${pctTxt(d.ai)}</div>
+                        <div class="text-[10px] text-slate-500 mt-1">${d.n} calls bull/bear</div>
                     </div>
-                    <div class="w-full bg-slate-950 rounded-full h-2.5 mb-6 shadow-inner border border-slate-800">
-                        <div class="${barColor} h-2.5 rounded-full progress-fill" style="width: ${winRate}%"></div>
+                    <div class="bg-slate-950 p-4 rounded border border-slate-800">
+                        <div class="text-[10px] text-slate-500 uppercase mb-1">Baseline: ทายขึ้นทุกตัว</div>
+                        <div class="text-3xl font-mono font-bold text-slate-300">${pctTxt(d.bull)}</div>
+                        <div class="text-[10px] mt-1 ${isNum(beat) ? (beat >= 0 ? 'text-emerald-400' : 'text-red-400') : 'text-slate-500'}">${isNum(beat) ? `AI ${beat >= 0 ? 'ชนะ' : 'แพ้'} ${Math.abs(beat * 100).toFixed(0)} จุด` : '—'}</div>
                     </div>
-                    <div class="grid grid-cols-2 gap-4 text-sm font-mono mb-6">
-                        <div class="bg-slate-950 p-3 rounded border border-slate-800 flex flex-col justify-center">
-                            <span class="text-[10px] text-slate-500 mb-1 uppercase">Bull Calls</span>
-                            <span class="text-emerald-400 font-bold text-lg">${bullRate}% <span class="text-xs text-slate-600 font-normal">(${bullHits}/${bullTotal})</span></span>
-                        </div>
-                        <div class="bg-slate-950 p-3 rounded border border-slate-800 flex flex-col justify-center">
-                            <span class="text-[10px] text-slate-500 mb-1 uppercase">Bear Calls</span>
-                            <span class="text-red-400 font-bold text-lg">${bearRate}% <span class="text-xs text-slate-600 font-normal">(${bearHits}/${bearTotal})</span></span>
-                        </div>
-                    </div>
-                    <div class="mt-auto pt-4 border-t border-slate-800 flex justify-between text-xs text-slate-400 font-mono">
-                        <span>Resolved: <strong class="text-white">${totalDecided}</strong></span>
-                        <span>Pending: <strong class="text-white">${pending}</strong></span>
-                        <span>Total: <strong class="text-white">${count}</strong></span>
+                    <div class="bg-slate-950 p-4 rounded border border-slate-800">
+                        <div class="text-[10px] text-slate-500 uppercase mb-1">Baseline: Rules (SMA/RSI)</div>
+                        <div class="text-3xl font-mono font-bold text-slate-300">${pctTxt(d.quant)}</div>
+                        <div class="text-[10px] text-slate-500 mt-1">${d.qn ? `${d.qn} calls` : 'เริ่มเก็บผลตั้งแต่ v4.3'}</div>
                     </div>
                 </div>
-            `;
-            
+                <div class="grid grid-cols-3 gap-3 mb-5">
+                    ${biasBox('bull', 'Bull calls', 'text-emerald-400')}${biasBox('bear', 'Bear calls', 'text-red-400')}${biasBox('neutral', 'Neutral calls', 'text-amber-400')}
+                </div>
+                ${isNum(tr.follows) ? `<div class="p-3 rounded border text-xs mb-4 ${tr.follows > 0.65 ? 'border-amber-500/40 bg-amber-500/10 text-amber-300' : 'border-slate-800 bg-slate-950 text-slate-400'}"><i class="ph-fill ph-footprints mr-1"></i> AI เลือกทิศตามแท่งเทียนวันล่าสุด <b>${pctTxt(tr.follows)}</b> ของ ${tr.followsN} calls${tr.follows > 0.65 ? ' — ไล่ตามราคาเกินไป (ระบบ v4.3 ส่งตัวเลขนี้กลับไปให้ AI ปรับตัว)' : ''}</div>` : ''}
+                <div class="pt-4 border-t border-slate-800 flex flex-wrap gap-x-6 gap-y-1 text-xs text-slate-400 font-mono">
+                    <span>Hit rate ทั้งหมด (รวม neutral): <strong class="${rateCls(tr.hitRate)}">${pctTxt(tr.hitRate)}</strong> (${tr.hits}/${tr.resolved})</span>
+                    <span>รอผล: <strong class="text-white">${tr.pending}</strong></span>
+                    <span>ข้อมูลขาด (n/a): <strong class="text-white">${tr.na}</strong></span>
+                    <span>ทั้งหมด: <strong class="text-white">${tr.total}</strong></span>
+                </div>
+                ${tr.resolved < 100 ? `<p class="text-[10px] text-slate-500 mt-3"><i class="ph ph-info mr-1"></i>ตัวอย่างยังน้อย (${tr.resolved} ผล) ตัวเลขอาจแกว่งมาก ควรมีอย่างน้อย ~100 ผลก่อนสรุป</p>` : ''}`;
+
+            $('#calib-output').innerHTML = `
+                <h3 class="text-sm font-bold text-white flex items-center gap-2 mb-1"><i class="ph-fill ph-gauge text-blue-400"></i> Calibration</h3>
+                <p class="text-[10px] text-slate-500 mb-4">AI บอกมั่นใจเท่าไร เทียบกับถูกจริงเท่าไร — ระบบที่ดี ยิ่งมั่นใจต้องยิ่งถูก</p>
+                <div class="space-y-3">${CONF_BUCKETS.map(([, , lbl]) => {
+                    const v = tr.byConf[lbl];
+                    return `<div><div class="flex justify-between text-xs font-mono mb-1"><span class="text-slate-400">มั่นใจ ${lbl}%</span><span class="${v ? rateCls(v.rate) : 'text-slate-600'}">${v ? `${pctTxt(v.rate)} (${v.hits}/${v.n})` : '—'}</span></div>${bar(v ? v.rate : null, v && v.rate >= 0.5 ? 'bg-emerald-500' : 'bg-red-500')}</div>`;
+                }).join('')}</div>
+                ${(appData.analysis && appData.analysis.meta && appData.analysis.meta.track_record && appData.analysis.meta.track_record.confidence_cap) ? `<p class="text-[10px] text-amber-400 mt-4"><i class="ph-fill ph-lock mr-1"></i>เพดาน confidence รอบล่าสุด: ${appData.analysis.meta.track_record.confidence_cap}% (ปรับอัตโนมัติตามผลงานจริง)</p>` : ''}`;
+
+            const tick = Object.entries(tr.byTicker).sort((a, b) => (b[1].rate - a[1].rate) || (b[1].n - a[1].n));
+            $('#ticker-output').innerHTML = `
+                <h3 class="text-sm font-bold text-white flex items-center gap-2 mb-4"><i class="ph-fill ph-list-numbers text-purple-400"></i> แม่นยำรายตัว</h3>
+                <div class="space-y-2">${tick.map(([t, v]) => `<button data-t="${esc(t)}" class="w-full text-left"><div class="flex justify-between text-xs font-mono mb-1"><span class="text-slate-300 font-bold">${esc(t)}</span><span class="${rateCls(v.rate)}">${pctTxt(v.rate)} <span class="text-slate-600">(${v.hits}/${v.n})</span></span></div>${bar(v.rate, v.rate >= 0.5 ? 'bg-emerald-500' : 'bg-red-500')}</button>`).join('')}</div>`;
+            $('#ticker-output').querySelectorAll('button[data-t]').forEach(btn => btn.onclick = () => { pick(btn.dataset.t); setTab('insight'); });
+
+            const P = appData.prices || {};
+            $('#recent-output').innerHTML = `
+                <h3 class="text-sm font-bold text-white flex items-center gap-2 mb-4"><i class="ph-fill ph-clock-counter-clockwise text-slate-400"></i> ผลล่าสุด (${tr.recent.length})</h3>
+                <div class="overflow-x-auto custom-scrollbar"><table class="w-full text-xs font-mono whitespace-nowrap">
+                    <thead><tr class="text-slate-500 text-left"><th class="py-1 pr-3">วันที่</th><th class="pr-3">หุ้น</th><th class="pr-3">มุมมอง</th><th class="pr-3 text-right">เข้า</th><th class="pr-3 text-right">ออก</th><th class="pr-3 text-right">เปลี่ยน</th><th>ผล</th></tr></thead>
+                    <tbody>${tr.recent.map(r => {
+                        const out = isNum(r.outcome_close) ? r.outcome_close : null;
+                        const chg = isNum(out) && isNum(r.entry_close) ? (out / r.entry_close - 1) * 100 : null;
+                        return `<tr class="border-t border-slate-800/60"><td class="py-1.5 pr-3 text-slate-400">${esc(r.date)}</td><td class="pr-3 text-white font-bold">${esc(r.ticker)}</td><td class="pr-3">${chip(r.bias, ` ${r.confidence || 0}% ${esc(r.horizon || '')}`)}</td><td class="pr-3 text-right">${num(r.entry_close)}</td><td class="pr-3 text-right">${num(out)}</td><td class="pr-3 text-right ${isNum(chg) ? (chg >= 0 ? 'text-emerald-400' : 'text-red-400') : ''}">${sgn(chg)}</td><td>${r.outcome === 'hit' ? '<span class="text-emerald-400 font-bold">HIT</span>' : '<span class="text-red-400 font-bold">MISS</span>'}</td></tr>`;
+                    }).join('')}</tbody></table></div>`;
+
             setTimeout(() => {
-                const fill = $('#score-output .progress-fill');
-                if (fill) {
-                    const w = fill.style.width;
-                    fill.style.width = '0%';
+                $$('#p-score .progress-fill').forEach(fill => {
+                    const w = fill.style.width; fill.style.width = '0%';
                     setTimeout(() => fill.style.width = w, 50);
-                }
+                });
             }, 100);
         }
 

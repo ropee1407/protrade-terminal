@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """
 ProTrade 6-in-1 Self-Evolving Quant System Runner
+v4.3.0: Multi-timeframe features, rules baseline, track-record feedback + confidence cap
 v4.2.12: Removed DY (13 Tickers total), Added Retry Logic for Individual Tickers
 """
 
@@ -19,11 +20,14 @@ import yfinance as yf
 from google import genai
 from google.genai import types
 
+from quant_features import compute_features, quant_signal, compute_track_record, confidence_cap
+
 ET = ZoneInfo("America/New_York")
 BKK = ZoneInfo("Asia/Bangkok")
 DATA_DIR = "data"
-PROMPT_VERSION = "v4.2"
-SYSTEM_VERSION = "v4.2.12-Strict-BatchWithRetry"
+PROMPT_VERSION = "v4.3"
+SYSTEM_VERSION = "v4.3.0-Calibrated"
+PRICE_HISTORY_PERIOD = "1y"  # enough for SMA200 and 52-week range
 
 MAX_MACRO_CALLS = 1
 MAX_MICRO_CALLS = 4
@@ -230,7 +234,7 @@ def chunk_list(items, n_chunks):
     return [items[i * k + min(i, m):(i + 1) * k + min(i + 1, m)] for i in range(n_chunks)]
 
 def main():
-    print(f"[{datetime.now(BKK).isoformat(timespec='seconds')}] ProTrade Script Started (v4.2.12)")
+    print(f"[{datetime.now(BKK).isoformat(timespec='seconds')}] ProTrade Script Started ({SYSTEM_VERSION})")
     force_run = os.getenv("FORCE_RUN", "false").lower() == "true"
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
     primary_model = os.getenv("GEMINI_MODEL", "gemini-3.8-flash").strip()
@@ -313,7 +317,9 @@ def main():
     print(f"[{datetime.now(BKK).isoformat(timespec='seconds')}] Starting Phase 1: Downloading data for {len(all_symbols)} symbols (Batch Download Mode)...")
 
     try:
-        all_data = yf.download(all_symbols, period="4mo", interval="1d", auto_adjust=False, progress=False, group_by='ticker', timeout=15)
+        # threads=False: yfinance's threaded batch mode intermittently fails tickers with
+        # "database is locked" (its sqlite cache); sequential is slower but reliable.
+        all_data = yf.download(all_symbols, period=PRICE_HISTORY_PERIOD, interval="1d", auto_adjust=False, progress=False, group_by='ticker', threads=False, timeout=15)
         print(f"  -> Batch download completed.")
     except Exception as e:
         print(f"  [Warning] Batch download failed ({e}). Proceeding to fetch individually...")
@@ -339,11 +345,23 @@ def main():
 
         if df is None:
             print(" Failed in batch. Retrying individually...", end="", flush=True)
-            try:
-                time.sleep(2)
-                df = yf.download(sym, period="4mo", interval="1d", auto_adjust=False, progress=False, timeout=10)
-                df = df.dropna(subset=["Open", "High", "Low", "Close", "Volume"])
-            except Exception as retry_err:
+            retry_err = None
+            for attempt in range(3):
+                try:
+                    time.sleep(2 * (attempt + 1))
+                    df = yf.download(sym, period=PRICE_HISTORY_PERIOD, interval="1d", auto_adjust=False,
+                                     progress=False, threads=False, multi_level_index=False, timeout=10)
+                    if isinstance(df.columns, pd.MultiIndex):  # older/newer yfinance may still nest (Price, Ticker)
+                        df.columns = df.columns.get_level_values(0)
+                    df = df.dropna(subset=["Open", "High", "Low", "Close", "Volume"])
+                    if not df.empty:
+                        retry_err = None
+                        break
+                    retry_err = "empty result"
+                except Exception as e:
+                    retry_err = e
+                    df = None
+            if retry_err is not None:
                 print(f" Retry Failed ({str(retry_err)[:50]})")
                 metrics_by_ticker[sym] = {"status": "ไม่มีข้อมูล", "reason": f"ข้อมูลว่างเปล่า (Database locked หรือไม่มีข้อมูลในระบบ)"}
                 continue
@@ -400,7 +418,12 @@ def main():
 
             mode = "full" if (move_atr >= trig_atr or days_since_full >= full_refresh_days or not last_full) else "short"
 
+            features = compute_features(df, atr14)
+            quant = quant_signal(features, rsi14)
+
             metrics_by_ticker[sym] = {
+                "features": features,
+                "quant": quant,
                 "status": "ok",
                 "close": round(close_now, 2),
                 "prev_close": round(prev_close, 2),
@@ -424,6 +447,13 @@ def main():
         except Exception as e:
             print(f" Failed ({str(e)[:50]})")
             metrics_by_ticker[sym] = {"status": "ไม่มีข้อมูล", "reason": f"ประมวลผลไม่สำเร็จ: {str(e)[:120]}"}
+
+    # Relative strength vs SPY over 20 trading days (percentage points)
+    spy_ret20 = (metrics_by_ticker.get("SPY", {}).get("features") or {}).get("ret_20d")
+    for sym, m in metrics_by_ticker.items():
+        f = m.get("features")
+        if f and spy_ret20 is not None and f.get("ret_20d") is not None:
+            f["rs_20d_vs_spy"] = round(f["ret_20d"] - spy_ret20, 2)
 
     valid_count = sum(1 for s in tickers_default if metrics_by_ticker.get(s, {}).get("status") == "ok")
     
@@ -471,6 +501,22 @@ def main():
     active_rules = [r for r in lessons.get("rules", []) if r.get("expires", "9999-12-31") >= expected_asof]
     lessons["rules"] = active_rules
 
+    # How have past calls actually done? Fed back into the prompts and used to cap confidence.
+    all_records = [rec for recs in hist_by_ym.values() for rec in recs]
+    track = compute_track_record(all_records, prices_all)
+    conf_cap = confidence_cap(track)
+    track_summary = {
+        "resolved": track["resolved"],
+        "hit_rate": track["hit_rate"],
+        "by_bias": track["by_bias"],
+        "by_confidence": track["by_confidence"],
+        "directional": track["directional"],
+        "follows_last_day_move_rate": track["follows_last_day_move_rate"],
+        "confidence_cap": conf_cap,
+    }
+    print(f"[Track] resolved={track['resolved']} hit_rate={track['hit_rate']} directional={track['directional']} "
+          f"follows_last_day={track['follows_last_day_move_rate']} confidence_cap={conf_cap}")
+
     client = genai.Client(api_key=api_key)
     prev_rev = prev_analysis.get("market_review", {})
     meta_status = "ok"
@@ -513,8 +559,9 @@ def main():
             },
             "yesterday_summary": yesterday_summary,
             "active_rules": active_rules,
+            "track_record": track_summary,
         }
-        
+
         search_prompt_add = " ห้ามอ้างอิงข่าวถ้าไม่มีข้อมูลชัดเจน ให้วิเคราะห์จากตัวเลขราคาและ Sector แทน" if not use_search_env else ""
         
         macro_sys = f"""
@@ -524,7 +571,9 @@ def main():
 ข้อจำกัด:
 - `macro_md`: ภาษาไทย ไม่เกิน 150 คำ แยกหัวข้อ **ข้อเท็จจริง** และ **การตีความ**
 - `analyst_md`: ภาษาไทย ไม่เกิน 100 คำ สรุปธีมการถกเถียงภาพรวมระหว่างฝั่ง Bull และ Skeptic วันนี้
-- `critic_md`: ภาษาไทย ไม่เกิน 100 คำ สรุปผลตัดสินวันนี้ (hit/miss/n/a) จุดบอด และการบังคับใช้กฎ `[R...]`
+- `critic_md`: ภาษาไทย ไม่เกิน 120 คำ สรุปผลตัดสินวันนี้ (hit/miss/n/a) จุดบอด และการบังคับใช้กฎ `[R...]`
+  ต้องอ้างอิง `track_record` ตามตัวเลขจริง: เทียบ directional.ai_rate กับ always_bull_rate และ quant_rate (ถ้ามี),
+  ระบุว่า confidence สอดคล้องกับผลจริงหรือไม่ (by_confidence) และถ้า follows_last_day_move_rate สูง ให้เตือนเรื่องการไล่ตามแท่งเทียนวันล่าสุด
 - `risk_md`: ภาษาไทย ไม่เกิน 120 คำ วิเคราะห์ความเสี่ยงกระจุกตัวรายเซกเตอร์
 
 ตอบเป็น JSON ล้วน:
@@ -563,6 +612,7 @@ def main():
         if m.get("status") == "ok":
             valid_symbols.append(sym)
 
+    cap_note = f" — เพดาน confidence ตอนนี้คือ {conf_cap}" if conf_cap else ""
     batches = chunk_list(valid_symbols, MAX_MICRO_CALLS)
     print(f"\n[M4] Running Micro Phase ({len(batches)} Batches covering {len(valid_symbols)} valid tickers, sleep={SLEEP_SECONDS}s)...")
 
@@ -590,6 +640,9 @@ def main():
                     "bear_invalidation": m["bear_invalidation"],
                     "analysis_mode": m["analysis_mode"],
                     "yesterday": yesterday_summary.get(sym),
+                    "features": m.get("features"),
+                    "quant_signal": m.get("quant"),
+                    "ticker_track_record": track["by_ticker"].get(sym),
                 }
 
             micro_payload = {
@@ -597,6 +650,7 @@ def main():
                 "macro_summary": macro_out["macro_md"][:450],
                 "tickers": batch_metrics,
                 "active_rules": active_rules,
+                "track_record": track_summary,
             }
             
             micro_search_prompt_add = " ห้ามค้นหาข่าวใหม่ หากไม่มีข้อมูลให้วิเคราะห์ด้วย Technical และ Sector จากข้อมูลที่ส่งให้เท่านั้น" if not search_used_in_macro else " ใช้ Google Search ค้นหาข่าวล่าสุดเฉพาะเจาะจงของหุ้นแต่ละตัวประกอบการตัดสินใจ"
@@ -611,14 +665,21 @@ def main():
    - ถ้า bias="bear": invalidation = bear_invalidation
    - ถ้า bias="neutral": invalidation = null
 2. บังคับใช้กฎใน active_rules และอ้างอิงรหัสกฎเช่น [R001] หากเข้าเงื่อนไข
-3. ตอบเป็น JSON ล้วน โดยมี key เป็นชื่อหุ้นทุกตัวใน {batch_syms} (horizon ต้องเป็น 1d, 3d, หรือ 5d):
+3. ห้ามใช้ทิศทางของแท่งเทียนวันล่าสุด (ret_1d / pct_change) เป็นเหตุผลหลักของ bias
+   ให้พิจารณาหลายกรอบเวลา: trend_regime, ret_5d, ret_20d, ret_60d, rs_20d_vs_spy, dist_sma*_atr, above_sma200, bb_pctb, macd_hist_atr
+   (ถ้า track_record.follows_last_day_move_rate สูง แปลว่าที่ผ่านมาคุณไล่ตามแท่งล่าสุดมากเกินไป)
+4. quant_signal คือ baseline แบบกฎตายตัว ถ้าคุณเลือก bias ต่างจาก quant_signal.bias ต้องมีเหตุผลข้อแรกใน reasons อธิบายว่าทำไม
+5. confidence ต้องสะท้อนผลจริงใน track_record และ ticker_track_record ไม่ใช่ความรู้สึก
+   ถ้าสัญญาณขัดแย้งกัน ให้เลือก neutral หรือ confidence ต่ำ (50-60){cap_note}
+6. reasons = หลักฐานที่ "สนับสนุน" bias ที่เลือก (2-3 ข้อ), risks = หลักฐานที่ "ค้าน" bias นั้น (1-2 ข้อ) อ้างตัวเลขจาก tickers[SYM] เสมอ
+7. ตอบเป็น JSON ล้วน โดยมี key เป็นชื่อหุ้นทุกตัวใน {batch_syms} (horizon ต้องเป็น 1d, 3d, หรือ 5d):
 {{
   "TICKER": {{
     "bias": "bull/bear/neutral",
-    "confidence": 80,
+    "confidence": 60,
     "horizon": "3d",
-    "reasons": ["(Bull) ...", "(Skeptic) ..."],
-    "risks": ["(Skeptic) ...", "(Bull) ..."],
+    "reasons": ["...", "..."],
+    "risks": ["..."],
     "catalyst": "ปัจจัยเร่ง...",
     "long_term": {{"view": "...", "zone": "..."}}
   }}
@@ -647,7 +708,11 @@ def main():
                 bias = t_ai.get("bias", "neutral")
                 if bias not in ("bull", "bear", "neutral"):
                     bias = "neutral"
-                conf = int(max(0, min(100, round(float(t_ai.get("confidence", 50))))))
+                try:
+                    conf_raw = int(max(0, min(100, round(float(t_ai.get("confidence", 50))))))
+                except (TypeError, ValueError):
+                    conf_raw = 50
+                conf = min(conf_raw, conf_cap) if conf_cap else conf_raw
                 horizon = t_ai.get("horizon", "3d")
                 if horizon not in ("1d", "3d", "5d"):
                     horizon = "3d"
@@ -678,7 +743,13 @@ def main():
                     "last_full_date": m["last_full_date"],
                     "bias": bias,
                     "confidence": conf,
+                    "confidence_raw": conf_raw,
                     "horizon": horizon,
+                    "features": m.get("features"),
+                    "quant": m.get("quant"),
+                    "rsi14": m["rsi14"],
+                    "pct_change": m["pct_change"],
+                    "vol_ratio_20d": m["vol_ratio_20d"],
                     "levels": {"support": sup, "resistance": res, "invalidation": inv},
                     "reasons": reasons,
                     "risks": risks,
@@ -694,6 +765,8 @@ def main():
                     "ticker": sym,
                     "bias": bias,
                     "confidence": conf,
+                    "confidence_raw": conf_raw,
+                    "quant_bias": (m.get("quant") or {}).get("bias"),
                     "horizon": horizon,
                     "entry_close": close_px,
                     "invalidation": inv,
@@ -758,6 +831,7 @@ def main():
                 "max_micro": MAX_MICRO_CALLS,
             },
             "status": meta_status,
+            "track_record": track_summary,
         },
         "market_review": macro_out,
         "tickers": ordered_final_tickers,

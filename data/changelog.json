@@ -1,5 +1,5 @@
 {
-  "version": "v4.2.1",
+  "version": "v4.3.0",
   "flags": {
     "disclaimer_footer": true
   },
@@ -26,6 +26,16 @@
     "renderScore"
   ],
   "entries": [
+    {
+      "date": "2026-12-06",
+      "version": "v4.3.0",
+      "changed": [
+        "scripts/quant_features.py (new: multi-timeframe features, rules baseline, track record, confidence cap)",
+        "scripts/run_protrade.py (1y history, track-record feedback in prompts, confidence cap, fixed yfinance per-ticker retry)",
+        "index.html (Overview tab, Track Record & Risk tab, richer Deep Insight, mobile layout, settings panel position)",
+        "data/watchlist.json (restored, valid JSON, NYSE holidays 2026-2027)"
+      ]
+    },
     {
       "date": "2026-11-25",
       "version": "v4.2.1",
@@ -93,7 +103,7 @@
     {
       "id": "F1",
       "title": "Heatmap ภาพรวม",
-      "status": "todo",
+      "status": "done",
       "fails": 0
     },
     {
