@@ -18,6 +18,23 @@
     "SPY",
     "QQQ"
   ],
+  "tv_exchange_note": "TradingView exchange per ticker for the dashboard widgets (the Technical Analysis gauge says 'Permission denied' without it). NYSE Arca ETFs are AMEX on TradingView. Add one line when you add a ticker to default.",
+  "tv_exchange": {
+    "SPY": "AMEX",
+    "QQQ": "NASDAQ",
+    "DIA": "AMEX",
+    "MSFT": "NASDAQ",
+    "NVDA": "NASDAQ",
+    "SKHY": "NASDAQ",
+    "OKLO": "NYSE",
+    "LLY": "NYSE",
+    "SCHD": "AMEX",
+    "VGT": "AMEX",
+    "BSX": "NYSE",
+    "WDC": "NASDAQ",
+    "CCJ": "NYSE",
+    "AAPL": "NASDAQ"
+  },
   "sectors": {
     "SPY": "Index",
     "QQQ": "Index",

@@ -452,6 +452,9 @@
             evaluateBanners();
             renderWL();
             head();
+            // widgets may have loaded before watchlist.json (no exchange prefix yet): load them again
+            delete loaded.technical; delete loaded.fundamental;
+            loadTab();
             renderInsight();
             if (tab === 'overview') renderOverview();
             if (tab === 'review') renderReview();
@@ -631,14 +634,24 @@
             c.append(s);
         }
 
+        // TradingView needs "EXCHANGE:SYMBOL" for some widgets (the Technical Analysis gauge shows
+        // "Permission denied" for a bare symbol). Exchanges come from data/watchlist.json tv_exchange;
+        // a symbol typed as "NASDAQ:XYZ" is used as is. null = exchange unknown.
+        function tvSymbol(sym) {
+            if (sym.includes(':')) return sym;
+            const ex = appData.watchlist && appData.watchlist.tv_exchange && appData.watchlist.tv_exchange[sym];
+            return ex ? `${ex}:${sym}` : null;
+        }
+
         function loadTab() {
             if (loaded[tab] === cur) return;
-            const o = { colorTheme: 'dark', isTransparent: true, width: '100%', height: '100%', symbol: cur };
+            const tvSym = tvSymbol(cur);
+            const o = { colorTheme: 'dark', isTransparent: true, width: '100%', height: '100%', symbol: tvSym || cur };
             if (tab === 'technical') {
                 const c = $('#tv-chart'); c.replaceChildren();
                 if (window.TradingView) {
                     try {
-                        new TradingView.widget({ autosize: true, symbol: cur, interval: 'D', timezone: 'Etc/UTC', theme: 'dark', style: '1', locale: 'en', enable_publishing: false, backgroundColor: '#020617', gridColor: '#1e293b', container_id: 'tv-chart', toolbar_bg: '#0f172a' });
+                        new TradingView.widget({ autosize: true, symbol: tvSym || cur, interval: 'D', timezone: 'Etc/UTC', theme: 'dark', style: '1', locale: 'en', enable_publishing: false, backgroundColor: '#020617', gridColor: '#1e293b', container_id: 'tv-chart', toolbar_bg: '#0f172a' });
                     } catch (e) {
                         c.innerHTML = `<div class="h-full w-full flex flex-col items-center justify-center text-red-400">Error loading chart</div>`;
                     }
@@ -649,7 +662,11 @@
                         <p class="text-slate-400 text-sm">ไม่สามารถโหลด tv.js จาก CDN ได้ กรุณาตรวจสอบการเชื่อมต่ออินเทอร์เน็ต</p>
                     </div>`;
                 }
-                inj('tv-ta', 'embed-widget-technical-analysis', { ...o, interval: '1D' });
+                if (tvSym) inj('tv-ta', 'embed-widget-technical-analysis', { ...o, interval: '1D' });
+                else $('#tv-ta').innerHTML = `<div class="h-full w-full flex flex-col items-center justify-center text-center p-6 text-slate-400 text-sm">
+                        <i class="ph-duotone ph-gauge text-4xl text-slate-600 mb-2"></i>
+                        <p>เกจ Technical Analysis ต้องรู้ว่า ${esc(cur)} อยู่ตลาดไหน</p>
+                        <p class="text-xs text-slate-500 mt-1">ลบแล้วเพิ่มใหม่แบบ <span class="font-mono text-slate-300">NASDAQ:${esc(cur)}</span> หรือ <span class="font-mono text-slate-300">NYSE:${esc(cur)}</span></p></div>`;
             } else if (tab === 'fundamental') {
                 inj('tv-pf', 'embed-widget-symbol-profile', o); inj('tv-fn', 'embed-widget-financials', { ...o, displayMode: 'regular' });
             } else return;

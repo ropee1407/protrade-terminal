@@ -1,5 +1,5 @@
 {
-  "version": "v4.8.0",
+  "version": "v4.8.1",
   "flags": {
     "disclaimer_footer": true
   },
@@ -34,9 +34,18 @@
     "trackRecord",
     "wilsonCi",
     "clusteredCi",
-    "renderResearch"
+    "renderResearch",
+    "tvSymbol"
   ],
   "entries": [
+    {
+      "date": "2026-12-07",
+      "version": "v4.8.1",
+      "changed": [
+        "data/watchlist.json tv_exchange + index.html tvSymbol(): TradingView widgets get EXCHANGE:SYMBOL, which fixes the Technical Analysis gauge's 'Permission denied / This symbol is only available on TradingView'; unknown symbols show how to add them as NASDAQ:XYZ; widgets reload once watchlist.json arrives",
+        "tests/test_watchlist.py (every default ticker has an exchange)"
+      ]
+    },
     {
       "date": "2026-12-07",
       "version": "v4.8.0",

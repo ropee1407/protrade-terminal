@@ -159,7 +159,7 @@ node tests/check_web.js
 | `scripts/long_research.py` → `data/research.json` | Long-history pattern tests with a 2005 holdout (monthly workflow `protrade_research.yml`) |
 | `scripts/alert.py` | Opens / comments on / closes the `bot-alert` GitHub Issue after each run |
 | `tests/` | Offline tests and dashboard checks (see *Tests*) |
-| `data/watchlist.json` | Tickers, benchmarks, sectors, and any one-off market closures. **Must be strict JSON — no trailing commas**, or the daily run crashes. |
+| `data/watchlist.json` | Tickers, benchmarks, sectors, `tv_exchange` (TradingView exchange per ticker: add one when you add a ticker, or the dashboard's Technical Analysis gauge can't load it), and any one-off market closures. **Must be strict JSON — no trailing commas**, or the daily run crashes. |
 | `scripts/market_calendar.py` → `data/market_calendar.json` | NYSE holidays and 1 pm early closes, computed from the exchange's rules for last, this and next year on every run. Nothing to update each December. A closure that isn't a regular holiday (e.g. a national day of mourning) goes in `holidays` in `watchlist.json` and is merged in. |
 | `data/config.json` | Strategy parameters and their allowed bounds |
 | `data/analysis.json` | Latest per-ticker analysis + market review |
