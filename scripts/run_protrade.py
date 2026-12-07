@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """
 ProTrade 6-in-1 Self-Evolving Quant System Runner
+v4.8.0: Long-history research (S&P 500 since 1928, Fama-French factors since 1926, sector ETFs) with a 2005 holdout,
+        fed to the macro/critic prompt as market-level context (scripts/long_research.py, monthly workflow)
 v4.7.0: Backtest on a fixed large-cap universe (less hand-picked), 95% intervals, earnings-window scoring,
         12-month track record, archive of files older than 24 months, data/data_index.json for the dashboard
 v4.6.0: Rules backtest (2y daily, 3d horizon) fed to the prompts + paper portfolios (live AI/rules/always-bull and backtest) vs SPY
@@ -35,8 +37,8 @@ from portfolio import simulate, thin, DEFAULTS as PORTFOLIO_DEFAULTS
 ET = ZoneInfo("America/New_York")
 BKK = ZoneInfo("Asia/Bangkok")
 DATA_DIR = "data"
-PROMPT_VERSION = "v4.7"
-SYSTEM_VERSION = "v4.7.0-Honest"
+PROMPT_VERSION = "v4.8"
+SYSTEM_VERSION = "v4.8.0-LongView"
 PRICE_HISTORY_PERIOD = "2y"  # SMA200 + 52-week range, and ~1.7 years of rules backtest after warm-up
 
 TRACK_WINDOW_MONTHS = 12   # track record / confidence cap look back this far
@@ -61,6 +63,17 @@ def save_json(path, obj):
     with open(tmp_path, "w", encoding="utf-8") as f:
         json.dump(obj, f, ensure_ascii=False, indent=2)
     os.replace(tmp_path, path)
+
+RESEARCH_PATH = "data/research.json"  # written monthly by scripts/long_research.py
+
+
+def research_context(report):
+    """Compact market-level summary of the long-history research for the macro prompt (None if not run yet)."""
+    if not isinstance(report, dict) or not isinstance(report.get("for_prompt"), dict):
+        return None
+    return {"asof": report.get("asof"), "holdout_from": report.get("split"),
+            "tests": report.get("tests_count"), **report["for_prompt"]}
+
 
 def get_expected_asof(holidays):
     now_et = datetime.now(ET)
@@ -839,6 +852,7 @@ def main():
             "market_headlines": market_headlines(events_by_ticker, benchmarks),
             "rules_backtest_3d": bt_compact,
             "rules_backtest_universe_3d": uni_compact,
+            "long_history_research": research_context(load_json(RESEARCH_PATH, None)),
             "upcoming_earnings": sorted(
                 [{"ticker": s, "date": e["earnings_date"], "trading_days": e["trading_days_to_earnings"]}
                  for s, e in events_by_ticker.items()
@@ -864,6 +878,8 @@ def main():
   ถ้ามี rules_backtest_3d ให้เทียบสั้นๆ ว่ากฎพื้นฐานย้อนหลังชนะ always-bull หรือไม่ และเทียบกับ rules_backtest_universe_3d (หุ้นใหญ่ที่ไม่ได้เลือกจากผลย้อนหลัง)
   ดู track_record.uncertainty: ถ้า verdict = "unclear" (ช่วงความเชื่อมั่น 95% คร่อม 0) ต้องเขียนว่ายังแยกฝีมือออกจากดวงไม่ได้ ห้ามสรุปว่า AI ชนะหรือแพ้
   ถ้า track_record.by_earnings มีทั้ง in_window และ outside ให้เทียบสั้นๆ ว่า call ที่มีงบในช่วงถือแม่นกว่าหรือแย่กว่า
+  ถ้ามี long_history_research: ใช้เป็นบริบทระดับตลาดเท่านั้น (ไม่ใช่สัญญาณรายหุ้น) อ้างได้เฉพาะ survived ว่ามีหลักฐาน
+  weakened และ holdout_only_unconfirmed ต้องบอกว่ายังแยกจากดวงไม่ได้ และห้ามอ้าง pattern ที่ failed หรือไม่อยู่ในรายการว่าได้ผล
 - `risk_md`: ภาษาไทย ไม่เกิน 120 คำ วิเคราะห์ความเสี่ยงกระจุกตัวรายเซกเตอร์
 
 ตอบเป็น JSON ล้วน:

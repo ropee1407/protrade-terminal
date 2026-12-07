@@ -1,4 +1,4 @@
-# ProTrade | 6-in-1 Self-Evolving Quant Terminal (GitHub Edition v4.7.0)
+# ProTrade | 6-in-1 Self-Evolving Quant Terminal (GitHub Edition v4.8.0)
 
 [![Tests](https://github.com/ropee1407/protrade-terminal/actions/workflows/tests.yml/badge.svg)](https://github.com/ropee1407/protrade-terminal/actions/workflows/tests.yml)
 
@@ -13,7 +13,7 @@
 3. The workflow commits the updated `data/` back to `main`.
 4. **`index.html`** (served by GitHub Pages) reads those JSON files and renders the terminal. `protrade_terminal.html` only redirects to `index.html`.
 
-## How the analysis keeps itself honest (v4.3–v4.7)
+## How the analysis keeps itself honest (v4.3–v4.8)
 
 - **Indicators beyond one day:** 1/5/20/60-day returns, relative strength vs SPY, distance from SMA20/50/200 in ATR, Bollinger %B, MACD histogram, 20-day volatility, distance from the 1-year high/low.
 - **Rules baseline:** a fixed SMA20/50 trend + RSI rule (`quant_signal`). Its call is stored next to every AI call (`quant_bias`), and the AI must explain itself when it disagrees.
@@ -51,6 +51,14 @@
   If the interval spans 0, the verdict is "can't tell skill from luck yet". The critic prompt must say so too. These intervals are indicative, not a formal test.
 - **Earnings-window calls scored separately (v4.7):** `track_record.by_earnings` compares calls with an earnings report inside the horizon (`in_window`) against the rest (`outside`), so you can see whether the 60% cap helps.
 - **12-month track record and archive (v4.7):** the track record and the confidence cap look back 12 months; before v4.7 they only saw the previous and current month. Month files older than 24 months move to `data/archive/` and are never deleted. `data/data_index.json` lists the month files, so the dashboard loads exactly those.
+- **Long-history research (v4.8):** `scripts/long_research.py` tests 18 well-known patterns, fixed in advance, on long free data:
+  - S&P 500 (^GSPC) daily since 1928;
+  - Ken French daily factors (Mkt-RF, SMB, HML, MOM) since 1926;
+  - the 9 original SPDR sector ETFs since 1998.
+
+  Data up to 2005-12-31 is the discovery sample and everything after is the holdout. A discovery result only counts if it beats a Bonferroni threshold for 18 tests. Intervals are discounted for overlapping holds, and each pattern is also broken down by decade and for the last 10 years. Verdicts: *survived*, *weakened*, *failed*, *none*. Patterns that show up only after 2005 are flagged, not counted.
+
+  The first run (2026-12-07): only the market premium survived; turn-of-month and momentum weakened; value (HML) failed; 14 never stood out. The result is market-level context, not a per-stock signal. It goes to the critic as `long_history_research`, which may cite only *survived* patterns as evidence. It runs monthly in `.github/workflows/protrade_research.yml` (also Run workflow by hand) and uses no Gemini quota.
 - **Failure alert (v4.6):** the last workflow step (`scripts/alert.py`) opens a GitHub Issue labelled `bot-alert` when a run fails or is partial. It adds a comment if that issue is already open, and closes it on the next good run. Watch the repo (Issues) to get an email.
   - To check that alerts work without spending Gemini quota, go to Actions → Run workflow → `alert_test = true`.
   - The pipeline is skipped, and a `[self-test]` issue labelled `bot-alert-test` is opened and closed straight away.
@@ -60,6 +68,8 @@
   - the earnings-window split;
   - paper portfolio and backtest equity curves (watchlist or the 40 large caps);
   - AI vs baselines, calibration, per-ticker accuracy and recent results.
+
+  *Long-term Research* shows the pattern tests: discovery vs holdout vs last 10 years with 95% intervals, decades, and whether each signal is on today.
 
   Wide tables scroll sideways on phones.
 
@@ -119,6 +129,7 @@ node tests/check_web.js
   - the earnings-window split;
   - the 12-month track-record window, the archive and the data index;
   - the alert self-test.
+- `tests/test_research.py` runs the long-history research on synthetic data (no network): French CSV parsing, a planted effect is found and noise is not, wider intervals for overlapping holds, verdict rules, no look-ahead in the signals, and the report structure.
 - `tests/test_market_calendar.py` checks the holiday rules against NYSE's published calendars for 2022 and 2024–2027.
 - `tests/test_quant_features.py` covers the indicators, the rules baseline, fair scoring, the track record and the confidence cap.
 - `tests/test_pipeline.py` runs the whole daily pipeline offline in a temp copy of `data/`, with fake prices and a fake Gemini. It covers:
@@ -145,6 +156,7 @@ node tests/check_web.js
 | `scripts/events.py` | Next earnings date, recent headlines, earnings-in-horizon confidence cap |
 | `scripts/backtest.py` | Historical test of the rules baseline (3-day horizon, vs SPY and always-bull, robustness) |
 | `scripts/portfolio.py` → `data/portfolio.json` | Paper portfolio simulation (ATR sizing, ticker/sector/gross caps) |
+| `scripts/long_research.py` → `data/research.json` | Long-history pattern tests with a 2005 holdout (monthly workflow `protrade_research.yml`) |
 | `scripts/alert.py` | Opens / comments on / closes the `bot-alert` GitHub Issue after each run |
 | `tests/` | Offline tests and dashboard checks (see *Tests*) |
 | `data/watchlist.json` | Tickers, benchmarks, sectors, and any one-off market closures. **Must be strict JSON — no trailing commas**, or the daily run crashes. |

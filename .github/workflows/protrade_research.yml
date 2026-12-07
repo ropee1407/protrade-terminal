@@ -1,0 +1,60 @@
+name: ProTrade Long-History Research
+
+# Monthly: re-runs the fixed pattern tests on ~100 years of S&P 500 / factor data (scripts/long_research.py).
+# No AI and no Gemini quota. Writes data/research.json, which the daily run passes to the macro prompt.
+on:
+  schedule:
+    - cron: '17 3 2 * *'  # 03:17 UTC on the 2nd of each month (after the French library's monthly update)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# Same group as the daily run, so the two never push data/ at the same time.
+concurrency:
+  group: protrade-daily
+  cancel-in-progress: false
+
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run long-history research
+        env:
+          PYTHONUNBUFFERED: '1'
+        run: python scripts/long_research.py
+
+      - name: Commit and push research.json
+        run: |
+          git config user.name "protrade-bot[bot]"
+          git config user.email "protrade-bot[bot]@users.noreply.github.com"
+          git add data/research.json
+          if git diff --staged --quiet; then
+            echo "No changes to commit."
+            exit 0
+          fi
+          git commit -m "chore(data): long-history research $(date -u +'%Y-%m-%d')"
+          for attempt in 1 2 3; do
+            if git pull --rebase origin main && git push origin HEAD:main; then
+              exit 0
+            fi
+            echo "Push attempt $attempt failed; retrying..."
+            sleep $((attempt * 10))
+          done
+          echo "Could not push research.json after 3 attempts." >&2
+          exit 1
