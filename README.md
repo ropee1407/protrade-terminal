@@ -1,4 +1,4 @@
-# ProTrade | 6-in-1 Self-Evolving Quant Terminal (GitHub Edition v4.8.0)
+# ProTrade | 6-in-1 Self-Evolving Quant Terminal (GitHub Edition v4.8.2)
 
 [![Tests](https://github.com/ropee1407/protrade-terminal/actions/workflows/tests.yml/badge.svg)](https://github.com/ropee1407/protrade-terminal/actions/workflows/tests.yml)
 
@@ -8,7 +8,7 @@
 
 ## How it works
 
-1. **`.github/workflows/protrade_daily.yml`** runs `scripts/run_protrade.py` at 22:00 UTC, Monday–Friday (after the US close), or on demand from the Actions tab.
+1. **`.github/workflows/protrade_daily.yml`** runs `scripts/run_protrade.py` at 22:23 UTC, Monday–Friday (after the US close; GitHub often starts scheduled runs late, sometimes by hours), or on demand from the Actions tab.
 2. The script pulls 1 year of prices with `yfinance`, computes multi-timeframe indicators and a rules baseline (`scripts/quant_features.py`), scores past calls, then asks Gemini for a macro review + 4 micro batches and writes JSON into `data/`.
 3. The workflow commits the updated `data/` back to `main`.
 4. **`index.html`** (served by GitHub Pages) reads those JSON files and renders the terminal. `protrade_terminal.html` only redirects to `index.html`.
@@ -92,6 +92,9 @@
 | `FETCH_EVENTS` | `true` | Fetch earnings dates and headlines from Yahoo Finance |
 | `BACKTEST_UNIVERSE` | `true` | Also backtest the rules on `backtest_universe` (40 large caps, one extra batch download) |
 | `OVERLOAD_RETRY_WAITS` | `30,60` | When a model answers 503 (overloaded), wait these many seconds and retry the same model before trying the next one. The model used is recorded per ticker (`model`). |
+| `GEMINI_TIMEOUT_SECONDS` | `180` | Per-request limit for Gemini; a request that takes longer fails and the next model in the chain is tried |
+| `EVENTS_BUDGET_SECONDS` | `240` | Overall limit for fetching earnings dates and headlines; tickers not done in time just have no events |
+| `UNIVERSE_BUDGET_SECONDS` | `300` | Overall limit for the 40-stock universe download; skipped if it runs over |
 
 ## Run locally
 

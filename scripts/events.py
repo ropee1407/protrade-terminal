@@ -79,9 +79,10 @@ def apply_event_cap(conf, days_to_earnings, horizon_days, cap=EARNINGS_CONF_CAP)
     return min(conf, cap) if earnings_in_window(days_to_earnings, horizon_days) else conf
 
 
-def fetch_events(symbols, asof, ticker_factory, count_trading_days, log=print):
-    """{sym: {"earnings_date", "trading_days_to_earnings", "headlines"}} — never raises."""
-    out = {}
+def fetch_events(symbols, asof, ticker_factory, count_trading_days, log=print, out=None):
+    """{sym: {"earnings_date", "trading_days_to_earnings", "headlines"}} — never raises.
+    out: optional dict filled as it goes, so a caller that gives up on a slow fetch keeps what arrived."""
+    out = {} if out is None else out
     for sym in symbols:
         ev = {"earnings_date": None, "trading_days_to_earnings": None, "headlines": []}
         try:

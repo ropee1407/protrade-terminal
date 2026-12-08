@@ -1,5 +1,5 @@
 {
-  "version": "v4.8.1",
+  "version": "v4.8.2",
   "flags": {
     "disclaimer_footer": true
   },
@@ -38,6 +38,15 @@
     "tvSymbol"
   ],
   "entries": [
+    {
+      "date": "2026-12-08",
+      "version": "v4.8.2",
+      "changed": [
+        "scripts/run_protrade.py (scheduled run #53 hung until the 45-minute limit: Gemini requests time out after 180s and fall through to the next model; Yahoo events (240s) and the universe download (300s) run under an overall limit and keep what arrived; log_phase prints time + seconds since start for every phase)",
+        "scripts/alert.py (says when data/heartbeat.json is from an earlier run instead of quoting its stale note)",
+        ".github/workflows/protrade_daily.yml (cron 22:23 UTC instead of 22:00: top-of-hour schedules are delayed the most)"
+      ]
+    },
     {
       "date": "2026-12-07",
       "version": "v4.8.1",

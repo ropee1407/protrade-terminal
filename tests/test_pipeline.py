@@ -89,7 +89,7 @@ class FakeGemini:
             for sym, t in payload["tickers"].items()
         }
 
-    def client(self, api_key=None):
+    def client(self, api_key=None, http_options=None):
         outer = self
 
         class Models:

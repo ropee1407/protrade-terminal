@@ -2,7 +2,7 @@ name: ProTrade Daily Autonomous Quant Run
 
 on:
   schedule:
-    - cron: '0 22 * * 1-5'
+    - cron: '23 22 * * 1-5'  # off the top of the hour: GitHub delays :00 schedules the most
   workflow_dispatch:
     inputs:
       force_run:

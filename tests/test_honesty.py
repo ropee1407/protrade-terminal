@@ -107,3 +107,41 @@ def test_alert_self_test_opens_and_closes(monkeypatch):
     assert alert.TEST_LABEL in create and alert.LABEL not in create  # never mixes with real alerts
     assert any(c[:3] == ("issue", "close", "42") for c in calls)
     assert not any(c[:2] == ("issue", "list") for c in calls)
+
+
+def test_run_with_budget_stops_waiting_on_a_hung_call():
+    import time as _t
+    t0 = _t.monotonic()
+    done, res = rp.run_with_budget(lambda: _t.sleep(30), 0.3, "hung call")
+    assert not done and res is None and _t.monotonic() - t0 < 5
+    assert rp.run_with_budget(lambda: 42, 5, "fast call") == (True, 42)
+    with pytest.raises(ValueError):
+        rp.run_with_budget(lambda: (_ for _ in ()).throw(ValueError("boom")), 5, "failing call")
+
+
+def test_alert_says_when_heartbeat_is_from_an_earlier_run():
+    from datetime import datetime, timezone
+    now = datetime(2026, 12, 8, 8, 5, tzinfo=timezone.utc)
+    old = {"status": "ok", "last_checked": "2026-12-06T21:28:24+07:00", "note": "Macro 1/1"}
+    action, reason = alert.decide("cancelled", old, now=now)
+    assert action == "open" and "earlier run" in reason and "Macro 1/1" not in reason
+    fresh = {"status": "failed", "last_checked": "2026-12-08T14:50:00+07:00", "note": "Error: x"}
+    assert "Error: x" in alert.decide("failure", fresh, now=now)[1]
+
+
+def test_events_keep_what_arrived_before_a_hang():
+    import events
+    seen = {}
+
+    class T:
+        calendar = None
+        def get_news(self, count=12):
+            return []
+
+    def factory(sym):
+        if sym == "B":
+            raise RuntimeError("hang stand-in")
+        return T()
+
+    events.fetch_events(["A", "B", "C"], "2026-12-04", factory, lambda a, b: 1, log=lambda m: None, out=seen)
+    assert set(seen) == {"A", "B", "C"} and seen["A"]["headlines"] == []

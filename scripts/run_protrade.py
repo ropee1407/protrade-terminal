@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """
 ProTrade 6-in-1 Self-Evolving Quant System Runner
+v4.8.2: Time limits on outside calls (Gemini per request, Yahoo events, universe download) + timestamped phase log
 v4.8.0: Long-history research (S&P 500 since 1928, Fama-French factors since 1926, sector ETFs) with a 2005 holdout,
         fed to the macro/critic prompt as market-level context (scripts/long_research.py, monthly workflow)
 v4.7.0: Backtest on a fixed large-cap universe (less hand-picked), 95% intervals, earnings-window scoring,
@@ -17,6 +18,7 @@ import os
 import sys
 import json
 import math
+import threading
 import time
 import traceback
 from datetime import datetime, date, timedelta
@@ -38,7 +40,7 @@ ET = ZoneInfo("America/New_York")
 BKK = ZoneInfo("Asia/Bangkok")
 DATA_DIR = "data"
 PROMPT_VERSION = "v4.8"
-SYSTEM_VERSION = "v4.8.0-LongView"
+SYSTEM_VERSION = "v4.8.2-LongView"
 PRICE_HISTORY_PERIOD = "2y"  # SMA200 + 52-week range, and ~1.7 years of rules backtest after warm-up
 
 TRACK_WINDOW_MONTHS = 12   # track record / confidence cap look back this far
@@ -49,7 +51,41 @@ SLEEP_SECONDS = 15
 # Seconds to wait before each retry of a model that answered 503 (overloaded), before moving down the chain.
 OVERLOAD_RETRY_WAITS = [int(x) for x in os.getenv("OVERLOAD_RETRY_WAITS", "30,60").split(",") if x.strip().isdigit()]
 
+# A hung network call once ran a scheduled job into its 45-minute limit (2026-12-08). Every slow outside call now
+# has a limit: Gemini per request (then the next model in the chain), Yahoo events and the universe download overall.
+GEMINI_TIMEOUT_MS = int(os.getenv("GEMINI_TIMEOUT_SECONDS", "180")) * 1000
+EVENTS_BUDGET_SECONDS = int(os.getenv("EVENTS_BUDGET_SECONDS", "240"))
+UNIVERSE_BUDGET_SECONDS = int(os.getenv("UNIVERSE_BUDGET_SECONDS", "300"))
+_T0 = time.monotonic()
+
 unusable_models = {}
+
+
+def log_phase(msg):
+    """Timestamped progress line with seconds since start, so a stuck run shows where it stopped."""
+    print(f"[{datetime.now(BKK).strftime('%H:%M:%S')} +{time.monotonic() - _T0:.0f}s] {msg}", flush=True)
+
+
+def run_with_budget(fn, seconds, label):
+    """Run fn() in a daemon thread and stop waiting after `seconds`. -> (finished, result).
+    A daemon thread cannot block the process from exiting if the call never returns."""
+    box = {}
+
+    def target():
+        try:
+            box["result"] = fn()
+        except Exception as e:  # reported by the caller like any other failure
+            box["error"] = e
+
+    th = threading.Thread(target=target, daemon=True, name=label)
+    th.start()
+    th.join(seconds)
+    if th.is_alive():
+        log_phase(f"[Timeout] {label} still running after {seconds}s: continuing without waiting")
+        return False, None
+    if "error" in box:
+        raise box["error"]
+    return True, box.get("result")
 
 def load_json(path, default=None):
     if not os.path.exists(path):
@@ -539,7 +575,7 @@ def main():
     monthly_price_updates = {}
     missing_from_batch = []
 
-    print(f"[{datetime.now(BKK).isoformat(timespec='seconds')}] Starting Phase 1: Downloading data for {len(all_symbols)} symbols (Batch Download Mode)...")
+    log_phase(f"Starting Phase 1: Downloading data for {len(all_symbols)} symbols (Batch Download Mode)...")
 
     try:
         # threads=False: yfinance's threaded batch mode intermittently fails tickers with
@@ -691,11 +727,17 @@ def main():
     # Known events (next earnings date + recent headlines) instead of open-ended AI web search
     events_by_ticker = {}
     if os.getenv("FETCH_EVENTS", "true").lower() != "false":
-        print(f"[{datetime.now(BKK).isoformat(timespec='seconds')}] Fetching earnings dates and headlines...")
-        events_by_ticker = fetch_events(
-            all_symbols, expected_asof, yf.Ticker,
-            lambda a, b: count_trading_days_between(a, b, holidays),
-        )
+        log_phase(f"Fetching earnings dates and headlines (limit {EVENTS_BUDGET_SECONDS}s)...")
+        partial = {}
+        try:
+            run_with_budget(lambda: fetch_events(all_symbols, expected_asof, yf.Ticker,
+                                                 lambda a, b: count_trading_days_between(a, b, holidays), out=partial),
+                            EVENTS_BUDGET_SECONDS, "events fetch")
+        except Exception as e:
+            print(f"  [Warning] Events fetch failed: {str(e)[:120]}")
+        # whatever arrived in time; the rest have no events (same as a Yahoo miss)
+        events_by_ticker = {s: partial.get(s) or {"earnings_date": None, "trading_days_to_earnings": None, "headlines": []}
+                            for s in all_symbols}
         upcoming = {s: e["earnings_date"] for s, e in events_by_ticker.items() if e.get("earnings_date")}
         n_head = sum(len(e["headlines"]) for e in events_by_ticker.values())
         print(f"  -> earnings dates: {upcoming} | headlines: {n_head}")
@@ -754,6 +796,7 @@ def main():
     win_records = [r for r in win_records if r.get("date", "")[:7] not in hist_by_ym] + all_records
     for d_k, m in prices_all.items():
         win_prices.setdefault(d_k, {}).update(m)
+    log_phase("Track record and rules backtest...")
     track = compute_track_record(win_records, win_prices)
     conf_cap = confidence_cap(track)
     track_summary = {
@@ -792,10 +835,12 @@ def main():
     universe = None
     if universe_cfg and os.getenv("BACKTEST_UNIVERSE", "true").lower() != "false" and "SPY" in frames_bt:
         try:
-            print(f"[{datetime.now(BKK).isoformat(timespec='seconds')}] Universe backtest: downloading {len(universe_cfg)} large caps...")
-            frames_uni = download_frames([s for s in universe_cfg if s != "SPY"], expected_asof)
+            log_phase(f"Universe backtest: downloading {len(universe_cfg)} large caps (limit {UNIVERSE_BUDGET_SECONDS}s)...")
+            done, frames_uni = run_with_budget(lambda: download_frames([s for s in universe_cfg if s != "SPY"], expected_asof),
+                                               UNIVERSE_BUDGET_SECONDS, "universe download")
+            frames_uni = dict(frames_uni or {})
             frames_uni["SPY"] = frames_bt["SPY"]
-            u_sum, u_trades = backtest_rules(frames_uni, horizon=3)
+            u_sum, u_trades = backtest_rules(frames_uni, horizon=3) if len(frames_uni) > 20 else (None, [])
             if u_sum:
                 universe = {"frames": frames_uni, "summary": u_sum, "trades": u_trades, "sectors": universe_cfg}
                 print(f"[Backtest-Universe] {len(frames_uni) - 1} tickers: rules {u_sum['rules']} vs always-bull {u_sum['always_bull_same_days']}")
@@ -806,7 +851,9 @@ def main():
         us = universe["summary"]
         uni_compact = {"tickers": len(us["by_ticker"]), **{k: us[k] for k in ("period", "rules", "always_bull_same_days", "robustness", "uncertainty")}}
 
-    client = genai.Client(api_key=api_key)
+    # Per-request limit: a hung call raises, and call_gemini_with_fallback moves on to the next model.
+    client = genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=GEMINI_TIMEOUT_MS))
+    log_phase(f"Phase AI: Gemini (timeout {GEMINI_TIMEOUT_MS // 1000}s per request)...")
     prev_rev = prev_analysis.get("market_review", {})
     meta_status = "ok"
     macro_calls_used = 0
@@ -890,6 +937,7 @@ def main():
   "risk_md": "..."
 }}
 """
+        log_phase("Macro call (1 request)...")
         m_json, used_mdl, final_search_state = call_gemini_with_fallback(
             client,
             models_chain,
@@ -924,6 +972,7 @@ def main():
     print(f"\n[M4] Running Micro Phase ({len(batches)} Batches covering {len(valid_symbols)} valid tickers, sleep={SLEEP_SECONDS}s)...")
 
     for b_idx, batch_syms in enumerate(batches, start=1):
+        log_phase(f"Micro batch {b_idx}/{len(batches)}: {batch_syms}")
         print(f"  [Micro Batch {b_idx}/{len(batches)}] Tickers: {batch_syms} (waiting {SLEEP_SECONDS}s for 5 RPM limit)...")
         time.sleep(SLEEP_SECONDS)
 
@@ -1137,6 +1186,7 @@ def main():
     save_json(f"{DATA_DIR}/lessons.json", lessons)
     save_json(f"{DATA_DIR}/config.json", config)
 
+    log_phase("Saving history, archive, data index and paper portfolio...")
     try:
         moved = archive_old_months(expected_asof)
         if moved:

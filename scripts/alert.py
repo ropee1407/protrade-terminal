@@ -7,6 +7,7 @@ import json
 import os
 import subprocess
 import sys
+from datetime import datetime, timedelta, timezone
 
 LABEL = "bot-alert"
 TITLE = "ProTrade daily run needs attention"
@@ -14,11 +15,28 @@ TEST_LABEL = "bot-alert-test"
 TEST_TITLE = "[self-test] ProTrade alert check"
 
 
-def decide(job_status, heartbeat):
+STALE_AFTER = timedelta(hours=2)  # a run takes well under an hour: an older heartbeat is from an earlier run
+
+
+def heartbeat_is_stale(hb, now=None):
+    try:
+        last = datetime.fromisoformat(hb["last_checked"])
+    except (KeyError, TypeError, ValueError):
+        return True
+    if last.tzinfo is None:
+        last = last.replace(tzinfo=timezone.utc)
+    now = now or datetime.now(timezone.utc)
+    return now - last > STALE_AFTER
+
+
+def decide(job_status, heartbeat, now=None):
     """-> ("open", reason) | ("close", reason) | ("none", reason)."""
     hb = heartbeat or {}
     status = hb.get("status")
     if job_status and job_status != "success":
+        if heartbeat_is_stale(hb, now):
+            return "open", (f"workflow job {job_status} before the pipeline finished: no new data was written "
+                            f"(data/heartbeat.json is from an earlier run, last checked {hb.get('last_checked', 'n/a')})")
         return "open", f"workflow job {job_status} (heartbeat: {status or 'n/a'}, note: {hb.get('note', '')})"
     if status in ("failed", "partial"):
         return "open", f"run finished with status '{status}': {hb.get('note', '')}"
