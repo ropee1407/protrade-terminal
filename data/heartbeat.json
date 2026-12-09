@@ -1,7 +1,7 @@
 {
-  "last_checked": "2026-12-08T20:44:19+07:00",
-  "expected_asof": "2026-12-07",
-  "last_ok_asof": "2026-12-07",
+  "last_checked": "2026-12-09T13:50:53+07:00",
+  "expected_asof": "2026-12-08",
+  "last_ok_asof": "2026-12-08",
   "status": "ok",
-  "note": "Macro 1/1 + Micro 4/4 (13 tickers, models=gemini-3.5-flash-lite)"
+  "note": "Macro 1/1 + Micro 4/4 (13 tickers, models=gemini-3.8-flash)"
 }
