@@ -1,5 +1,5 @@
 {
-  "version": "v4.8.2",
+  "version": "v4.8.3",
   "flags": {
     "disclaimer_footer": true
   },
@@ -38,6 +38,13 @@
     "tvSymbol"
   ],
   "entries": [
+    {
+      "date": "2026-12-10",
+      "version": "v4.8.3",
+      "changed": [
+        ".github/workflows/protrade_daily.yml (backup schedule 02:07 UTC Tue-Sat: scheduled runs #53/#55 started 8-9 hours late; whichever run comes first does the trading day, the other skips at Phase 0)"
+      ]
+    },
     {
       "date": "2026-12-08",
       "version": "v4.8.2",

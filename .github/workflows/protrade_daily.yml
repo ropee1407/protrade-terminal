@@ -3,6 +3,9 @@ name: ProTrade Daily Autonomous Quant Run
 on:
   schedule:
     - cron: '23 22 * * 1-5'  # off the top of the hour: GitHub delays :00 schedules the most
+    # Backup at 09:07 Bangkok (02:07 UTC, Tue-Sat): GitHub often starts or drops scheduled runs hours late.
+    # If the first run already did the trading day, this one stops at Phase 0 (no Gemini quota).
+    - cron: '7 2 * * 2-6'
   workflow_dispatch:
     inputs:
       force_run:

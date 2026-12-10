@@ -8,7 +8,7 @@
 
 ## How it works
 
-1. **`.github/workflows/protrade_daily.yml`** runs `scripts/run_protrade.py` at 22:23 UTC, Monday–Friday (after the US close; GitHub often starts scheduled runs late, sometimes by hours), or on demand from the Actions tab.
+1. **`.github/workflows/protrade_daily.yml`** runs `scripts/run_protrade.py` at 22:23 UTC, Monday–Friday (after the US close), with a backup run at 02:07 UTC Tuesday–Saturday (09:07 Bangkok). GitHub often starts scheduled runs hours late; whichever runs first does the trading day and the other stops at Phase 0 without using Gemini, or on demand from the Actions tab.
 2. The script pulls 1 year of prices with `yfinance`, computes multi-timeframe indicators and a rules baseline (`scripts/quant_features.py`), scores past calls, then asks Gemini for a macro review + 4 micro batches and writes JSON into `data/`.
 3. The workflow commits the updated `data/` back to `main`.
 4. **`index.html`** (served by GitHub Pages) reads those JSON files and renders the terminal. `protrade_terminal.html` only redirects to `index.html`.
