@@ -1,7 +1,7 @@
 {
-  "last_checked": "2026-12-12T18:54:05+07:00",
+  "last_checked": "2026-12-12T23:48:49+07:00",
   "expected_asof": "2026-12-11",
   "last_ok_asof": "2026-12-11",
-  "status": "ok",
-  "note": "Macro 1/1 + Micro 4/4 (13 tickers, models=gemini-3.8-flash)"
+  "status": "skipped",
+  "note": "ไม่มีวันทำการใหม่ (Skipped)"
 }
