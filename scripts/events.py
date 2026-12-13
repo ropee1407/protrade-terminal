@@ -79,9 +79,10 @@ def apply_event_cap(conf, days_to_earnings, horizon_days, cap=EARNINGS_CONF_CAP)
     return min(conf, cap) if earnings_in_window(days_to_earnings, horizon_days) else conf
 
 
-def fetch_events(symbols, asof, ticker_factory, count_trading_days, log=print, out=None):
+def fetch_events(symbols, asof, ticker_factory, count_trading_days, log=print, out=None, no_earnings=()):
     """{sym: {"earnings_date", "trading_days_to_earnings", "headlines"}} — never raises.
-    out: optional dict filled as it goes, so a caller that gives up on a slow fetch keeps what arrived."""
+    out: optional dict filled as it goes, so a caller that gives up on a slow fetch keeps what arrived.
+    no_earnings: symbols with no earnings calendar (ETFs, indexes): skip the lookup, keep the headlines."""
     out = {} if out is None else out
     for sym in symbols:
         ev = {"earnings_date": None, "trading_days_to_earnings": None, "headlines": []}
@@ -92,9 +93,10 @@ def fetch_events(symbols, asof, ticker_factory, count_trading_days, log=print, o
             out[sym] = ev
             continue
         try:
-            ev["earnings_date"] = parse_earnings_date(t.calendar, asof)
+            if sym not in no_earnings:
+                ev["earnings_date"] = parse_earnings_date(t.calendar, asof)
         except Exception:
-            pass  # ETFs have no earnings calendar (Yahoo returns 404)
+            pass  # no earnings calendar (Yahoo returns 404)
         if ev["earnings_date"]:
             ev["trading_days_to_earnings"] = count_trading_days(asof, ev["earnings_date"])
         try:

@@ -2,10 +2,10 @@ name: ProTrade Daily Autonomous Quant Run
 
 on:
   schedule:
-    - cron: '23 22 * * 1-5'  # off the top of the hour: GitHub delays :00 schedules the most
-    # Backup at 09:07 Bangkok (02:07 UTC, Tue-Sat): GitHub often starts or drops scheduled runs hours late.
-    # If the first run already did the trading day, this one stops at Phase 0 (no Gemini quota).
-    - cron: '7 2 * * 2-6'
+    # Every hour at :23 (off the top of the hour). GitHub started this repo's scheduled runs 8-16 hours
+    # late in Dec 2026, so one fixed time can't be relied on. The gate step below lets the first run after
+    # the US close do the trading day; every other run stops in seconds, installs nothing and commits nothing.
+    - cron: '23 * * * *'
   workflow_dispatch:
     inputs:
       force_run:
@@ -33,20 +33,32 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
+        with:
+          ref: main  # the branch tip when the run starts, not when GitHub queued it (heartbeat must be current)
+
+      # Standard library only, before any setup: decides whether a new trading day is due.
+      - name: Is a new trading day due?
+        id: gate
+        if: github.event.inputs.alert_test != 'true'
+        env:
+          FORCE_RUN: ${{ github.event.inputs.force_run || 'false' }}
+        run: python3 scripts/schedule_gate.py
 
       - name: Set up Python 3.11
+        if: steps.gate.outputs.due == 'true'
         uses: actions/setup-python@v6
         with:
           python-version: '3.11'
           cache: 'pip'
 
       - name: Install dependencies
+        if: steps.gate.outputs.due == 'true'
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
       - name: Run ProTrade Quant Pipeline (Phase 0-6)
-        if: github.event.inputs.alert_test != 'true'
+        if: steps.gate.outputs.due == 'true'
         env:
           PYTHONUNBUFFERED: '1'  # real-time log lines with accurate timestamps
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
@@ -58,7 +70,7 @@ jobs:
           python scripts/run_protrade.py
 
       - name: Commit and push updated data files
-        if: github.event.inputs.alert_test != 'true'
+        if: steps.gate.outputs.due == 'true'
         run: |
           git config user.name "protrade-bot[bot]"
           git config user.email "protrade-bot[bot]@users.noreply.github.com"
@@ -79,11 +91,34 @@ jobs:
           echo "Could not push data after 3 attempts." >&2
           exit 1
 
+      # A failed run keeps only its heartbeat (attempt count) and lessons (failure log), never half-written
+      # data, so the gate can stop hourly retries after a few failures on the same trading day.
+      - name: Record the failed attempt
+        if: failure() && steps.gate.outputs.due == 'true'
+        run: |
+          git config user.name "protrade-bot[bot]"
+          git config user.email "protrade-bot[bot]@users.noreply.github.com"
+          git add data/heartbeat.json data/lessons.json
+          if git diff --staged --quiet; then
+            echo "Nothing to record."
+            exit 0
+          fi
+          git commit -m "chore(data): record failed ProTrade run $(date -u +'%Y-%m-%d %H:%M UTC')"
+          git stash --include-untracked || true  # drop anything else the failed run wrote
+          for attempt in 1 2 3; do
+            if git pull --rebase origin main && git push origin HEAD:main; then
+              exit 0
+            fi
+            sleep $((attempt * 10))
+          done
+          exit 1
+
+      # Runs the gate skipped have nothing to report; a failure anywhere (the gate included) still alerts.
       - name: Alert on failure (opens / closes a GitHub Issue)
-        if: always()
+        if: always() && (steps.gate.outputs.due == 'true' || github.event.inputs.alert_test == 'true' || failure())
         env:
           GH_TOKEN: ${{ github.token }}
           JOB_STATUS: ${{ job.status }}
           ALERT_TEST: ${{ github.event.inputs.alert_test || 'false' }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: python scripts/alert.py
+        run: python3 scripts/alert.py

@@ -5,6 +5,7 @@ ProTrade deterministic analytics (no network, no AI).
 - quant_signal():     a simple, transparent rules baseline the AI is measured against.
 - compute_track_record(): how past AI calls actually performed, vs. naive baselines.
 - confidence_cap():   upper bound on AI confidence derived from that track record.
+- calibrated_confidence(): what past calls at the same confidence level actually hit.
 """
 
 import math
@@ -13,6 +14,17 @@ import numpy as np
 import pandas as pd
 
 CONF_BUCKETS = [(0, 59, "<60"), (60, 69, "60-69"), (70, 79, "70-79"), (80, 100, "80+")]
+CALIBRATION_PRIOR_DAYS = 10  # shrink a level's hit rate toward the overall rate as if it had 10 more days of calls
+CALIBRATION_MIN_N = 20       # no calibrated figure before this many directional calls are resolved
+TICKER_MIN_N = 20            # a per-ticker record below this is too small to lean on
+
+
+def conf_bucket(conf):
+    try:
+        c = int(conf)
+    except (TypeError, ValueError):
+        return "?"
+    return next((lbl for lo, hi, lbl in CONF_BUCKETS if lo <= c <= hi), "?")
 
 
 def _f(x, nd=2):
@@ -253,7 +265,7 @@ def compute_track_record(records, prices_all):
         for bucket_map, key in (
             (by_bias, r.get("bias", "?")),
             (by_ticker, r.get("ticker", "?")),
-            (by_conf, next((lbl for lo, hi, lbl in CONF_BUCKETS if lo <= int(r.get("confidence", 0)) <= hi), "?")),
+            (by_conf, conf_bucket(r.get("confidence", 0))),
         ):
             b = bucket_map.setdefault(key, [0, 0])
             b[0] += int(hit)
@@ -262,6 +274,7 @@ def compute_track_record(records, prices_all):
     # Close-to-close direction on the same calls: AI vs always-bull vs rules baseline.
     n_dir = ai_ok = bull_ok = 0
     q_n = q_ok = 0
+    cal = {}  # confidence level -> [direction right, calls, call dates]
     follow_n = follow_yes = 0
     for r in records:
         if r.get("bias") not in ("bull", "bear"):
@@ -278,6 +291,10 @@ def compute_track_record(records, prices_all):
         up = float(tpx[1]) > float(r["entry_close"])
         n_dir += 1
         ai_ok += int((r["bias"] == "bull") == up)
+        c = cal.setdefault(conf_bucket(r.get("confidence", 0)), [0, 0, set()])
+        c[0] += int((r["bias"] == "bull") == up)
+        c[1] += 1
+        c[2].add(r.get("date"))
         bull_ok += int(up)
         if r.get("quant_bias") in ("bull", "bear"):
             q_n += 1
@@ -317,6 +334,7 @@ def compute_track_record(records, prices_all):
                        "avg_excess_pct": _mean(v[2])} for k, v in earn.items()}
     return {
         "uncertainty": uncertainty,
+        "calibration": calibration_table(cal, _rate(ai_ok, n_dir), n_dir),
         "by_earnings": by_earnings,
         "fair": {"ai": ai_fair, "always_bull": bull_fair, "quant": quant_fair},
         "resolved": len(resolved),
@@ -333,6 +351,42 @@ def compute_track_record(records, prices_all):
         },
         "follows_last_day_move_rate": _rate(follow_yes, follow_n),
     }
+
+
+def calibration_table(cal, base_rate, n_dir):
+    """Per confidence level: how often bull/bear calls got the direction right (close to close).
+    Calls made on the same day move together, so the level's rate is shrunk toward the overall rate
+    by its number of separate days, not its number of calls."""
+    if base_rate is None or n_dir < CALIBRATION_MIN_N:
+        return {}
+    out = {}
+    for lbl in [b[2] for b in CONF_BUCKETS] + ["?"]:
+        if lbl not in cal:
+            continue
+        ok, n, days = cal[lbl]
+        d = len(days)
+        shrunk = (ok / n * d + base_rate * CALIBRATION_PRIOR_DAYS) / (d + CALIBRATION_PRIOR_DAYS)
+        out[lbl] = {"n": n, "days": d, "rate": _rate(ok, n), "ci95": wilson(ok, n), "calibrated": round(shrunk, 3)}
+    return out
+
+
+def calibrated_confidence(conf, track):
+    """Percent of past bull/bear calls at this confidence level that got the direction right, shrunk toward
+    the overall rate. None until there is enough history. A level with no calls yet gets the overall rate."""
+    t = track or {}
+    base = (t.get("directional") or {}).get("ai_rate")
+    table = t.get("calibration") or {}
+    if base is None or not table:
+        return None
+    row = table.get(conf_bucket(conf))
+    return int(round(100 * (row["calibrated"] if row else base)))
+
+
+def ticker_record(rec, min_n=TICKER_MIN_N):
+    """Per-ticker hit record with a 95% interval and a flag when it is too small to lean on."""
+    if not rec:
+        return None
+    return {**rec, "ci95": wilson(rec["hits"], rec["n"]), "too_small": rec["n"] < min_n}
 
 
 def confidence_cap(track, min_n=20):

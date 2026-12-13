@@ -277,6 +277,44 @@
             return null;
         }
 
+        const STALE_AFTER_HRS = 6;     // hours after the close before missing data counts as late
+        const STOPPED_AFTER_HRS = 24;  // ...and as "the automation may have stopped"
+
+        // Hours since 16:30 New York time on dStr (wall clock on both sides; off by at most 1h across a DST change).
+        function hoursSinceClose(dStr) {
+            const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', {
+                timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit',
+                hour: '2-digit', minute: '2-digit', hour12: false
+            }).formatToParts(new Date()).map(x => [x.type, x.value]));
+            const nowEt = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour % 24, +p.minute);
+            const [y, m, d] = dStr.split('-').map(Number);
+            return (nowEt - Date.UTC(y, m - 1, d, 16, 30)) / 36e5;
+        }
+
+        // Direction-only calibration from the pipeline (bull/bear calls, close to close), each level's rate
+        // shrunk toward the overall rate by how many separate days it rests on.
+        function calibrationTable() {
+            const tr = appData.analysis && appData.analysis.meta && appData.analysis.meta.track_record;
+            const cal = tr && tr.calibration;
+            if (!cal || !Object.keys(cal).length) return '';
+            const rows = CONF_BUCKETS.map(([, , lbl]) => cal[lbl] ? [lbl, cal[lbl]] : null).filter(Boolean);
+            return `<div class="mt-5 pt-4 border-t border-slate-800">
+                <p class="text-[11px] text-slate-300 font-bold mb-1">ทายทิศถูกจริง (เฉพาะ bull/bear)</p>
+                <p class="text-[10px] text-slate-500 mb-2">ค่า "ปรับแล้ว" = ผลจริงของระดับนั้น ดึงเข้าหาค่าเฉลี่ยรวม ${pctTxt(tr.directional && tr.directional.ai_rate)} ตามจำนวนวันที่มีข้อมูล (call วันเดียวกันขึ้นลงพร้อมกัน จึงนับเป็นวัน) — ใช้เป็นตัวเลข "ผลจริงระดับนี้" บนการ์ดหุ้น</p>
+                <table class="w-full text-[11px] font-mono"><thead><tr class="text-slate-500"><th class="text-left font-normal">มั่นใจ</th><th class="text-right font-normal">ถูก</th><th class="text-right font-normal">95%</th><th class="text-right font-normal">วัน</th><th class="text-right font-normal">ปรับแล้ว</th></tr></thead>
+                <tbody>${rows.map(([lbl, v]) => `<tr class="border-t border-slate-800/60"><td class="py-1 text-slate-400">${esc(lbl)}%</td><td class="text-right ${v.rate >= 0.55 ? 'text-emerald-400' : v.rate < 0.45 ? 'text-red-400' : 'text-amber-400'}">${pctTxt(v.rate)} <span class="text-slate-600">(${v.n})</span></td><td class="text-right text-slate-500">${v.ci95 ? `${Math.round(v.ci95[0] * 100)}–${Math.round(v.ci95[1] * 100)}%` : '—'}</td><td class="text-right text-slate-500">${v.days}</td><td class="text-right text-white">${pctTxt(v.calibrated)}</td></tr>`).join('')}</tbody></table></div>`;
+        }
+
+        function nextTradingDay(dStr, holidays = []) {
+            const d = new Date(dStr + 'T12:00:00Z');
+            for (let i = 0; i < 14; i++) {
+                d.setUTCDate(d.getUTCDate() + 1);
+                const s = d.toISOString().slice(0, 10);
+                if (d.getUTCDay() !== 0 && d.getUTCDay() !== 6 && !holidays.includes(s)) return s;
+            }
+            return dStr;
+        }
+
         function countTradingDaysBetween(startStr, endStr, holidays = []) {
             if (!startStr || !endStr || startStr >= endStr) return 0;
             let count = 0;
@@ -360,24 +398,19 @@
             const meta = appData.analysis && appData.analysis.meta;
             const hb = appData.heartbeat;
 
+            // Warn only when the data is overdue, measured from the close it should contain: the hourly
+            // run normally lands within a few hours of the close, and weekends/holidays are not "late".
             const expectedAsof = getExpectedAsof(holidays);
-            if (meta && meta.asof && expectedAsof && meta.asof < expectedAsof) {
-                const lagDays = countTradingDaysBetween(meta.asof, expectedAsof, holidays);
-                $('#stale-banner').classList.remove('hidden');
-                $('#stale-msg').textContent = `ข้อมูลเก่า ${lagDays} วันทำการ (ล่าสุด ณ ${meta.asof} / คาดหวัง ${expectedAsof})`;
-            } else {
-                $('#stale-banner').classList.add('hidden');
-            }
-
-            if (hb && hb.last_checked) {
-                const diffHrs = (Date.now() - new Date(hb.last_checked).getTime()) / 36e5;
-                if (diffHrs > 36) {
-                    $('#heartbeat-banner').classList.remove('hidden');
-                    $('#heartbeat-msg').textContent = `ระบบอัตโนมัติอาจหยุดทำงาน (ตรวจสอบล่าสุดเมื่อ ${Math.floor(diffHrs)} ชั่วโมงที่แล้ว)`;
-                } else {
-                    $('#heartbeat-banner').classList.add('hidden');
-                }
-            }
+            const behind = meta && meta.asof && expectedAsof && meta.asof < expectedAsof;
+            const firstMissing = behind ? nextTradingDay(meta.asof, holidays) : null;
+            const overdueHrs = behind ? hoursSinceClose(firstMissing) : 0;
+            const lagDays = behind ? countTradingDaysBetween(meta.asof, expectedAsof, holidays) : 0;
+            const failedNote = hb && hb.status === 'failed' && hb.expected_asof === expectedAsof
+                ? ` — รอบล่าสุดล้มเหลว (${hb.attempts || 1} ครั้ง)` : '';
+            $('#stale-banner').classList.toggle('hidden', !(behind && overdueHrs > STALE_AFTER_HRS && overdueHrs <= STOPPED_AFTER_HRS));
+            if (behind) $('#stale-msg').textContent = `ข้อมูลเก่า ${lagDays} วันทำการ (ล่าสุด ณ ${meta.asof} / คาดหวัง ${expectedAsof})${failedNote}`;
+            $('#heartbeat-banner').classList.toggle('hidden', !(behind && overdueHrs > STOPPED_AFTER_HRS));
+            if (behind) $('#heartbeat-msg').textContent = `ระบบอัตโนมัติอาจหยุดทำงาน: ยังไม่มีข้อมูลวันที่ ${firstMissing} ทั้งที่ตลาดวันนั้นปิดมาแล้ว ${Math.floor(overdueHrs)} ชั่วโมง (ล่าสุด ณ ${meta.asof})${failedNote}`;
 
             if (meta && (meta.status === 'partial' || meta.status === 'failed')) {
                 $('#status-banner').classList.remove('hidden');
@@ -978,6 +1011,7 @@
                     <div class="flex flex-wrap items-center gap-3 mb-6 relative z-10">
                         <span class="px-3 py-1.5 rounded-md border font-bold text-sm shadow-sm ${c}">${b}</span>
                         <span class="font-mono text-sm px-2 py-1 bg-slate-800 rounded text-slate-300 border border-slate-700" ${capped ? `title="AI ให้ ${data.confidence_raw}% แต่ถูกจำกัดตามผลงานจริงใน Track Record"` : ''}>มั่นใจ <span class="text-white font-bold">${data.confidence || 0}%</span>${capped ? ` <span class="text-[10px] text-amber-400">(AI ${data.confidence_raw}% → จำกัด)</span>` : ''} / กรอบ <span class="text-white">${esc(data.horizon || '-')}</span></span>
+                        ${isNum(data.confidence_calibrated) ? `<span class="font-mono text-xs px-2 py-1 rounded border ${data.confidence_calibrated < (data.confidence || 0) - 5 ? 'bg-amber-500/10 border-amber-500/40 text-amber-300' : 'bg-slate-950 border-slate-800 text-slate-400'}" title="call แบบ bull/bear ในอดีตที่ AI ให้ความมั่นใจระดับเดียวกันนี้ ทายทิศถูกจริงกี่ % (ปรับตามจำนวนวันที่มีข้อมูลแล้ว) — ดูตารางในแท็บ Track Record">ผลจริงระดับนี้ ≈ ${data.confidence_calibrated}%</span>` : ''}
                         ${q ? `<span class="text-xs px-2 py-1 bg-slate-950 rounded border border-slate-800 text-slate-400 flex items-center gap-1.5" title="${esc(q.rule || '')}">Rules: ${chip(q.bias)} ${q.bias === data.bias ? '<span class="text-emerald-400">ตรงกัน</span>' : '<span class="text-amber-400">ต่างกัน</span>'}</span>` : ''}
                         <span class="text-xs px-2 py-1 bg-slate-950 rounded border border-slate-800 ${rgc}">เทรนด์: ${rg}</span>
                         ${ev.earnings_date ? `<span class="text-xs px-2 py-1 rounded border ${data.earnings_in_window ? 'bg-amber-500/10 border-amber-500/50 text-amber-300' : 'bg-slate-950 border-slate-800 text-slate-400'}" title="${data.earnings_in_window ? 'งบออกภายในกรอบเวลาของ call นี้ — confidence ถูกจำกัด' : ''}"><i class="ph-fill ph-calendar-star mr-1"></i>งบ ${esc(ev.earnings_date)}${isNum(ev.trading_days_to_earnings) ? ` (อีก ${ev.trading_days_to_earnings} วันทำการ)` : ''}</span>` : ''}
@@ -1254,12 +1288,13 @@
                     const v = tr.byConf[lbl];
                     return `<div><div class="flex justify-between text-xs font-mono mb-1"><span class="text-slate-400">มั่นใจ ${lbl}%</span><span class="${v ? rateCls(v.rate) : 'text-slate-600'}">${v ? `${pctTxt(v.rate)} (${v.hits}/${v.n})` : '—'}</span></div>${bar(v ? v.rate : null, v && v.rate >= 0.5 ? 'bg-emerald-500' : 'bg-red-500')}</div>`;
                 }).join('')}</div>
-                ${(appData.analysis && appData.analysis.meta && appData.analysis.meta.track_record && appData.analysis.meta.track_record.confidence_cap) ? `<p class="text-[10px] text-amber-400 mt-4"><i class="ph-fill ph-lock mr-1"></i>เพดาน confidence รอบล่าสุด: ${appData.analysis.meta.track_record.confidence_cap}% (ปรับอัตโนมัติตามผลงานจริง)</p>` : ''}`;
+                ${(appData.analysis && appData.analysis.meta && appData.analysis.meta.track_record && appData.analysis.meta.track_record.confidence_cap) ? `<p class="text-[10px] text-amber-400 mt-4"><i class="ph-fill ph-lock mr-1"></i>เพดาน confidence รอบล่าสุด: ${appData.analysis.meta.track_record.confidence_cap}% (ปรับอัตโนมัติตามผลงานจริง)</p>` : ''}
+                ${calibrationTable()}`;
 
             const tick = Object.entries(tr.byTicker).sort((a, b) => (b[1].rate - a[1].rate) || (b[1].n - a[1].n));
             $('#ticker-output').innerHTML = `
                 <h3 class="text-sm font-bold text-white flex items-center gap-2 mb-4"><i class="ph-fill ph-list-numbers text-purple-400"></i> แม่นยำรายตัว</h3>
-                <div class="space-y-2">${tick.map(([t, v]) => `<button data-t="${esc(t)}" class="w-full text-left"><div class="flex justify-between text-xs font-mono mb-1"><span class="text-slate-300 font-bold">${esc(t)}</span><span class="${rateCls(v.rate)}">${pctTxt(v.rate)} <span class="text-slate-600">(${v.hits}/${v.n})</span></span></div>${bar(v.rate, v.rate >= 0.5 ? 'bg-emerald-500' : 'bg-red-500')}</button>`).join('')}</div>`;
+                <div class="space-y-2">${tick.map(([t, v]) => `<button data-t="${esc(t)}" class="w-full text-left"><div class="flex justify-between text-xs font-mono mb-1"><span class="text-slate-300 font-bold">${esc(t)}</span><span class="${rateCls(v.rate)}">${pctTxt(v.rate)} <span class="text-slate-600">(${v.hits}/${v.n})${v.n < 20 ? ' · น้อยเกินสรุป' : ''}</span></span></div>${bar(v.rate, v.rate >= 0.5 ? 'bg-emerald-500' : 'bg-red-500')}</button>`).join('')}</div>`;
             $('#ticker-output').querySelectorAll('button[data-t]').forEach(btn => btn.onclick = () => { pick(btn.dataset.t); setTab('insight'); });
 
             const P = appData.prices || {};

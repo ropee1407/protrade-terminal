@@ -1,4 +1,4 @@
-# ProTrade | 6-in-1 Self-Evolving Quant Terminal (GitHub Edition v4.8.2)
+# ProTrade | 6-in-1 Self-Evolving Quant Terminal (GitHub Edition v4.9.0)
 
 [![Tests](https://github.com/ropee1407/protrade-terminal/actions/workflows/tests.yml/badge.svg)](https://github.com/ropee1407/protrade-terminal/actions/workflows/tests.yml)
 
@@ -8,7 +8,7 @@
 
 ## How it works
 
-1. **`.github/workflows/protrade_daily.yml`** runs `scripts/run_protrade.py` at 22:23 UTC, Monday–Friday (after the US close), with a backup run at 02:07 UTC Tuesday–Saturday (09:07 Bangkok). GitHub often starts scheduled runs hours late; whichever runs first does the trading day and the other stops at Phase 0 without using Gemini, or on demand from the Actions tab.
+1. **`.github/workflows/protrade_daily.yml`** is scheduled every hour (at :23), or runs on demand from the Actions tab. GitHub started this repo's scheduled runs 8–16 hours late in December 2026, so one fixed time could not be relied on. The first step, `scripts/schedule_gate.py` (standard library only), decides whether a new trading day is due. If it is, the run installs dependencies and runs `scripts/run_protrade.py`, so the data should land within a few hours of the US close instead of the next afternoon. Otherwise the run stops in seconds and writes nothing, which also means it makes no commit. A day that ends `failed` or `partial` is retried at most 3 times (`attempts` in `data/heartbeat.json`); after that the run waits for the next trading day or a manual `force_run`.
 2. The script pulls 1 year of prices with `yfinance`, computes multi-timeframe indicators and a rules baseline (`scripts/quant_features.py`), scores past calls, then asks Gemini for a macro review + 4 micro batches and writes JSON into `data/`.
 3. The workflow commits the updated `data/` back to `main`.
 4. **`index.html`** (served by GitHub Pages) reads those JSON files and renders the terminal. `protrade_terminal.html` only redirects to `index.html`.
@@ -19,6 +19,9 @@
 - **Rules baseline:** a fixed SMA20/50 trend + RSI rule (`quant_signal`). Its call is stored next to every AI call (`quant_bias`), and the AI must explain itself when it disagrees.
 - **Track record feedback:** before each run the pipeline scores past calls. It compares AI directional accuracy with always-bull and with the rules baseline, checks hit rate by confidence bucket, and measures how often the AI just followed the last daily candle. All of that goes into the prompts.
 - **Confidence cap:** after 20 or more resolved directional calls, AI confidence is capped at its real directional hit rate + 15pp (between 55 and 90). The uncapped value is kept in `confidence_raw`.
+- **Calibrated confidence (v4.9):** for each confidence level (<60, 60–69, 70–79, 80+), `meta.track_record.calibration` shows how often past bull/bear calls at that level got the direction right. Calls made on the same day move together, so each level's rate is pulled toward the overall rate in proportion to how few separate days back it. Each new bull/bear call stores `confidence_calibrated`, the dashboard shows it next to the AI's confidence, and the prompt tells the AI not to give high confidence when high levels have not been more accurate. In December 2026, calls at 70–79% were right 44% of the time, against 64% at 60–69%.
+- **Evidence bar for learned rules (v4.9):** rules in `data/lessons.json` reach the prompts only with `n_eff` ≥ `params.min_n_eff` (30). A rule drawn from one day is an anecdote. Rules below the bar stay on file until they expire.
+- **Small per-ticker records (v4.9):** `ticker_track_record` in the prompt carries a 95% interval and `too_small` when n < 20, and the AI may not cite those as evidence (6 of 7 right is consistent with a coin flip).
 - **Fair score vs SPY (v4.4):** a call is also scored by how much it actually made, not only whether the direction was right. Each resolved call gets `ret_pct`, `spy_ret_pct` and `excess_pct` (return minus SPY over the same days). A bear call earns the opposite sign. AI, always-bull and the rules baseline are compared on average excess return and on how often they beat holding SPY (`meta.track_record.fair_vs_spy`).
 - **Structured AI output (v4.4):** Gemini is asked for JSON that matches a schema (`MACRO_SCHEMA`, `micro_schema`), so replies can't come back half-formed. If a model rejects the schema (HTTP 400), the same model is retried in free-text mode, and that text is parsed as before. Search grounding can't be combined with schema mode, so `USE_SEARCH=true` uses free text.
 - **Known events instead of AI web search (v4.5):** `scripts/events.py` gives the AI fixed inputs from Yahoo Finance:
@@ -133,6 +136,7 @@ node tests/check_web.js
   - the 12-month track-record window, the archive and the data index;
   - the alert self-test.
 - `tests/test_research.py` runs the long-history research on synthetic data (no network): French CSV parsing, a planted effect is found and noise is not, wider intervals for overlapping holds, verdict rules, no look-ahead in the signals, and the report structure.
+- `tests/test_v49.py` covers the schedule gate: waiting for the close, weekends and holidays, a skipped day staying done, and retries stopping after 3 attempts. It also checks that the workflow does work only when the gate says so, and covers calibration with day-based shrinking, the small-sample flag, the rules evidence bar, and that ETFs skip the earnings lookup.
 - `tests/test_market_calendar.py` checks the holiday rules against NYSE's published calendars for 2022 and 2024–2027.
 - `tests/test_quant_features.py` covers the indicators, the rules baseline, fair scoring, the track record and the confidence cap.
 - `tests/test_pipeline.py` runs the whole daily pipeline offline in a temp copy of `data/`, with fake prices and a fake Gemini. It covers:
@@ -155,7 +159,8 @@ node tests/check_web.js
 | Path | Purpose |
 |---|---|
 | `scripts/run_protrade.py` | Daily pipeline (Phase 0–6) |
-| `scripts/quant_features.py` | Indicators, rules baseline, fair scoring vs SPY, track record, confidence cap (pure functions, no network/AI) |
+| `scripts/schedule_gate.py` | Is a new trading day due? Shared by the hourly workflow and Phase 0 (standard library only) |
+| `scripts/quant_features.py` | Indicators, rules baseline, fair scoring vs SPY, track record, confidence cap and calibration (pure functions, no network/AI) |
 | `scripts/events.py` | Next earnings date, recent headlines, earnings-in-horizon confidence cap |
 | `scripts/backtest.py` | Historical test of the rules baseline (3-day horizon, vs SPY and always-bull, robustness) |
 | `scripts/portfolio.py` → `data/portfolio.json` | Paper portfolio simulation (ATR sizing, ticker/sector/gross caps) |

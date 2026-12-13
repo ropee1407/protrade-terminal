@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """
 ProTrade 6-in-1 Self-Evolving Quant System Runner
+v4.9.0: Hourly schedule behind a fast gate (scripts/schedule_gate.py; GitHub started runs 8-16h late), skip writes
+        nothing; calibrated confidence (what calls at that level actually hit); rules with n_eff below min_n_eff
+        kept out of the prompts; per-ticker record carries a 95% interval; no earnings lookup for ETFs/indexes
 v4.8.2: Time limits on outside calls (Gemini per request, Yahoo events, universe download) + timestamped phase log
 v4.8.0: Long-history research (S&P 500 since 1928, Fama-French factors since 1926, sector ETFs) with a 2005 holdout,
         fed to the macro/critic prompt as market-level context (scripts/long_research.py, monthly workflow)
@@ -30,8 +33,10 @@ import yfinance as yf
 from google import genai
 from google.genai import types
 
-from quant_features import compute_features, quant_signal, compute_track_record, confidence_cap, score_call
+from quant_features import (compute_features, quant_signal, compute_track_record, confidence_cap, score_call,
+                            calibrated_confidence, ticker_record)
 from market_calendar import build_calendar
+from schedule_gate import expected_asof as gate_expected_asof, decide as gate_decide, next_attempt
 from events import fetch_events, earnings_in_window, apply_event_cap, EARNINGS_CONF_CAP
 from backtest import backtest_rules, all_days_long_trades
 from portfolio import simulate, thin, DEFAULTS as PORTFOLIO_DEFAULTS
@@ -39,8 +44,8 @@ from portfolio import simulate, thin, DEFAULTS as PORTFOLIO_DEFAULTS
 ET = ZoneInfo("America/New_York")
 BKK = ZoneInfo("Asia/Bangkok")
 DATA_DIR = "data"
-PROMPT_VERSION = "v4.8"
-SYSTEM_VERSION = "v4.8.2-LongView"
+PROMPT_VERSION = "v4.9"
+SYSTEM_VERSION = "v4.9.0-Calibrated"
 PRICE_HISTORY_PERIOD = "2y"  # SMA200 + 52-week range, and ~1.7 years of rules backtest after warm-up
 
 TRACK_WINDOW_MONTHS = 12   # track record / confidence cap look back this far
@@ -112,17 +117,7 @@ def research_context(report):
 
 
 def get_expected_asof(holidays):
-    now_et = datetime.now(ET)
-    check = now_et.date()
-    for i in range(14):
-        d_str = check.isoformat()
-        if check.weekday() < 5 and d_str not in holidays:
-            if i == 0 and (now_et.hour * 60 + now_et.minute) < (16 * 60 + 30):
-                check -= timedelta(days=1)
-                continue
-            return d_str
-        check -= timedelta(days=1)
-    return now_et.date().isoformat()
+    return gate_expected_asof(holidays, datetime.now(ET))
 
 def add_trading_days(start_str, n_days, holidays):
     cur = date.fromisoformat(start_str)
@@ -546,14 +541,16 @@ def main():
     expected_asof = get_expected_asof(holidays)
     now_bkk_iso = datetime.now(BKK).isoformat(timespec="seconds")
     
-    if not force_run and heartbeat.get("last_ok_asof") == expected_asof and heartbeat.get("status") == "ok":
-        heartbeat["last_checked"] = now_bkk_iso
-        heartbeat["expected_asof"] = expected_asof
-        heartbeat["status"] = "skipped"
-        heartbeat["note"] = "ไม่มีวันทำการใหม่ (Skipped)"
-        save_json(f"{DATA_DIR}/heartbeat.json", heartbeat)
-        print(f"[Phase 0] Skipped: {expected_asof} already completed.")
+    # Same decision as the workflow's gate (scripts/schedule_gate.py). A skip writes nothing, so the
+    # hourly scheduled runs that have nothing to do make no commit.
+    due, why = gate_decide(heartbeat, expected_asof, force_run)
+    if not due:
+        print(f"[Phase 0] Skipped: {why}")
         return
+    # Record which day this attempt is for before doing anything, so a crash is counted too
+    # (the gate stops hourly retries after MAX_ATTEMPTS runs that end failed/partial).
+    heartbeat.update({"expected_asof": expected_asof, "attempts": next_attempt(heartbeat, expected_asof)})
+    save_json(f"{DATA_DIR}/heartbeat.json", heartbeat)
 
     if not api_key:
         record_failure(lessons, "Phase 0", "Missing GEMINI_API_KEY secret")
@@ -729,9 +726,12 @@ def main():
     if os.getenv("FETCH_EVENTS", "true").lower() != "false":
         log_phase(f"Fetching earnings dates and headlines (limit {EVENTS_BUDGET_SECONDS}s)...")
         partial = {}
+        # ETFs and indexes have no earnings: Yahoo answers those lookups with a 404 that only adds log noise
+        funds = {s for s, sec in (watchlist_cfg.get("sectors") or {}).items() if "ETF" in sec or "Index" in sec}
         try:
             run_with_budget(lambda: fetch_events(all_symbols, expected_asof, yf.Ticker,
-                                                 lambda a, b: count_trading_days_between(a, b, holidays), out=partial),
+                                                 lambda a, b: count_trading_days_between(a, b, holidays), out=partial,
+                                                 no_earnings=funds),
                             EVENTS_BUDGET_SECONDS, "events fetch")
         except Exception as e:
             print(f"  [Warning] Events fetch failed: {str(e)[:120]}")
@@ -778,8 +778,13 @@ def main():
                         "note": f"ออกที่ {verdict['outcome_close']} ({verdict['outcome_date']})" if verdict["outcome_close"] else "ข้อมูลขาดช่วง"
                     }
 
-    active_rules = [r for r in lessons.get("rules", []) if r.get("expires", "9999-12-31") >= expected_asof]
-    lessons["rules"] = active_rules
+    # Learned rules stay on file until they expire, but only rules backed by enough independent evidence
+    # (n_eff >= params.min_n_eff) reach the prompts: a rule drawn from one day is an anecdote, not a lesson.
+    lessons["rules"] = [r for r in lessons.get("rules", []) if r.get("expires", "9999-12-31") >= expected_asof]
+    min_n_eff = int(config.get("params", {}).get("min_n_eff", 30))
+    active_rules = [r for r in lessons["rules"] if int(r.get("n_eff") or 0) >= min_n_eff]
+    if len(active_rules) < len(lessons["rules"]):
+        print(f"  [Rules] {len(lessons['rules']) - len(active_rules)} rule(s) kept out of the prompts (n_eff below {min_n_eff})")
 
     # Fair score (return and excess vs SPY over the horizon) on every resolved call; backfills older records.
     all_records = [rec for recs in hist_by_ym.values() for rec in recs]
@@ -807,6 +812,7 @@ def main():
         "hit_rate": track["hit_rate"],
         "by_bias": track["by_bias"],
         "by_confidence": track["by_confidence"],
+        "calibration": track["calibration"],
         "directional": track["directional"],
         "fair_vs_spy": track["fair"],
         "follows_last_day_move_rate": track["follows_last_day_move_rate"],
@@ -998,7 +1004,7 @@ def main():
                     "yesterday": yesterday_summary.get(sym),
                     "features": m.get("features"),
                     "quant_signal": m.get("quant"),
-                    "ticker_track_record": track["by_ticker"].get(sym),
+                    "ticker_track_record": ticker_record(track["by_ticker"].get(sym)),
                     "events": events_by_ticker.get(sym),
                     "rules_backtest_3d": (bt_summary or {}).get("by_ticker", {}).get(sym),
                 }
@@ -1029,6 +1035,8 @@ def main():
 4. quant_signal คือ baseline แบบกฎตายตัว ถ้าคุณเลือก bias ต่างจาก quant_signal.bias ต้องมีเหตุผลข้อแรกใน reasons อธิบายว่าทำไม
    rules_backtest_3d = ผลย้อนหลังของกฎนี้กับหุ้นตัวนั้น (dir_rate, avg_excess_pct เทียบ SPY) ถ้ากฎเคยได้ผลดีกับหุ้นตัวนี้ ให้น้ำหนักมากขึ้น ถ้าไม่ได้ผล อย่าพึ่งมัน
 5. confidence ต้องสะท้อนผลจริงใน track_record (รวม fair_vs_spy ที่วัดว่าชนะ SPY หรือไม่) และ ticker_track_record ไม่ใช่ความรู้สึก
+   track_record.calibration = call ในอดีตที่ confidence ระดับนั้นทายทิศถูกจริงกี่ % (calibrated ปรับตามจำนวนวันแล้ว) ถ้าระดับสูงไม่ได้ถูกบ่อยกว่าระดับต่ำ อย่าให้ confidence สูง
+   ticker_track_record ที่ too_small=true (n น้อยกว่า 20) ช่วงความเชื่อมั่น ci95 กว้างมาก ห้ามใช้เป็นเหตุผลเพิ่ม confidence หรืออ้างเป็นหลักฐานใน reasons
    ถ้าสัญญาณขัดแย้งกัน ให้เลือก neutral หรือ confidence ต่ำ (50-60){cap_note}
 6. reasons = หลักฐานที่ "สนับสนุน" bias ที่เลือก (2-3 ข้อ), risks = หลักฐานที่ "ค้าน" bias นั้น (1-2 ข้อ) อ้างตัวเลขจาก tickers[SYM] เสมอ
 7. events: earnings_date / trading_days_to_earnings = วันประกาศงบครั้งถัดไป ถ้าอยู่ภายใน horizon ที่เลือก ราคาอาจกระโดดได้ทั้งสองทาง
@@ -1084,6 +1092,7 @@ def main():
                 dte = ev.get("trading_days_to_earnings")
                 in_window = earnings_in_window(dte, h_days)
                 conf = apply_event_cap(conf, dte, h_days)
+                conf_cal = calibrated_confidence(conf, track) if bias in ("bull", "bear") else None
 
                 close_px = m["close"]
                 sup = m["support"]
@@ -1114,6 +1123,7 @@ def main():
                     "bias": bias,
                     "confidence": conf,
                     "confidence_raw": conf_raw,
+                    "confidence_calibrated": conf_cal,
                     "horizon": horizon,
                     "features": m.get("features"),
                     "quant": m.get("quant"),
@@ -1138,6 +1148,7 @@ def main():
                     "bias": bias,
                     "confidence": conf,
                     "confidence_raw": conf_raw,
+                    "confidence_calibrated": conf_cal,
                     "quant_bias": (m.get("quant") or {}).get("bias"),
                     "horizon": horizon,
                     "entry_close": close_px,

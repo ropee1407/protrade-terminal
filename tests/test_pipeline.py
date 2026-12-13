@@ -124,6 +124,13 @@ def sandbox(tmp_path, monkeypatch):
 
     holidays = json.load(open("data/watchlist.json", encoding="utf-8"))["holidays"]
     asof = rp.get_expected_asof(holidays)
+    # The copied data may already hold real calls for today's trading day (the bot ran); drop them so each
+    # test sees only the calls its own run makes.
+    for name in os.listdir("data/history"):
+        hp = os.path.join("data/history", name)
+        recs = json.load(open(hp, encoding="utf-8"))
+        with open(hp, "w", encoding="utf-8") as f:
+            json.dump([r for r in recs if r.get("date") != asof], f)
     yf = FakeYF(asof)
     monkeypatch.setattr(rp.yf, "download", yf)
     cal = rp.build_calendar([int(asof[:4]) - 1, int(asof[:4]), int(asof[:4]) + 1])["holidays"]
@@ -327,5 +334,19 @@ def test_skips_when_trading_day_already_done(sandbox, monkeypatch):
     with open("data/heartbeat.json", "w", encoding="utf-8") as f:
         json.dump(hb, f)
     rp.main()
-    assert load("data/heartbeat.json")["status"] == "skipped"
+    assert load("data/heartbeat.json") == hb  # a skip writes nothing, so hourly runs make no commit
     assert sandbox.gem.calls == [] and sandbox.yf.calls == []
+
+
+def test_run_records_its_attempt_and_a_skipped_day_stays_done(sandbox, monkeypatch):
+    rp.main()
+    hb = load("data/heartbeat.json")
+    assert hb["expected_asof"] == sandbox.asof and hb["attempts"] >= 1 and hb["status"] == "ok"
+    # older heartbeats said "skipped" after a skip; that must still count as done (v4.8 re-ran the day)
+    hb["status"] = "skipped"
+    with open("data/heartbeat.json", "w", encoding="utf-8") as f:
+        json.dump(hb, f)
+    monkeypatch.setenv("FORCE_RUN", "false")
+    n_calls = len(sandbox.gem.calls)
+    rp.main()
+    assert len(sandbox.gem.calls) == n_calls

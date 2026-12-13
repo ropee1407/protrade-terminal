@@ -1,5 +1,5 @@
 {
-  "version": "v4.8.3",
+  "version": "v4.9.0",
   "flags": {
     "disclaimer_footer": true
   },
@@ -27,6 +27,8 @@
     "getExpectedAsof",
     "parseMdSafe",
     "evaluateBanners",
+    "hoursSinceClose",
+    "calibrationTable",
     "renderInsight",
     "renderReview",
     "renderScore",
@@ -38,6 +40,19 @@
     "tvSymbol"
   ],
   "entries": [
+    {
+      "date": "2026-12-13",
+      "version": "v4.9.0",
+      "changed": [
+        ".github/workflows/protrade_daily.yml + scripts/schedule_gate.py (hourly schedule behind a standard-library gate: scheduled runs started 8-16 hours late; a run with nothing to do stops in seconds and commits nothing; failed/partial days retry at most 3 times)",
+        "scripts/run_protrade.py (fix: a day marked 'skipped' was analysed again by the next run; a skip no longer writes the heartbeat; attempts are recorded)",
+        "scripts/quant_features.py (calibration by confidence level, shrunk by number of days; confidence_calibrated on each bull/bear call; per-ticker record with 95% interval and too_small flag)",
+        "scripts/run_protrade.py (learned rules need n_eff >= min_n_eff to reach the prompts; prompt v4.9 explains calibration and small samples)",
+        "scripts/events.py (ETFs/indexes skip the earnings lookup that only returned 404s)",
+        "index.html (stale/heartbeat banners measured from the first missing close, no false alarm on weekends; calibrated confidence on the ticker card; calibration table in Track Record; small per-ticker records marked)",
+        "tests/test_pipeline.py (sandbox drops real calls for today's trading day, which made one test fail whenever the bot had already run)"
+      ]
+    },
     {
       "date": "2026-12-10",
       "version": "v4.8.3",
