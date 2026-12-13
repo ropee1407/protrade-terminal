@@ -1,9 +1,8 @@
 """v4.9: hourly schedule gate, calibrated confidence, evidence bar for rules, small per-ticker records, ETF events."""
 import json
 import os
+import re
 from datetime import datetime
-
-import yaml
 
 import schedule_gate as gate
 from events import fetch_events
@@ -55,17 +54,23 @@ def test_gate_main_writes_github_output(tmp_path, monkeypatch):
     assert out.read_text().splitlines() == ["due=false", "due=true"]
 
 
+def _steps(text):
+    """{step name: step text} from the workflow, without a YAML dependency (CI installs none)."""
+    parts = re.split(r"\n      - name: ", text)
+    return {p.split("\n", 1)[0].strip(): p for p in parts[1:]}
+
+
 def test_workflow_runs_hourly_and_only_does_work_when_due():
-    wf = yaml.safe_load(open(os.path.join(REPO, ".github/workflows/protrade_daily.yml"), encoding="utf-8"))
-    assert wf[True]["schedule"] == [{"cron": "23 * * * *"}]
-    steps = {s["name"]: s for s in wf["jobs"]["run-protrade"]["steps"]}
-    assert steps["Checkout repository"]["with"]["ref"] == "main"
-    assert "schedule_gate.py" in steps["Is a new trading day due?"]["run"]
+    text = open(os.path.join(REPO, ".github/workflows/protrade_daily.yml"), encoding="utf-8").read()
+    assert re.findall(r"- cron: '([^']+)'", text) == ["23 * * * *"]
+    steps = _steps(text)
+    assert "ref: main" in steps["Checkout repository"]
+    assert "python3 scripts/schedule_gate.py" in steps["Is a new trading day due?"]
     for name in ("Set up Python 3.11", "Install dependencies", "Run ProTrade Quant Pipeline (Phase 0-6)",
                  "Commit and push updated data files"):
-        assert steps[name]["if"] == "steps.gate.outputs.due == 'true'", name
+        assert "if: steps.gate.outputs.due == 'true'" in steps[name], name
     rec = steps["Record the failed attempt"]
-    assert "failure()" in rec["if"] and "git add data/heartbeat.json data/lessons.json" in rec["run"]
+    assert "failure()" in rec and "git add data/heartbeat.json data/lessons.json" in rec
 
 
 def _rec(date, conf, bias, entry, target, ticker="AAA", target_date="2026-12-04"):
