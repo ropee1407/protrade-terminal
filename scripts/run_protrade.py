@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """
 ProTrade 6-in-1 Self-Evolving Quant System Runner
+v4.12.1: valuation.json carries a per-stock breakdown for the Thai step-by-step card on the Value tab
 v4.12.0: Value-investor valuation re-priced with each day's close (DCF on owner earnings, reverse DCF, EPV, Graham)
          from the weekly fundamentals in data/fundamentals.json; not shown to the AI
 v4.11.0: The AI sees the desk view: the open paper book (net, beta-adjusted net, VaR, independent bets), which
@@ -54,7 +55,7 @@ ET = ZoneInfo("America/New_York")
 BKK = ZoneInfo("Asia/Bangkok")
 DATA_DIR = "data"
 PROMPT_VERSION = "v4.11"
-SYSTEM_VERSION = "v4.12.0-Value"
+SYSTEM_VERSION = "v4.12.1-Value"
 PRICE_HISTORY_PERIOD = "2y"  # SMA200 + 52-week range, and ~1.7 years of rules backtest after warm-up
 
 TRACK_WINDOW_MONTHS = 12   # track record / confidence cap look back this far

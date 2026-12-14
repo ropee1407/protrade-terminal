@@ -48,8 +48,9 @@ def _r(x, nd=2):
 
 
 # ---------------------------------------------------------------- pure math
-def dcf_value(oe0, g, r, tg=TERMINAL_G, stage1=STAGE1, stage2=STAGE2):
-    """Present value of owner earnings growing g for stage1 years, fading to tg over stage2 years, then tg forever."""
+def dcf_parts(oe0, g, r, tg=TERMINAL_G, stage1=STAGE1, stage2=STAGE2):
+    """(present value of years 1..stage1+stage2, present value of everything after) for owner earnings oe0 that
+    grow g for stage1 years, fade in a straight line to tg over stage2 years, then grow tg forever."""
     if r <= tg:
         raise ValueError("discount rate must exceed terminal growth")
     pv, cf = 0.0, oe0
@@ -58,7 +59,13 @@ def dcf_value(oe0, g, r, tg=TERMINAL_G, stage1=STAGE1, stage2=STAGE2):
         gt = g if t <= stage1 else g + (tg - g) * (t - stage1) / stage2
         cf *= 1 + gt
         pv += cf / (1 + r) ** t
-    return pv + cf * (1 + tg) / (r - tg) / (1 + r) ** n
+    return pv, cf * (1 + tg) / (r - tg) / (1 + r) ** n
+
+
+def dcf_value(oe0, g, r, tg=TERMINAL_G, stage1=STAGE1, stage2=STAGE2):
+    """Present value of owner earnings growing g for stage1 years, fading to tg over stage2 years, then tg forever."""
+    explicit, terminal = dcf_parts(oe0, g, r, tg, stage1, stage2)
+    return explicit + terminal
 
 
 def implied_growth(target_pv, oe0, r, tg=TERMINAL_G, lo=-0.30, hi=0.60):
@@ -78,15 +85,20 @@ def implied_growth(target_pv, oe0, r, tg=TERMINAL_G, lo=-0.30, hi=0.60):
     return (lo + hi) / 2, None
 
 
-def cagr(series, years=3):
-    """Growth per year from the value `years` back (or the oldest available) to the latest; newest first."""
-    vals = [v for v in series[: years + 1]]
+def cagr_span(series, years=3):
+    """(growth per year, years back used) from the value `years` back (or the oldest usable) to the latest;
+    newest first. (None, None) when it cannot be computed."""
+    vals = list(series[: years + 1])
     if not vals or not _num(vals[0]) or vals[0] <= 0:
-        return None
+        return None, None
     for back in range(min(years, len(vals) - 1), 0, -1):
         if _num(vals[back]) and vals[back] > 0:
-            return (vals[0] / vals[back]) ** (1 / back) - 1
-    return None
+            return (vals[0] / vals[back]) ** (1 / back) - 1, back
+    return None, None
+
+
+def cagr(series, years=3):
+    return cagr_span(series, years)[0]
 
 
 def verdict(mos_pct):
@@ -132,7 +144,7 @@ def value_stock(f, price, rf=RF_FALLBACK):
     beta_used = _clamp(f["beta"], *BETA_RANGE) if _num(f.get("beta")) else 1.0
     r = rf + beta_used * ERP
     rev = f.get("revenue") or []
-    rev_g = cagr(rev, 3)
+    rev_g, rev_back = cagr_span(rev, 3)
     g_base = _clamp(rev_g, *G_RANGE) if _num(rev_g) else 0.05
     g_bear = max(g_base - G_SPREAD, -0.10)
     g_bull = min(g_base + G_SPREAD, G_BULL_MAX)
@@ -158,6 +170,8 @@ def value_stock(f, price, rf=RF_FALLBACK):
     pos = sum(1 for v in oe_known if v > 0)
     mos = (base - price) / base * 100 if base > 0 else None
 
+    pv_explicit, pv_terminal = dcf_parts(oe[0], g_base, r)
+    sbc0 = sbc[0] if sbc and _num(sbc[0]) else 0.0
     rs = [r - 0.01, r, r + 0.01]
     gs = [g_bear, g_base, g_bull]
     return {
@@ -196,6 +210,18 @@ def value_stock(f, price, rf=RF_FALLBACK):
             "discount_pct": _r(r * 100, 2), "beta_used": _r(beta_used), "terminal_growth_pct": TERMINAL_G * 100,
             "financial_currency": f.get("financial_currency"), "fx_to_trading": f.get("fx_to_trading"),
             "statement_years": f.get("years"),
+        },
+        # every number the dashboard's step-by-step card needs; base = years 1-10 + after year 10 + net cash
+        "breakdown": {
+            "fcf_ps": _r(per_share(fcf[0])), "sbc_ps": _r(per_share(sbc0)),
+            "pv_years_1_10_ps": _r(per_share(pv_explicit)), "pv_terminal_ps": _r(per_share(pv_terminal)),
+            "net_cash_ps": _r(per_share(net_cash)),
+            "terminal_share_pct": _r(pv_terminal / (pv_explicit + pv_terminal) * 100, 0),
+            "eps": _r(eps), "bvps": _r(bvps), "beta_raw": _r(f.get("beta")),
+            "revenue_to_bn": _r(rev[0] * fx / 1e9) if _num(rev_g) else None,
+            "revenue_from_bn": _r(rev[rev_back] * fx / 1e9) if _num(rev_g) else None,
+            "revenue_years": rev_back,
+            "risk_free_pct": _r(rf * 100, 2), "erp_pct": ERP * 100,
         },
     }
 

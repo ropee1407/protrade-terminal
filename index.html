@@ -189,6 +189,74 @@
             <section id="p-value" role="tabpanel" class="pn hidden flex-col gap-6 animate-fade-in pb-8">
                 <div class="card p-6 shadow-lg border-t-2 border-emerald-500" id="value-output"></div>
                 <div class="card p-6 shadow-lg" id="value-detail"></div>
+                <div class="card p-6 shadow-lg" id="value-method">
+                    <details>
+                        <summary class="cursor-pointer select-none text-base font-bold text-white"><i class="ph-fill ph-book-open-text text-emerald-400 mr-1"></i> วิธีคำนวณมูลค่าที่แท้จริง: 5 เทคนิคที่ใช้ <span class="text-xs font-normal text-slate-500">(คลิกเพื่ออ่าน)</span></summary>
+                        <div class="mt-4 text-sm text-slate-300 space-y-5 leading-relaxed">
+                            <p><b class="text-white">แนวคิดหลัก:</b> ธุรกิจมีมูลค่าเท่ากับเงินสดที่จะจ่ายให้เจ้าของในอนาคต คิดลดกลับมาเป็นมูลค่าของวันนี้ ใช้ 1 วิธีเป็นตัวเลขหลัก และอีก 4 วิธีไว้ตรวจสอบ ทั้งหมดคำนวณจากงบการเงินจริง ไม่ใช่ AI ดูตัวเลขจริงของแต่ละหุ้นได้ที่ "ดูการคำนวณทีละขั้น" ในการ์ดด้านบน</p>
+
+                            <div>
+                                <h4 class="text-emerald-300 font-bold mb-1">1. DCF จากกำไรของเจ้าของ (ตัวเลขหลัก)</h4>
+                                <ol class="list-decimal pl-5 space-y-1.5 text-slate-400">
+                                    <li><b class="text-slate-200">กำไรของเจ้าของ</b> = กระแสเงินสดอิสระ (FCF) − ค่าตอบแทนพนักงานที่จ่ายเป็นหุ้น · แนวคิด "owner earnings" ของ Warren Buffett (จดหมายถึงผู้ถือหุ้นปี 1986) ต้องหักค่าตอบแทนเป็นหุ้นเพราะการออกหุ้นใหม่ให้พนักงานทำให้ส่วนของเจ้าของเดิมเจือจาง DCF ทั่วไปมักไม่หัก ทำให้หุ้นเทคดูถูกเกินจริง</li>
+                                    <li><b class="text-slate-200">อัตราการเติบโต</b> = รายได้ที่โตเฉลี่ยต่อปีย้อนหลัง 3 ปี จำกัดไว้ที่ −5% ถึง 20% (บริษัทที่เคยโต 100% ต่อปีจะถูกนับแค่ 20% เพราะแทบไม่มีบริษัทไหนรักษาระดับนั้นได้)</li>
+                                    <li><b class="text-slate-200">การเติบโต 3 ช่วง</b>: ปีที่ 1–5 โตตามอัตรานี้ · ปีที่ 6–10 ค่อย ๆ ลดลงเป็นเส้นตรงจนเหลือ 2.5% · หลังปีที่ 10 โต 2.5% ต่อปีตลอดไป (terminal value ประมาณการเติบโตระยะยาวของเศรษฐกิจรวมเงินเฟ้อ)</li>
+                                    <li><b class="text-slate-200">อัตราคิดลด</b> (ผลตอบแทนที่นักลงทุนต้องการ) = ผลตอบแทนพันธบัตรรัฐบาลสหรัฐ 10 ปี + beta × 5% โดยจำกัด beta ไว้ที่ 0.8 ถึง 1.6 (ไม่มีหุ้นไหนปลอดภัยกว่าตลาดมากขนาดที่ beta ต่ำ ๆ บอก)</li>
+                                    <li><b class="text-slate-200">มูลค่าต่อหุ้น</b> = (มูลค่าปัจจุบันของเงินสดปีที่ 1–10 + มูลค่าปัจจุบันหลังปีที่ 10 + เงินสด − หนี้ทั้งหมด) ÷ จำนวนหุ้น</li>
+                                    <li><b class="text-slate-200">3 กรณี</b>: กรณีแย่ = โตน้อยลง 5 จุด · กรณีกลาง · กรณีดี = โตมากขึ้น 5 จุด</li>
+                                    <li><b class="text-slate-200">Margin of safety</b> = (มูลค่ากลาง − ราคา) ÷ มูลค่ากลาง · แนวคิดของ Benjamin Graham: ซื้อเมื่อราคาต่ำกว่ามูลค่ามากพอ แม้ประเมินพลาดก็ยังไม่ขาดทุน เกณฑ์คลาสสิกคือ 30% คอลัมน์ "ซื้อได้ต่ำกว่า" = มูลค่ากลาง × 0.7</li>
+                                </ol>
+                            </div>
+
+                            <div>
+                                <h4 class="text-emerald-300 font-bold mb-1">2. Reverse DCF: ราคาวันนี้คาดหวังอะไรไว้แล้ว</h4>
+                                <p class="text-slate-400">ใช้สูตรเดียวกันย้อนกลับ: หาอัตราการเติบโตต่อปีใน 5 ปีแรกที่ทำให้มูลค่าเท่ากับราคาวันนี้ (จากหนังสือ <i>Expectations Investing</i> ของ Alfred Rappaport และ Michael Mauboussin) ข้อดีคือไม่ต้องทายอนาคตเอง แค่ตัดสินว่าความคาดหวังของตลาดสมเหตุสมผลไหม ถ้าราคาคาดการเติบโต<b class="text-emerald-300">ต่ำกว่า</b>ที่บริษัทเคยทำได้ คือจุดที่นักลงทุน VI มองหา ถ้า<b class="text-red-300">สูงกว่ามาก</b> บริษัทต้องโตเหนือความคาดหมายถึงจะคุ้มราคา</p>
+                            </div>
+
+                            <div>
+                                <h4 class="text-emerald-300 font-bold mb-1">3. EPV (Earnings Power Value): มูลค่าถ้าไม่โตเลย</h4>
+                                <p class="text-slate-400">กำไรของเจ้าของเฉลี่ย 3 ปี ÷ อัตราคิดลด + เงินสด − หนี้ (แนวคิดของ Bruce Greenwald, Columbia Business School) ตอบคำถามว่าถ้าธุรกิจไม่โตอีกเลย จะมีมูลค่าเท่าไร ราคาส่วนที่เกิน EPV คือเงินที่จ่ายเพื่อการเติบโต สำหรับธุรกิจวัฏจักร EPV ใกล้ความจริงกว่าในช่วงขาลง</p>
+                            </div>
+
+                            <div>
+                                <h4 class="text-emerald-300 font-bold mb-1">4. Graham number</h4>
+                                <p class="text-slate-400">√(22.5 × กำไรต่อหุ้น × มูลค่าทางบัญชีต่อหุ้น) มาจากกฎของ Benjamin Graham: P/E ไม่เกิน 15 และ P/B ไม่เกิน 1.5 (15 × 1.5 = 22.5) เข้มงวดมากเพราะออกแบบสำหรับบริษัทอุตสาหกรรมยุค 1950 หุ้นเทคและหุ้นสุขภาพยุคนี้แทบไม่ผ่าน จึงใช้เป็นเพียงราคาพื้นที่เข้มงวดที่สุด</p>
+                            </div>
+
+                            <div>
+                                <h4 class="text-emerald-300 font-bold mb-1">5. คุณภาพธุรกิจ (คะแนน 4 ข้อ)</h4>
+                                <ul class="list-disc pl-5 space-y-1 text-slate-400">
+                                    <li>ROE ≥ 15%: มีความได้เปรียบในการแข่งขัน</li>
+                                    <li>หนี้สุทธิ ≤ 3 ปีของกำไรเจ้าของ: หนี้ไม่ทำให้ล้ม</li>
+                                    <li>กำไรเจ้าของเป็นบวกทุกปี: ธุรกิจสม่ำเสมอ ไม่ใช่วัฏจักร</li>
+                                    <li>จำนวนหุ้นเพิ่มไม่เกิน 2% ใน 3 ปี: ไม่เจือจางส่วนของเจ้าของ</li>
+                                </ul>
+                                <p class="text-slate-400 mt-1">หุ้นที่ราคาถูกแต่คุณภาพต่ำต้องศึกษาเพิ่มก่อนซื้อ เพราะอาจถูกด้วยเหตุผล (value trap)</p>
+                            </div>
+
+                            <div>
+                                <h4 class="text-slate-200 font-bold mb-1">กรณีพิเศษ</h4>
+                                <ul class="list-disc pl-5 space-y-1 text-slate-400">
+                                    <li><b class="text-slate-300">ETF</b>: ไม่มีกระแสเงินสดของตัวเอง ใช้ earnings yield (1 ÷ P/E) เทียบพันธบัตร 10 ปี ถ้าต่ำกว่าพันธบัตร แปลว่าได้ผลตอบแทนจากกำไรน้อยกว่าดอกเบี้ยไร้ความเสี่ยง (แพงเมื่อเทียบกับดอกเบี้ย)</li>
+                                    <li><b class="text-slate-300">บริษัทที่ยังเผาเงินสด</b>: DCF ใช้ไม่ได้เมื่อกระแสเงินสดติดลบ จึงแสดงว่าเงินสดพอใช้อีกกี่ปีที่อัตราเผาปีล่าสุดแทน</li>
+                                    <li><b class="text-slate-300">งบเป็นสกุลเงินอื่น</b> (เช่น วอนเกาหลี ดอลลาร์แคนาดา): แปลงเป็นสกุลที่ซื้อขายด้วยอัตราแลกเปลี่ยนล่าสุด จำนวนหุ้นใช้มูลค่าตลาด ÷ ราคา ADR จึงคิดมูลค่าต่อ ADR</li>
+                                    <li><b class="text-slate-300">ธุรกิจวัฏจักร</b> (กำไรเจ้าของเคยติดลบใน 4 ปีล่าสุด): ปีล่าสุดอาจเป็นจุดสูงสุด ควรดู EPV ประกอบ</li>
+                                </ul>
+                            </div>
+
+                            <div class="p-3 rounded border border-amber-500/30 bg-amber-500/5">
+                                <h4 class="text-amber-300 font-bold mb-1">ข้อจำกัดที่ต้องรู้</h4>
+                                <ul class="list-disc pl-5 space-y-1 text-slate-400">
+                                    <li>มูลค่าส่วนใหญ่ (มักเกินครึ่ง) มาจากหลังปีที่ 10 เปลี่ยนอัตราคิดลดหรือการเติบโตเล็กน้อย มูลค่าเปลี่ยนมาก จึงมีตาราง sensitivity ให้ดู</li>
+                                    <li>การเติบโตมาจากรายได้ในอดีต ไม่ใช่การพยากรณ์ อดีตไม่รับประกันอนาคต</li>
+                                    <li>บริษัทที่กำลังลงทุนหนัก (เช่น สร้างโรงงานหรือศูนย์ข้อมูล AI) กระแสเงินสดวันนี้ถูกกดไว้ โมเดลจึงให้มูลค่าต่ำกว่าที่ควร ให้อ่านว่า "ราคาต้องการให้การลงทุนนั้นคุ้มค่า" ไม่ใช่มูลค่าที่แม่นยำ</li>
+                                    <li>ข้อมูลจาก Yahoo Finance อาจผิดพลาด ควรตรวจกับงบการเงินของบริษัทก่อนตัดสินใจจริง</li>
+                                </ul>
+                                <p class="text-slate-300 mt-2">สรุป: มูลค่าที่แท้จริงคือ<b>ช่วง</b>ที่สมเหตุสมผล ไม่ใช่ราคาที่แน่นอน ให้ดู reverse DCF เทียบการเติบโตจริง margin of safety และคะแนนคุณภาพไปพร้อมกัน</p>
+                            </div>
+                        </div>
+                    </details>
+                </div>
             </section>
             <section id="p-research" role="tabpanel" class="pn hidden flex-col gap-6 animate-fade-in pb-8">
                 <div class="card p-6 shadow-lg border-t-2 border-amber-500" id="research-output"></div>
@@ -1198,7 +1266,7 @@
             const naRows = na.map(([s, x]) => `<tr data-v="${esc(s)}" class="border-t border-slate-800 hover:bg-slate-800/40 cursor-pointer"><td class="py-2 pr-3 font-bold text-white">${esc(s)}</td><td class="text-right text-slate-200">${money(x.price)}</td><td colspan="9" class="pl-3 text-amber-300/90 font-sans">${esc(x.reason)}${isNum(x.cash_runway_years) ? ` · เงินสดพอเผาได้อีก ~${x.cash_runway_years} ปี` : ''}${isNum(x.pb) ? ` · P/B ${x.pb}` : ''}</td></tr>`).join('');
             const etfRows = etfs.map(([s, x]) => `<tr class="border-t border-slate-800"><td class="py-1.5 pr-3 font-bold text-white">${esc(s)}</td><td class="text-right text-slate-300">${isNum(x.pe) ? x.pe.toFixed(1) : '—'}</td><td class="text-right text-slate-200">${isNum(x.earnings_yield_pct) ? x.earnings_yield_pct.toFixed(2) + '%' : '—'}</td><td class="text-right text-slate-400">${isNum(x.dividend_yield_pct) ? x.dividend_yield_pct.toFixed(2) + '%' : '—'}</td><td class="text-right ${isNum(x.spread_vs_10y_pct) ? (x.spread_vs_10y_pct >= 0 ? 'text-emerald-400' : 'text-red-400') : 'text-slate-500'}">${isNum(x.spread_vs_10y_pct) ? sgn(x.spread_vs_10y_pct) : '—'}</td></tr>`).join('');
             const th = (l, t = '') => `<th class="text-right font-normal pl-3" title="${t}">${l}</th>`;
-            o.innerHTML = head + `<p class="text-xs text-slate-500 mb-3">คำนวณจากงบการเงินจริง ไม่ใช่ AI · ราคา ณ ${esc(V.asof || '—')} · งบดึงเมื่อ ${esc((V.fundamentals_fetched_at || '').slice(0, 10) || '—')} · อัตราคิดลด = พันธบัตรสหรัฐ 10 ปี ${isNum(V.risk_free_pct) ? V.risk_free_pct.toFixed(2) : '—'}% + beta × ${V.erp_pct}%</p>
+            o.innerHTML = head + `<p class="text-xs text-slate-500 mb-3">คำนวณจากงบการเงินจริง ไม่ใช่ AI · ราคา ณ ${esc(V.asof || '—')} · งบดึงเมื่อ ${esc((V.fundamentals_fetched_at || '').slice(0, 10) || '—')} · อัตราคิดลด = พันธบัตรสหรัฐ 10 ปี ${isNum(V.risk_free_pct) ? V.risk_free_pct.toFixed(2) : '—'}% + beta × ${V.erp_pct}% · <button type="button" id="value-method-link" class="text-emerald-300 underline hover:text-emerald-200">วิธีคำนวณ</button></p>
                 <div class="p-3 rounded border text-xs mb-4 ${cheap.length ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200' : 'border-slate-700 bg-slate-950 text-slate-300'}"><i class="ph-fill ph-magnifying-glass mr-1"></i>${cheap.length ? `ราคาต่ำกว่ามูลค่ากลางเกิน ${bar}% (margin of safety แบบ VI): <b>${cheap.map(esc).join(', ')}</b>` : `ยังไม่มีหุ้นตัวไหนที่ราคาต่ำกว่ามูลค่ากลางเกิน ${bar}%`} · จาก ${stocks.length} ตัวที่ประเมินได้${na.length ? ` (${na.length} ตัวประเมินไม่ได้)` : ''}</div>
                 <div class="overflow-x-auto"><table class="w-full text-xs font-mono whitespace-nowrap"><thead class="text-slate-500"><tr>
                     <th class="text-left font-normal pr-3">หุ้น</th>${th('ราคา')}${th('มูลค่า แย่ / กลาง / ดี', 'DCF จากกระแสเงินสดของเจ้าของ 3 กรณีการเติบโต')}${th('MoS', 'margin of safety = (มูลค่ากลาง − ราคา) ÷ มูลค่ากลาง')}${th('ซื้อได้ต่ำกว่า', 'มูลค่ากลาง × (1 − ' + bar + '%)')}${th('ราคาสะท้อนการเติบโต', 'reverse DCF: การเติบโตต่อปีใน 5 ปีแรกที่ราคาวันนี้คาดไว้')}${th('โตจริง 3 ปี', 'รายได้โตเฉลี่ยต่อปี 3 ปีล่าสุด')}${th('EPV ไม่โต', 'มูลค่าถ้าไม่โตเลย: กำไรเจ้าของเฉลี่ย 3 ปี ÷ อัตราคิดลด + เงินสด − หนี้')}${th('Graham', '√(22.5 × EPS × มูลค่าทางบัญชีต่อหุ้น)')}${th('P/E')}${th('คุณภาพ', 'ROE ≥ 15%, หนี้สุทธิ ≤ 3 ปีของกำไร, กำไรเจ้าของบวกทุกปี, ไม่เพิ่มหุ้นเกิน 2%')}
@@ -1208,6 +1276,7 @@
                 <p class="text-[10px] text-slate-500 mb-2">ETF ไม่มีกระแสเงินสดของตัวเอง จึงดู earnings yield (1 ÷ P/E) เทียบพันธบัตร 10 ปี — ติดลบ = ได้ผลตอบแทนจากกำไรน้อยกว่าดอกเบี้ยไร้ความเสี่ยง (แพงเมื่อเทียบกับดอกเบี้ย)</p>
                 <div class="overflow-x-auto"><table class="w-full text-xs font-mono whitespace-nowrap"><thead class="text-slate-500"><tr><th class="text-left font-normal pr-3">ETF</th>${th('P/E')}${th('Earnings yield')}${th('ปันผล')}${th('เทียบพันธบัตร 10 ปี')}</tr></thead><tbody>${etfRows}</tbody></table></div>` : ''}
                 <p class="text-[10px] text-amber-400/80 mt-4">มูลค่าที่แท้จริงขึ้นกับสมมติฐานทั้งหมด (การเติบโต อัตราคิดลด) เปลี่ยนการเติบโต 5 จุด มูลค่าเปลี่ยนได้มาก — ดูตาราง sensitivity ด้านล่าง · งบจาก Yahoo Finance อาจคลาดเคลื่อน · ไม่ใช่คำแนะนำการลงทุน</p>`;
+            $('#value-method-link').onclick = () => { const d = $('#value-method details'); d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
             o.querySelectorAll('tr[data-v]').forEach(tr => tr.onclick = () => {
                 const t = tr.dataset.v;
                 if (!wl.includes(t)) { wl.push(t); try { localStorage.setItem('protrade_watchlist', JSON.stringify(wl)); } catch (e) {} }
@@ -1250,7 +1319,47 @@
                         ${ck(c.no_dilution, `จำนวนหุ้น 3 ปี ${isNum(q.share_change_3y_pct) ? sgn(q.share_change_3y_pct, 1) : '—'} (เกณฑ์ไม่เพิ่มเกิน 2%)`)}
                         <li class="text-slate-400">เงินสดจริงต่อกำไรบัญชี ${isNum(q.cash_conversion) ? q.cash_conversion.toFixed(2) + ' เท่า' : '—'}${isNum(q.cash_conversion) && q.cash_conversion < 0.7 ? ' (ต่ำ: ลงทุนหนักหรือกำไรไม่เป็นเงินสด)' : ''}</li>
                         <li class="text-slate-400">Graham number ${money(x.graham)} · EPV ไม่โต ${isNum(x.epv) ? (x.epv > 0 ? money(x.epv) : 'ติดลบ') : '—'}</li></ul></div>
-                </div>`;
+                </div>
+                ${valueWalkthrough(sym, x, bar)}`;
+        }
+
+        // v4.12.1: the same 10 steps as the method section, with this stock's own numbers (valuation.json "breakdown")
+        function valueWalkthrough(sym, x, bar) {
+            const b = x.breakdown, a = x.assumptions;
+            if (!b) return '';
+            const cur = esc(x.currency || '');
+            const f = v => `<span class="font-mono text-slate-100">${v}</span>`;
+            const pct = v => isNum(v) ? `${v}%` : '—';
+            const step = (n, title, body) => `<li class="flex gap-3"><span class="shrink-0 w-6 h-6 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-[11px] flex items-center justify-center font-bold">${n}</span><div class="min-w-0"><div class="text-slate-200 font-bold">${title}</div><div class="text-slate-400 mt-0.5 leading-relaxed">${body}</div></div></li>`;
+            const fv = x.fair_value, h = a.revenue_growth_3y_pct, g = x.implied_growth_pct;
+            const buy = fv.base * (1 - bar / 100);
+            const betaNote = isNum(b.beta_raw) && Math.abs(b.beta_raw - a.beta_used) > 0.005 ? ` (beta จริง ${b.beta_raw} ปรับเข้ากรอบ 0.8–1.6)` : '';
+            const signed = v => `${v >= 0 ? '+' : '−'} ${money(Math.abs(v))}`;
+            const growthStep = a.growth_assumed || !isNum(b.revenue_from_bn)
+                ? `ไม่มีข้อมูลรายได้ย้อนหลัง จึงสมมติ ${f(pct(a.growth_pct.base))} ต่อปี`
+                : `รายได้ ${f(num(b.revenue_from_bn, 2))} → ${f(num(b.revenue_to_bn, 2))} พันล้าน ${cur} ใน ${b.revenue_years} ปี = โต ${f(pct(h))} ต่อปี → ใช้ ${f(pct(a.growth_pct.base))}${h !== a.growth_pct.base ? ' (จำกัดไว้ที่ −5% ถึง 20%)' : ''}`;
+            const epvStep = !isNum(x.epv) ? 'กำไรเจ้าของเฉลี่ย 3 ปีติดลบ จึงคำนวณไม่ได้'
+                : `กำไรเจ้าของเฉลี่ย 3 ปี ${money(a.owner_earnings_avg3_ps)} ÷ ${pct(a.discount_pct)} ${signed(b.net_cash_ps)} (เงินสด − หนี้) = ${f(money(x.epv))}`
+                  + (x.epv <= 0 ? ' · ติดลบเพราะหนี้สุทธิมากกว่ามูลค่าของกำไรปัจจุบัน' : x.epv < x.price ? ` · จากราคา ${money(x.price)} มี ${f(money(x.price - x.epv))} ที่จ่ายเพื่อการเติบโต` : ' · ราคาต่ำกว่ามูลค่าแม้ไม่โตเลย');
+            return `<details class="mt-6 border-t border-slate-800 pt-4"><summary class="cursor-pointer select-none text-sm font-bold text-emerald-300"><i class="ph-bold ph-calculator mr-1"></i>ดูการคำนวณทีละขั้นของ ${esc(sym)}</summary>
+                <ol class="mt-4 space-y-4 text-xs">
+                    ${step(1, 'กำไรของเจ้าของ (owner earnings)', `กระแสเงินสดอิสระ ${f(money(b.fcf_ps))} − ค่าตอบแทนพนักงานที่จ่ายเป็นหุ้น ${f(money(b.sbc_ps))} = ${f(money(a.owner_earnings_ps))} ต่อหุ้น (งบปี ${esc((a.statement_years || [])[0] || '—')})`)}
+                    ${step(2, 'อัตราการเติบโต', growthStep)}
+                    ${step(3, 'การเติบโต 3 ช่วง', `ปีที่ 1–5 โต ${f(pct(a.growth_pct.base))} ต่อปี · ปีที่ 6–10 ค่อย ๆ ลดลงจนเหลือ ${f(pct(a.terminal_growth_pct))} · หลังปีที่ 10 โต ${f(pct(a.terminal_growth_pct))} ต่อปีตลอดไป`)}
+                    ${step(4, 'อัตราคิดลด', `พันธบัตรสหรัฐ 10 ปี ${f(pct(b.risk_free_pct))} + beta ${f(a.beta_used)} × ${b.erp_pct}% = ${f(pct(a.discount_pct))}${betaNote}`)}
+                    ${step(5, 'รวมเป็นมูลค่าต่อหุ้น', `<table class="font-mono mt-1"><tbody>
+                        <tr><td class="pr-6 py-0.5">มูลค่าปัจจุบันของเงินสดปีที่ 1–10</td><td class="text-right text-slate-200">${money(b.pv_years_1_10_ps)}</td></tr>
+                        <tr><td class="pr-6 py-0.5">มูลค่าปัจจุบันหลังปีที่ 10 (terminal value)</td><td class="text-right text-slate-200">${money(b.pv_terminal_ps)}</td></tr>
+                        <tr><td class="pr-6 py-0.5">เงินสด − หนี้ทั้งหมด</td><td class="text-right ${b.net_cash_ps < 0 ? 'text-red-300' : 'text-emerald-300'}">${signed(b.net_cash_ps)}</td></tr>
+                        <tr class="border-t border-slate-700"><td class="pr-6 pt-1 text-slate-200">มูลค่ากลางต่อหุ้น</td><td class="text-right pt-1 text-emerald-300 font-bold">${money(fv.base)}</td></tr></tbody></table>
+                        <div class="mt-1">${b.terminal_share_pct}% ของมูลค่าธุรกิจมาจากหลังปีที่ 10 จึงอ่อนไหวต่อสมมติฐานมาก (ดูตาราง sensitivity ด้านบน)</div>`)}
+                    ${step(6, '3 กรณี', `โต ${pct(a.growth_pct.bear)} → ${f(money(fv.bear))} · โต ${pct(a.growth_pct.base)} → ${f(money(fv.base))} · โต ${pct(a.growth_pct.bull)} → ${f(money(fv.bull))}`)}
+                    ${step(7, 'Margin of safety', `(${money(fv.base)} − ${money(x.price)}) ÷ ${money(fv.base)} = ${f(sgn(x.margin_of_safety_pct, 1))} · ราคาที่ให้ margin of safety ${bar}% = ${money(fv.base)} × ${(1 - bar / 100).toFixed(1)} = ${f(money(buy))}`)}
+                    ${step(8, 'Reverse DCF', isNum(g) ? `ที่ราคา ${money(x.price)} ตลาดคาดการเติบโต ${f((x.implied_growth_edge === 'above' ? 'มากกว่า ' : x.implied_growth_edge === 'below' ? 'น้อยกว่า ' : '') + g.toFixed(1) + '%')} ต่อปีใน 5 ปีแรก เทียบกับที่เคยโตจริง ${f(pct(h))}` : 'คำนวณไม่ได้ (มูลค่าตลาดต่ำกว่าเงินสดสุทธิ)')}
+                    ${step(9, 'EPV: มูลค่าถ้าไม่โตเลย', epvStep)}
+                    ${step(10, 'Graham number', isNum(x.graham) ? `√(22.5 × กำไรต่อหุ้น ${money(b.eps)} × มูลค่าทางบัญชีต่อหุ้น ${money(b.bvps)}) = ${f(money(x.graham))}` : 'คำนวณไม่ได้ (กำไรต่อหุ้นหรือมูลค่าทางบัญชีติดลบ)')}
+                </ol>
+                <p class="text-[10px] text-slate-500 mt-3">ตัวเลขปัดเศษ ผลรวมอาจคลาดเคลื่อนเล็กน้อย · อ่านคำอธิบายแต่ละเทคนิคได้ที่ "วิธีคำนวณ" ด้านล่าง</p></details>`;
         }
 
         // v4.8: data/research.json from scripts/long_research.py (monthly). Index/factor level, not per stock.

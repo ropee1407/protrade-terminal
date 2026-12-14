@@ -1,4 +1,4 @@
-# ProTrade | 6-in-1 Self-Evolving Quant Terminal (GitHub Edition v4.12.0)
+# ProTrade | 6-in-1 Self-Evolving Quant Terminal (GitHub Edition v4.12.1)
 
 [![Tests](https://github.com/ropee1407/protrade-terminal/actions/workflows/tests.yml/badge.svg)](https://github.com/ropee1407/protrade-terminal/actions/workflows/tests.yml)
 
@@ -93,6 +93,8 @@
   - **EPV** (no growth at all), **Graham number** √(22.5 × EPS × book value per share), P/E, P/owner earnings, P/B;
   - **quality**: ROE ≥ 15%, net debt ≤ 3 years of owner earnings, owner earnings positive every year (otherwise flagged cyclical: the latest year may be a peak), no more than 2% dilution in 3 years;
   - a sensitivity grid (discount ±1 point × the three growth cases).
+
+  The tab explains all five techniques in Thai (*วิธีคำนวณ*), with their sources and limits, and each stock's card has a 10-step calculation with its own numbers (*ดูการคำนวณทีละขั้น*), from the `breakdown` in `data/valuation.json`.
 
   Companies still burning cash (e.g. OKLO) are not valued; the tab shows their cash runway instead. ETFs get earnings yield (1 ÷ P/E) vs the 10-year Treasury. Statements in another currency (SK hynix in KRW, Cameco in CAD) are converted at the latest FX rate, and per-share values use market cap ÷ price, so ADRs come out per ADR. `.github/workflows/protrade_value.yml` refreshes the statements every Saturday (or Run workflow by hand, no Gemini quota) into `data/fundamentals.json`; the daily run re-prices `data/valuation.json` with each day's close. The Overview table has a MoS column. On 11 Dec 2026 only BSX cleared the 30% bar (+36%); LLY's price implied about 55% growth a year for 5 years against 32% in the past 3.
 

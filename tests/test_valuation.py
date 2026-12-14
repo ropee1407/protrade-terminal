@@ -1,4 +1,4 @@
-"""v4.12.0: value-investor valuation (scripts/valuation.py), checked by hand. No network."""
+"""v4.12: value-investor valuation (scripts/valuation.py), checked by hand. No network."""
 import json
 import math
 import os
@@ -63,6 +63,16 @@ def test_stock_value_by_hand():
     assert out["implied_growth_pct"] < 0
     assert out["checks"] == {"roe_15": True, "debt_3y": True, "always_positive": True, "no_dilution": True}
     assert out["sensitivity"]["values"][1][1] == out["fair_value"]["base"]
+
+
+def test_breakdown_adds_up_to_the_base_value():
+    out = v.value_stock(stock(debt=300.0, cash=100.0, revenue=[133.1, 121.0, 110.0, 100.0]), 10.0, rf=0.05)
+    b, base = out["breakdown"], out["fair_value"]["base"]
+    assert b["pv_years_1_10_ps"] + b["pv_terminal_ps"] + b["net_cash_ps"] == pytest.approx(base, abs=0.02)
+    assert b["net_cash_ps"] == -2.0 and b["fcf_ps"] == 1.1 and b["sbc_ps"] == 0.1
+    assert (b["revenue_from_bn"], b["revenue_to_bn"], b["revenue_years"]) == (0.0, 0.0, 3)  # tiny test company
+    assert b["eps"] == 1.2 and b["bvps"] == 6.0 and 0 < b["terminal_share_pct"] < 100
+    assert v.cagr_span([121.0, 110.0, None]) == (pytest.approx(0.10), 1)
 
 
 def test_debt_lowers_value_and_fx_converts():

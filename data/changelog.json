@@ -1,5 +1,5 @@
 {
-  "version": "v4.12.0",
+  "version": "v4.12.1",
   "flags": {
     "disclaimer_footer": true
   },
@@ -24,7 +24,8 @@
     "ov-desk",
     "p-value",
     "value-output",
-    "value-detail"
+    "value-detail",
+    "value-method"
   ],
   "required_functions": [
     "loadData",
@@ -49,9 +50,20 @@
     "openBookLine",
     "renderValue",
     "valueDetail",
-    "valueRange"
+    "valueRange",
+    "valueWalkthrough"
   ],
   "entries": [
+    {
+      "date": "2026-12-14",
+      "version": "v4.12.1",
+      "changed": [
+        "index.html (Value tab: a Thai explanation of the five techniques with formulas, sources (Buffett, Graham, Greenwald, Rappaport and Mauboussin), special cases and limits; each stock's card has a 10-step calculation with its own numbers)",
+        "scripts/valuation.py (dcf_parts splits the value into years 1-10 and after year 10; each stock gets a breakdown: FCF and stock pay per share, net cash, terminal share, EPS, book value, raw beta, the revenue used for growth)",
+        "tests/test_valuation.py (the breakdown adds up to the base value)"
+      ],
+      "why": "The value number is only useful if you can see how it was made and argue with each assumption."
+    },
     {
       "date": "2026-12-14",
       "version": "v4.12.0",
