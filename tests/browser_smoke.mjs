@@ -1,0 +1,129 @@
+// Browser check of the dashboard (v4.15): node tests/browser_smoke.mjs
+// Serves the repo on localhost, opens index.html with the committed data/ in Chromium at desktop and phone size,
+// clicks every tab and fails on:
+// - a JavaScript error, or a local file that fails to load (other than months with no data yet)
+// - a tab whose panel is missing or empty, or a page that scrolls sideways
+// - a class used on the page that has no CSS rule (assets/app.css must be rebuilt when classes change)
+// Outside requests (TradingView, fonts, icons) are blocked so the result does not depend on other sites.
+// Uses Playwright's Chromium; PW_CHANNEL=msedge or chrome uses an installed browser instead.
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const TYPES = {
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css',
+  '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json',
+};
+// classes that are hooks for scripts or Tailwind's group marker, not styles
+const NO_CSS_OK = new Set(['pn', 'group', 'peer', 'dark', 'tradingview-widget-container__widget']);
+const VIEWPORTS = [['desktop', { width: 1280, height: 800 }], ['phone', { width: 375, height: 812 }]];
+
+const server = http.createServer((req, res) => {
+  const p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+  const file = path.join(root, p === '/' ? 'index.html' : p);
+  if (!file.startsWith(root) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); res.end(); return; }
+  res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream' });
+  fs.createReadStream(file).pipe(res);
+});
+await new Promise((r) => server.listen(0, '127.0.0.1', r));
+const base = `http://127.0.0.1:${server.address().port}/`;
+
+const failures = [];
+const fail = (where, msg) => failures.push(`[${where}] ${msg}`);
+const browser = await chromium.launch(process.env.PW_CHANNEL ? { channel: process.env.PW_CHANNEL } : {});
+
+try {
+  for (const [name, viewport] of VIEWPORTS) {
+    const context = await browser.newContext({ viewport, isMobile: name === 'phone', hasTouch: name === 'phone' });
+    await context.route('**/*', (route) => (route.request().url().startsWith(base) ? route.continue() : route.abort()));
+    const page = await context.newPage();
+    page.on('pageerror', (e) => fail(name, `JavaScript error: ${e.message}`));
+    page.on('console', (m) => {
+      if (m.type() === 'error' && !/Failed to load resource|ERR_FAILED/.test(m.text())) fail(name, `console error: ${m.text().slice(0, 200)}`);
+    });
+    page.on('response', (r) => {
+      const url = r.url();
+      // monthly history/price files are probed by month; a month with no data yet is a normal 404
+      if (url.startsWith(base) && r.status() >= 400 && !/data\/(history|prices)\//.test(url)) fail(name, `${r.status()} ${url.slice(base.length)}`);
+    });
+
+    await page.goto(base + 'index.html', { waitUntil: 'load' });
+    await page.waitForFunction(() => document.querySelector('#h1')?.textContent?.trim() !== '---', null, { timeout: 15000 })
+      .catch(() => fail(name, 'data never loaded (ticker heading still "---")'));
+    await page.waitForTimeout(500);
+
+    const tabs = await page.$$eval('#tabs button[data-t]', (bs) => bs.map((b) => [b.dataset.t, b.innerText.trim().split('\n')[0]]));
+    if (tabs.length < 6) fail(name, `only ${tabs.length} tabs found`);
+    for (const [t, label] of tabs) {
+      await page.click(`#tabs button[data-t="${t}"]`);
+      await page.waitForTimeout(400);
+      const r = await page.evaluate(() => {
+        const shown = [...document.querySelectorAll('section.pn')].filter((s) => !s.classList.contains('hidden') && s.offsetHeight > 0);
+        const main = document.querySelector('main');
+        return { panels: shown.map((s) => s.id), text: shown.map((s) => s.innerText.trim().length),
+                 sideways: main ? main.scrollWidth - main.clientWidth : 0, pageSideways: document.documentElement.scrollWidth - window.innerWidth };
+      });
+      if (r.panels.length !== 1) fail(name, `tab "${label}" shows ${r.panels.length} panels (${r.panels.join(', ')})`);
+      else if (r.text[0] < 80) fail(name, `tab "${label}" panel #${r.panels[0]} is nearly empty (${r.text[0]} characters)`);
+      if (r.sideways > 1 || r.pageSideways > 1) fail(name, `tab "${label}" scrolls sideways by ${Math.max(r.sideways, r.pageSideways)}px`);
+
+      if (t === 'value') {
+        const row = await page.$('#value-output tr[data-v]');
+        if (!row) fail(name, 'Value tab has no stock rows');
+        else {
+          await row.click();
+          await page.waitForTimeout(300);
+          const detail = await page.$eval('#value-detail', (d) => d.innerText);
+          if (!/MoS/.test(detail)) fail(name, 'clicking a Value row did not show its detail card');
+        }
+        const bt = await page.$eval('#value-backtest', (d) => d.innerText.length);
+        if (bt < 500) fail(name, 'Value tab backtest panel is empty');
+      }
+    }
+
+    if (name === 'desktop') {
+      // every class on the page (after visiting all tabs) must have a rule in our own stylesheet
+      const missing = await page.evaluate((ok) => {
+        const selectors = [];
+        const walk = (rules) => {
+          for (const rule of rules) {
+            if (rule.cssRules) walk(rule.cssRules);
+            if (rule.selectorText) selectors.push(rule.selectorText);
+          }
+        };
+        for (const sheet of document.styleSheets) {
+          if (sheet.href && !sheet.href.startsWith(location.origin)) continue;
+          try { walk(sheet.cssRules); } catch (e) { /* unreadable sheet */ }
+        }
+        const all = selectors.join(' ') + ' ';
+        // selectors are serialized like CSS.escape (".\\32 xl\\:grid-cols-2"), so compare in that form
+        const has = (c) => {
+          const needle = '.' + CSS.escape(c);
+          for (let i = all.indexOf(needle); i >= 0; i = all.indexOf(needle, i + 1)) {
+            if (!/[\w\\-]/.test(all[i + needle.length])) return true;
+          }
+          return false;
+        };
+        const used = new Set();
+        document.querySelectorAll('[class]').forEach((el) => el.classList.forEach((c) => used.add(c)));
+        return [...used].filter((c) => !ok.includes(c) && !/^ph(-|$)/.test(c) && !has(c)).sort();
+      }, [...NO_CSS_OK]);
+      if (missing.length) fail(name, `${missing.length} classes have no CSS (run npm run build:css or add them to the safelist): ${missing.slice(0, 25).join(' ')}`);
+    }
+    console.log(`${name}: ${tabs.length} tabs checked`);
+    await context.close();
+  }
+} finally {
+  await browser.close();
+  server.close();
+}
+
+if (failures.length) {
+  console.error(failures.map((f) => 'FAIL ' + f).join('\n'));
+  console.error(`${failures.length} browser check(s) failed`);
+  process.exit(1);
+}
+console.log('browser checks OK');

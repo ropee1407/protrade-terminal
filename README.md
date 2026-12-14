@@ -1,4 +1,4 @@
-# ProTrade | 6-in-1 Self-Evolving Quant Terminal (GitHub Edition v4.14.0)
+# ProTrade | 6-in-1 Self-Evolving Quant Terminal (GitHub Edition v4.15.0)
 
 [![Tests](https://github.com/ropee1407/protrade-terminal/actions/workflows/tests.yml/badge.svg)](https://github.com/ropee1407/protrade-terminal/actions/workflows/tests.yml)
 
@@ -11,7 +11,7 @@
 1. **`.github/workflows/protrade_daily.yml`** is scheduled every hour (at :23), or runs on demand from the Actions tab. GitHub started this repo's scheduled runs 8–16 hours late in December 2026, so one fixed time could not be relied on. The first step, `scripts/schedule_gate.py` (standard library only), decides whether a new trading day is due. If it is, the run installs dependencies and runs `scripts/run_protrade.py`, so the data should land within a few hours of the US close instead of the next afternoon. Otherwise the run stops in seconds and writes nothing, which also means it makes no commit. A day that ends `failed` or `partial` is retried at most 3 times (`attempts` in `data/heartbeat.json`); after that the run waits for the next trading day or a manual `force_run`.
 2. The script pulls 1 year of prices with `yfinance`, computes multi-timeframe indicators and a rules baseline (`scripts/quant_features.py`), scores past calls, then asks Gemini for a macro review + 4 micro batches and writes JSON into `data/`.
 3. The workflow commits the updated `data/` back to `main`.
-4. **`index.html`** (served by GitHub Pages) reads those JSON files and renders the terminal. `protrade_terminal.html` only redirects to `index.html`.
+4. **`index.html`** (served by GitHub Pages) reads those JSON files and renders the terminal. `protrade_terminal.html` only redirects to `index.html`. Its styles are a prebuilt file, `assets/app.css` (v4.15); it can be added to a phone's home screen and shows a preview card when the link is shared.
 
 ## How the analysis keeps itself honest (v4.3–v4.8)
 
@@ -127,6 +127,20 @@
 3. **Enable Pages:** Settings → Pages → Deploy from a branch → `main` / `/ (root)`.
 4. **First run:** Actions → *ProTrade Daily Autonomous Quant Run* → Run workflow → `force_run = true`.
 
+### Optional: an outside hourly trigger (recommended)
+
+GitHub's own scheduler is the weak link: in December 2026 it ran this repo's jobs 8–16 hours late, and after the switch to hourly it did not start a single run for over 12 hours. A free outside scheduler can start the same workflow every hour. Extra starts cost nothing: the gate stops in seconds when the day is already done, and the `protrade-daily` concurrency group stops two runs overlapping.
+
+1. **Create a token** (only you can do this): GitHub → Settings → Developer settings → Personal access tokens → *Fine-grained tokens* → Generate new token. Repository access: *Only select repositories* → `protrade-terminal`. Permissions → Repository → **Actions: Read and write** (nothing else). Pick an expiry, e.g. 1 year, and note the date.
+2. **Create the job** at a scheduler such as cron-job.org: every hour at minute **41** (away from GitHub's :23), and under *Advanced*:
+   - URL: `https://api.github.com/repos/ropee1407/protrade-terminal/actions/workflows/protrade_daily.yml/dispatches`
+   - Method: `POST`
+   - Headers: `Accept: application/vnd.github+json`, `Authorization: Bearer <your token>`, `X-GitHub-Api-Version: 2022-11-28`
+   - Body: `{"ref":"main"}`
+3. **Test it** with the scheduler's *Test run*: GitHub answers `204`, and a run with event `workflow_dispatch` appears under Actions, normally ending in seconds with "no new trading day".
+
+The token can only start and read workflow runs of this one repository. Keep it in the scheduler only, never in the repo. If it leaks, delete it on the same GitHub page.
+
 ### Workflow settings (env in `protrade_daily.yml`)
 
 | Variable | Default | Meaning |
@@ -162,6 +176,17 @@ python -m http.server 8000
 
 Then open http://localhost:8000.
 
+### Dashboard styles and browser check (v4.15)
+
+The page no longer compiles Tailwind in each visitor's browser. `assets/app.css` is built from the classes used in `index.html` (`tailwind.config.js`, `assets/tailwind.in.css`), so after adding or changing classes rebuild it and commit it:
+
+```powershell
+npm ci
+npm run build:css
+```
+
+A class put together at runtime (for example `text-${align}`) is invisible to the build: add it to `safelist` in `tailwind.config.js`. The browser check below fails on any class without CSS, so a miss can't reach the site unnoticed.
+
 ## Tests
 
 `.github/workflows/tests.yml` runs on every push and pull request. Run the same checks locally:
@@ -171,6 +196,7 @@ pip install -r requirements.txt -r requirements-dev.txt
 python -m pytest -q
 node tests/check_web.js
 node tests/check_desk.js
+npm ci; npm run test:browser   # needs Playwright's Chromium (npx playwright install chromium), or set $env:PW_CHANNEL = "msedge"
 ```
 
 - `tests/test_events.py` covers earnings-date and headline parsing (old and new Yahoo formats), the horizon cap, and best-effort fetching.
@@ -205,6 +231,7 @@ node tests/check_desk.js
   - every `data/**/*.json` file is strict JSON;
   - every inline dashboard script is valid JavaScript;
   - the element ids and functions listed in `data/changelog.json` still exist.
+- `tests/browser_smoke.mjs` (v4.15) opens the real page with the committed `data/` in Chromium, at desktop and phone size, and clicks every tab. It fails on a JavaScript error, a local file that fails to load, a missing or empty tab, a page that scrolls sideways, a Value row whose detail card doesn't open, or a class with no CSS. Outside sites (TradingView, fonts, icons) are blocked, so it doesn't depend on them. CI also rebuilds `assets/app.css` and fails if the committed file is out of date.
 
 ## Files
 
@@ -223,6 +250,9 @@ node tests/check_desk.js
 | `scripts/long_research.py` → `data/research.json` | Long-history pattern tests with a 2005 holdout (monthly workflow `protrade_research.yml`) |
 | `scripts/alert.py` | Opens / comments on / closes the `bot-alert` GitHub Issue after each run |
 | `tests/` | Offline tests and dashboard checks (see *Tests*) |
+| `assets/app.css` ← `assets/tailwind.in.css`, `tailwind.config.js` | Prebuilt dashboard styles (`npm run build:css`; CI fails if stale) |
+| `assets/icon*.{svg,png}`, `assets/og.png`, `manifest.webmanifest` | Home-screen icon, app manifest, link-preview card |
+| `package.json`, `package-lock.json` | Node tools for the build and browser check only (Tailwind CLI, Playwright); the pipeline doesn't use node |
 | `data/watchlist.json` | Tickers, benchmarks, sectors, `tv_exchange` (TradingView exchange per ticker: add one when you add a ticker, or the dashboard's Technical Analysis gauge can't load it), and any one-off market closures. **Must be strict JSON — no trailing commas**, or the daily run crashes. |
 | `scripts/market_calendar.py` → `data/market_calendar.json` | NYSE holidays and 1 pm early closes, computed from the exchange's rules for last, this and next year on every run. Nothing to update each December. A closure that isn't a regular holiday (e.g. a national day of mourning) goes in `holidays` in `watchlist.json` and is merged in. |
 | `data/config.json` | Strategy parameters and their allowed bounds |

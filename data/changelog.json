@@ -1,5 +1,5 @@
 {
-  "version": "v4.14.0",
+  "version": "v4.15.0",
   "flags": {
     "disclaimer_footer": true
   },
@@ -54,9 +54,22 @@
     "valueRange",
     "valueWalkthrough",
     "renderValueBacktest",
-    "valueHistory"
+    "valueHistory",
+    "loadTvLib"
   ],
   "entries": [
+    {
+      "date": "2026-12-14",
+      "version": "v4.15.0",
+      "changed": [
+        "index.html (styles from a prebuilt assets/app.css instead of compiling Tailwind in each browser; only the 4 icon weights used, pinned with integrity hashes; TradingView's tv.js loads when the Technical tab first opens; delete buttons have names for screen readers; description, link-preview and home-screen tags)",
+        "assets/ (app.css built by npm run build:css from tailwind.in.css + tailwind.config.js; icon.svg, icon-192/512.png, og.png), manifest.webmanifest",
+        "tests/browser_smoke.mjs (new: Chromium opens every tab at desktop and phone size with the committed data; fails on JS errors, failed local files, empty tabs, sideways scrolling, a Value detail that doesn't open, or classes without CSS)",
+        ".github/workflows/tests.yml (rebuilds the CSS and fails if stale; runs the browser check)",
+        "README.md (how to add an outside hourly trigger with a fine-grained token; build and browser-check instructions)"
+      ],
+      "why": "A review found the site depended on three outside scripts before anything showed (one compiling styles in the browser, which its maker says not to do on a live site), and nothing tested the page itself: every visual check had been done by hand. GitHub's scheduler also failed to start any hourly run for 12+ hours; the outside trigger needs a token only the owner can create, so it is documented."
+    },
     {
       "date": "2026-12-14",
       "version": "v4.14.0",

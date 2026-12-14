@@ -5,34 +5,31 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="referrer" content="same-origin">
     <title>ProTrade | 6-Agent Terminal</title>
-    <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-    <script src="https://unpkg.com/@phosphor-icons/web@2.1.1"></script>
-    <script src="https://s3.tradingview.com/tv.js"></script>
+    <meta name="description" content="ระบบวิเคราะห์หุ้นสหรัฐด้วย AI ทุกวันทำการ: มุมมองขาขึ้น/ขาลง ผลงานย้อนหลังแบบตรวจสอบได้ พอร์ตจำลอง และมูลค่าที่แท้จริงแบบ VI">
+    <meta name="theme-color" content="#0a0f1c">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="ProTrade Terminal">
+    <meta property="og:description" content="AI วิเคราะห์หุ้นสหรัฐทุกวันทำการ พร้อมผลงานย้อนหลัง พอร์ตจำลอง และมูลค่าที่แท้จริงแบบ VI">
+    <meta property="og:url" content="https://ropee1407.github.io/protrade-terminal/">
+    <meta property="og:image" content="https://ropee1407.github.io/protrade-terminal/assets/og.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="assets/icon-192.png">
+    <!-- v4.15: styles are built once (npm run build:css, assets/app.css below) instead of compiled in every visitor's browser;
+         only the 4 icon weights the page uses, pinned with integrity hashes; TradingView loads when its tab opens -->
+    <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css" integrity="sha384-6p9AefaqUhEVheRlj1mpAkbngHXy9mbYMrIdcIt4Jlc9lOLIablJq3bBsLOjGwZ7" crossorigin="anonymous">
+    <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/bold/style.css" integrity="sha384-nblAP2mo2pVPyMQZDw9Xy9Cwgs9lowushAYep4w5+Q9kF4Ibf3n0B/gCMVdR+Vqy" crossorigin="anonymous">
+    <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/fill/style.css" integrity="sha384-pPVoXE8ft+zxKtxIDDI7SfTK6y95NHm4qa+hKEg/hs8VkjW5IP+9/dGOPCbDpUPl" crossorigin="anonymous">
+    <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/duotone/style.css" integrity="sha384-UVFvhZP7fWAENUPOoq61rJg5ef6QZW0k5vpAn71041/QS4STvUcJQCGNhStZLGx9" crossorigin="anonymous">
+    <!-- after the icon sheets: their .ph { line-height: 1 } must lose to text-xl etc., as it did with the CDN build -->
+    <link rel="stylesheet" href="assets/app.css">
     <script src="desk.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
-    <script>
-        tailwind.config = { darkMode: 'class', theme: { extend: { fontFamily: { sans: ['Inter', 'sans-serif'], mono: ['JetBrains Mono', 'monospace'] }, colors: { slate: { 850: '#151e2e', 950: '#020617' }, term: '#0a0f1c' } } } }
-    </script>
-    <style type="text/tailwindcss">
-        @layer components {
-            .card { @apply bg-slate-900 border border-slate-800 rounded-lg }
-            .btn { @apply bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white px-4 py-2 rounded font-bold text-sm flex items-center gap-2 transition-all }
-            .btn2 { @apply bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 px-3 py-1.5 rounded text-xs transition-colors }
-            .tab { @apply py-3 text-sm font-medium text-slate-400 border-b-2 border-transparent hover:text-slate-200 flex items-center gap-2 whitespace-nowrap transition-colors }
-            .tab[aria-selected=true] { @apply text-blue-400 border-blue-500 }
-            .inp { @apply w-full bg-slate-950 border border-slate-700 rounded px-3 py-1.5 text-xs font-mono text-white focus:outline-none focus:border-blue-500 }
-            .progress-fill { transition: width 1s cubic-bezier(0.4, 0, 0.2, 1); }
-        }
-        .hide-scrollbar::-webkit-scrollbar { display: none; }
-        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-        .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
-        .custom-scrollbar::-webkit-scrollbar-track { background: #0f172a; }
-        .custom-scrollbar::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
-        html { scroll-behavior: smooth; }
-        #settings-backdrop { background-color: rgba(0, 0, 0, 0.5); backdrop-filter: blur(2px); }
-    </style>
 </head>
 <body class="bg-term text-slate-200 font-sans h-dvh w-full overflow-hidden flex flex-col md:flex-row antialiased selection:bg-blue-500/30 relative">
 
@@ -662,7 +659,9 @@
 
                 const d = document.createElement('button');
                 d.className = 'p-2 text-slate-600 hover:text-red-400 opacity-0 md:opacity-100 group-hover:opacity-100';
-                d.innerHTML = '<i class="ph-fill ph-trash"></i>';
+                d.innerHTML = '<i class="ph-fill ph-trash" aria-hidden="true"></i>';
+                d.setAttribute('aria-label', `ลบ ${t} ออกจาก watchlist`);
+                d.title = `ลบ ${t}`;
                 d.onclick = () => del(t);
 
                 li.classList.add('group'); li.append(b, d); ul.append(li);
@@ -760,12 +759,30 @@
             return ex ? `${ex}:${sym}` : null;
         }
 
-        function loadTab() {
+        // tv.js is only needed for the Technical chart, so it loads the first time that tab opens (v4.15)
+        let tvLib = null;
+        function loadTvLib() {
+            if (window.TradingView) return Promise.resolve(true);
+            if (!tvLib) tvLib = new Promise(res => {
+                const s = document.createElement('script');
+                s.src = 'https://s3.tradingview.com/tv.js';
+                s.onload = () => res(!!window.TradingView);
+                s.onerror = () => { tvLib = null; res(false); };
+                document.head.append(s);
+            });
+            return tvLib;
+        }
+
+        async function loadTab() {
             if (loaded[tab] === cur) return;
             const tvSym = tvSymbol(cur);
             const o = { colorTheme: 'dark', isTransparent: true, width: '100%', height: '100%', symbol: tvSym || cur };
             if (tab === 'technical') {
                 const c = $('#tv-chart'); c.replaceChildren();
+                loaded[tab] = cur;
+                const sym = cur;
+                if (!(await loadTvLib())) loaded[tab] = null;
+                if (tab !== 'technical' || cur !== sym) { loaded.technical = null; return; }  // the user moved on while tv.js loaded
                 if (window.TradingView) {
                     try {
                         new TradingView.widget({ autosize: true, symbol: tvSym || cur, interval: 'D', timezone: 'Etc/UTC', theme: 'dark', style: '1', locale: 'en', enable_publishing: false, backgroundColor: '#020617', gridColor: '#1e293b', container_id: 'tv-chart', toolbar_bg: '#0f172a' });

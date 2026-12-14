@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """
 ProTrade 6-in-1 Self-Evolving Quant System Runner
+v4.15.0: dashboard CSS built once, browser test of every tab in CI, installable on phones (no pipeline change)
 v4.14.0: valuation uses one 9% discount rate (backtest: the bond-yield-linked rate made verdicts follow rates)
 v4.13.0: scripts/value_backtest.py tests the value method on SEC filings 2010-2025 (dashboard only, run by hand)
 v4.12.1: valuation.json carries a per-stock breakdown for the Thai step-by-step card on the Value tab
@@ -57,7 +58,7 @@ ET = ZoneInfo("America/New_York")
 BKK = ZoneInfo("Asia/Bangkok")
 DATA_DIR = "data"
 PROMPT_VERSION = "v4.11"
-SYSTEM_VERSION = "v4.14.0-Value"
+SYSTEM_VERSION = "v4.15.0-Value"
 PRICE_HISTORY_PERIOD = "2y"  # SMA200 + 52-week range, and ~1.7 years of rules backtest after warm-up
 
 TRACK_WINDOW_MONTHS = 12   # track record / confidence cap look back this far

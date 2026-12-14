@@ -35,3 +35,23 @@ jobs:
 
       - name: Desk math checks
         run: node tests/check_desk.js
+
+      # v4.15: the dashboard's CSS is built from the classes in index.html, and a real browser opens every tab
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Install dashboard tools
+        run: npm ci
+
+      - name: Built CSS matches index.html
+        run: |
+          npm run build:css
+          git diff --exit-code assets/app.css || { echo "::error::assets/app.css is out of date: run npm run build:css and commit it"; exit 1; }
+
+      - name: Browser check (every tab, desktop and phone)
+        run: |
+          npx playwright install --with-deps chromium
+          node tests/browser_smoke.mjs

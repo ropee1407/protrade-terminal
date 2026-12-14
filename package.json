@@ -1,0 +1,13 @@
+{
+  "name": "protrade-terminal",
+  "private": true,
+  "description": "Dashboard build and browser checks (the Python pipeline does not need node)",
+  "scripts": {
+    "build:css": "tailwindcss -c tailwind.config.js -i assets/tailwind.in.css -o assets/app.css --minify",
+    "test:browser": "node tests/browser_smoke.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.66.0",
+    "tailwindcss": "3.4.17"
+  }
+}
