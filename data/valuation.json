@@ -1,7 +1,7 @@
 {
  "asof": "2026-12-11",
- "generated_at": "2026-12-14T02:26:53+00:00",
- "fundamentals_fetched_at": "2026-12-14T02:19:52+00:00",
+ "generated_at": "2026-12-14T03:17:40+00:00",
+ "fundamentals_fetched_at": "2026-12-14T03:17:40+00:00",
  "risk_free_pct": 4.88,
  "erp_pct": 5.0,
  "terminal_growth_pct": 2.5,
@@ -210,19 +210,19 @@
    "price": 128.85,
    "currency": "USD",
    "fair_value": {
-    "bear": 50.15,
-    "base": 64.18,
-    "bull": 81.92
+    "bear": 50.12,
+    "base": 64.14,
+    "bull": 81.88
    },
-   "margin_of_safety_pct": -100.8,
+   "margin_of_safety_pct": -100.9,
    "verdict": "overvalued",
    "implied_growth_pct": 34.5,
    "implied_growth_edge": null,
-   "epv": 10.26,
-   "graham": 36.64,
+   "epv": 10.25,
+   "graham": 36.62,
    "pe": 28.0,
    "p_owner_earnings": 49.2,
-   "pb": 9.95,
+   "pb": 9.96,
    "cyclical": true,
    "sensitivity": {
     "discount_pct": [
@@ -237,19 +237,19 @@
     ],
     "values": [
      [
-      56.12,
-      72.17,
-      92.52
+      56.09,
+      72.13,
+      92.47
      ],
      [
-      50.15,
-      64.18,
-      81.92
+      50.12,
+      64.14,
+      81.88
      ],
      [
-      45.26,
-      57.64,
-      73.27
+      45.23,
+      57.61,
+      73.23
      ]
     ]
    },
@@ -281,7 +281,7 @@
     "beta_used": 1.6,
     "terminal_growth_pct": 2.5,
     "financial_currency": "KRW",
-    "fx_to_trading": 0.0007574150804430246,
+    "fx_to_trading": 0.0007570137386210263,
     "statement_years": [
      "2025-12",
      "2024-12",
@@ -588,9 +588,9 @@
    "price": 63.53,
    "currency": "USD",
    "fair_value": {
-    "bear": 41.7,
-    "base": 54.05,
-    "bull": 69.74
+    "bear": 41.72,
+    "base": 54.06,
+    "bull": 69.76
    },
    "margin_of_safety_pct": -17.5,
    "verdict": "overvalued",
@@ -599,7 +599,7 @@
    "epv": 11.66,
    "graham": 15.27,
    "pe": 67.5,
-   "p_owner_earnings": 37.4,
+   "p_owner_earnings": 37.3,
    "pb": 5.77,
    "cyclical": false,
    "sensitivity": {
@@ -615,19 +615,19 @@
     ],
     "values": [
      [
-      48.12,
-      62.67,
-      81.2
+      48.13,
+      62.68,
+      81.22
      ],
      [
-      41.7,
-      54.05,
-      69.74
+      41.72,
+      54.06,
+      69.76
      ],
      [
-      36.71,
-      47.34,
-      60.84
+      36.72,
+      47.36,
+      60.85
      ]
     ]
    },
@@ -659,7 +659,7 @@
     "beta_used": 1.17,
     "terminal_growth_pct": 2.5,
     "financial_currency": "CAD",
-    "fx_to_trading": 0.6949946284294128,
+    "fx_to_trading": 0.6951685547828674,
     "statement_years": [
      "2025-12",
      "2024-12",
