@@ -1,5 +1,5 @@
 {
-  "version": "v4.10.0",
+  "version": "v4.11.0",
   "flags": {
     "disclaimer_footer": true
   },
@@ -42,9 +42,21 @@
     "deskBook",
     "renderDesk",
     "attributionPanel",
-    "riskTable"
+    "riskTable",
+    "openBookLine"
   ],
   "entries": [
+    {
+      "date": "2026-12-14",
+      "version": "v4.11.0",
+      "changed": [
+        "scripts/desk.py (Python twin of desk.js: daily returns, beta, correlation, the book sized like the paper portfolio with net, beta-adjusted net, 1-day 95% VaR and independent bets, the calls still open, which names move together, and P&L attribution into market direction vs stock selection)",
+        "scripts/run_protrade.py (PROMPT_VERSION v4.11: the macro call gets book_risk (open book, concentration, attribution); risk_md must quote the open book's numbers and say whether it is a market bet; critic_md must say how much of the return was market direction. Each micro ticker gets beta_60d and moves_with; new rule 8: when the open book is already beyond ±50% beta-adjusted, another same-direction call on a high-beta name needs stock-specific evidence or lower confidence, and a group that moves together counts as one bet. meta.book_risk keeps the open book, today's book, concentration and attribution)",
+        "index.html Desk View (shows the open book and attribution the AI was given)",
+        "tests/test_desk.py (known answers, open calls, attribution, repeated tickers as one holding, and the same results as desk.js via node) + tests/test_pipeline.py (the numbers reach the macro and micro prompts and analysis.json)"
+      ],
+      "why": "The Portfolio Risk Manager wrote risk_md in the macro call before any position existed, so it never saw that the book was one short-the-market bet (beta-adjusted net about -134%, about 1.8 independent bets), and 80% of the AI's return per call came from market direction rather than stock selection."
+    },
     {
       "date": "2026-12-14",
       "version": "v4.10.0",

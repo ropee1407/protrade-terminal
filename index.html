@@ -897,6 +897,18 @@
             };
         }
 
+        // v4.11: the paper book still open from earlier calls, as the AI saw it before today's calls (meta.book_risk).
+        function openBookLine() {
+            const br = appData.analysis && appData.analysis.meta && appData.analysis.meta.book_risk;
+            if (!br) return '';
+            const ob = br.open_book, at = br.attribution;
+            const parts = [];
+            if (ob) parts.push(`พอร์ตจำลองที่เปิดค้างจาก call ก่อนหน้า: long ${ob.n_long} / short ${ob.n_short} · net ${sgn(ob.net_pct, 0)} · beta-adjusted ${sgn(ob.beta_net_pct, 0)}${isNum(ob.var95_1d_pct) ? ` · VaR -${ob.var95_1d_pct.toFixed(1)}%` : ''}${isNum(ob.effective_bets) ? ` · ≈${ob.effective_bets.toFixed(1)} เดิมพันอิสระ` : ''}`);
+            else parts.push('ไม่มีสถานะเปิดค้างจาก call ก่อนหน้า');
+            if (at && isNum(at.market_share)) parts.push(`ผลงานที่ผ่านมา ${Math.round(at.market_share * 100)}% มาจากทิศตลาด`);
+            return `<p class="text-[11px] text-slate-400 mt-2"><i class="ph-fill ph-robot text-purple-400 mr-1"></i>${parts.join(' · ')} — AI เห็นตัวเลขชุดนี้ก่อนตัดสินใจ (v4.11)</p>`;
+        }
+
         function renderDesk() {
             const o = $('#ov-desk');
             if (!o) return;
@@ -922,6 +934,7 @@
                     ${stat('คู่ที่ซ้ำกันที่สุด', top ? `${esc(top[0])}–${esc(top[1])}` : '—', top ? `correlation ${top[2].toFixed(2)}${c ? ` · เฉลี่ยทั้งลิสต์ ${c.avgCorr.toFixed(2)}` : ''}` : '', 'text-amber-300 text-sm')}
                 </div>
                 <div class="mt-3 p-2.5 rounded border text-xs ${marketBet ? 'border-amber-500/40 bg-amber-500/10 text-amber-200' : 'border-slate-700 bg-slate-950 text-slate-300'}"><i class="ph-fill ph-info mr-1"></i>${say}</div>
+                ${openBookLine()}
                 <p class="text-[10px] text-slate-500 mt-2">ไม่ใช่คำแนะนำการลงทุน · VaR แบบ parametric จากความผันผวนและ correlation 60 วัน ประเมินต่ำไปในวันที่ตลาดผันผวนผิดปกติ</p>`;
         }
 

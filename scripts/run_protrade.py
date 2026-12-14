@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """
 ProTrade 6-in-1 Self-Evolving Quant System Runner
+v4.11.0: The AI sees the desk view: the open paper book (net, beta-adjusted net, VaR, independent bets), which
+         names move together, and how much of its return came from market direction vs stock selection
 v4.10.0: Paper portfolio follows every call (3 daily tranches, pro-rata caps instead of alphabetical order),
          5 bps trading cost per side and a risk table (Sharpe, Sortino, beta, net exposure, profit factor).
 v4.9.0: Hourly schedule behind a fast gate (scripts/schedule_gate.py; GitHub started runs 8-16h late), skip writes
@@ -42,12 +44,14 @@ from schedule_gate import expected_asof as gate_expected_asof, decide as gate_de
 from events import fetch_events, earnings_in_window, apply_event_cap, EARNINGS_CONF_CAP
 from backtest import backtest_rules, all_days_long_trades
 from portfolio import simulate, thin, DEFAULTS as PORTFOLIO_DEFAULTS
+from desk import (daily_returns as desk_returns, book as desk_book, concentration, moves_with,
+                  beta as desk_beta, open_calls, attribution)
 
 ET = ZoneInfo("America/New_York")
 BKK = ZoneInfo("Asia/Bangkok")
 DATA_DIR = "data"
-PROMPT_VERSION = "v4.9"
-SYSTEM_VERSION = "v4.10.0-Desk"
+PROMPT_VERSION = "v4.11"
+SYSTEM_VERSION = "v4.11.0-RiskAware"
 PRICE_HISTORY_PERIOD = "2y"  # SMA200 + 52-week range, and ~1.7 years of rules backtest after warm-up
 
 TRACK_WINDOW_MONTHS = 12   # track record / confidence cap look back this far
@@ -830,6 +834,26 @@ def main():
           f"follows_last_day={track['follows_last_day_move_rate']} confidence_cap={conf_cap}")
     print(f"[Track] fair_vs_spy={track['fair']}")
 
+    # Desk view (v4.11), the numbers a risk desk asks for first, fed to the prompts: the paper book still open
+    # from earlier calls, which names are really the same trade, and where the AI's return per call came from.
+    sectors_map = watchlist_cfg.get("sectors", {})
+    book_params = {
+        "risk_pct": float(params.get("risk_per_trade_pct", 1.0)),
+        "max_pos_pct": float(params.get("max_position_pct", 15)),
+        "sector_cap_pct": float(params.get("sector_concentration_pct", 40)),
+    }
+    desk_rets = desk_returns(win_prices, list(dict.fromkeys(tickers_default + ["SPY"])), 60)
+    open_book = desk_book([{"ticker": r["ticker"], "bias": r["bias"], "close": r["entry_close"], "atr14": r.get("atr14"),
+                            "sector": sectors_map.get(r["ticker"])} for r in open_calls(win_records, expected_asof)],
+                          desk_rets, tranches=int(params.get("portfolio_tranches", 3)), **book_params)
+    book_risk = {
+        "open_book": open_book,
+        "concentration": concentration(desk_rets, tickers_default),
+        "attribution": attribution(win_records),
+    }
+    print(f"[Desk] open_book={ {k: v for k, v in (open_book or {}).items() if k != 'positions'} } "
+          f"attribution={book_risk['attribution']}")
+
     # Rules baseline tested on the downloaded history (3-day horizon), so the AI and the dashboard know
     # how much the yardstick itself is worth instead of waiting weeks for live results.
     bt_summary, bt_trades = None, []
@@ -910,6 +934,7 @@ def main():
             "yesterday_summary": yesterday_summary,
             "active_rules": active_rules,
             "track_record": track_summary,
+            "book_risk": book_risk,
             "market_headlines": market_headlines(events_by_ticker, benchmarks),
             "rules_backtest_3d": bt_compact,
             "rules_backtest_universe_3d": uni_compact,
@@ -941,7 +966,13 @@ def main():
   ถ้า track_record.by_earnings มีทั้ง in_window และ outside ให้เทียบสั้นๆ ว่า call ที่มีงบในช่วงถือแม่นกว่าหรือแย่กว่า
   ถ้ามี long_history_research: ใช้เป็นบริบทระดับตลาดเท่านั้น (ไม่ใช่สัญญาณรายหุ้น) อ้างได้เฉพาะ survived ว่ามีหลักฐาน
   weakened และ holdout_only_unconfirmed ต้องบอกว่ายังแยกจากดวงไม่ได้ และห้ามอ้าง pattern ที่ failed หรือไม่อยู่ในรายการว่าได้ผล
-- `risk_md`: ภาษาไทย ไม่เกิน 120 คำ วิเคราะห์ความเสี่ยงกระจุกตัวรายเซกเตอร์
+  ถ้ามี book_risk.attribution: บอกว่าผลตอบแทนต่อ call มาจากทิศตลาด (market_direction_pct) หรือการเลือกหุ้น (stock_selection_pct) เท่าไร
+  ถ้า market_share สูงกว่า 0.5 ต้องเขียนว่าผลงานส่วนใหญ่มาจากการเดาทิศตลาด ไม่ใช่การเลือกหุ้น
+- `risk_md`: ภาษาไทย ไม่เกิน 120 คำ ในฐานะ Portfolio Risk Manager อ้างตัวเลขจริงจาก book_risk:
+  open_book = พอร์ตจำลองที่ยังเปิดอยู่จาก call ก่อนหน้า (n_long/n_short, net_pct, beta_net_pct = net ที่ถ่วงด้วย beta ต่อ SPY,
+  var95_1d_pct = ขาดทุนวันแย่ 1 ใน 20 วัน, effective_bets = จำนวนเดิมพันที่อิสระจริงหลังหัก correlation)
+  บอกว่าพอร์ตเป็นการเดิมพันทิศตลาดหรือการเลือกหุ้น (|beta_net_pct| เกิน 50 = เดิมพันทิศตลาด), ระบุกลุ่มหุ้นที่เคลื่อนไหวเหมือนกัน
+  จาก concentration.most_correlated และความเสี่ยงกระจุกตัวรายเซกเตอร์ ถ้า open_book เป็น null ให้บอกว่าไม่มีสถานะเปิดค้าง
 
 ตอบเป็น JSON ล้วน:
 {{
@@ -1015,6 +1046,8 @@ def main():
                     "ticker_track_record": ticker_record(track["by_ticker"].get(sym)),
                     "events": events_by_ticker.get(sym),
                     "rules_backtest_3d": (bt_summary or {}).get("by_ticker", {}).get(sym),
+                    "beta_60d": (lambda b: round(b, 2) if b is not None else None)(desk_beta(desk_rets, sym)),
+                    "moves_with": moves_with(desk_rets, sym, tickers_default),
                 }
 
             micro_payload = {
@@ -1023,6 +1056,10 @@ def main():
                 "tickers": batch_metrics,
                 "active_rules": active_rules,
                 "track_record": track_summary,
+                "book_risk": {
+                    "open_book": {k: v for k, v in (open_book or {}).items() if k != "positions"} or None,
+                    "attribution": book_risk["attribution"],
+                },
             }
             
             micro_search_prompt_add = " ห้ามค้นหาข่าวใหม่ ใช้เฉพาะข้อมูลที่ส่งให้ (ราคา, Technical, Sector และ tickers[SYM].events)" if not search_used_in_macro else " ใช้ Google Search ค้นหาข่าวล่าสุดเฉพาะเจาะจงของหุ้นแต่ละตัวประกอบการตัดสินใจ"
@@ -1050,7 +1087,11 @@ def main():
 7. events: earnings_date / trading_days_to_earnings = วันประกาศงบครั้งถัดไป ถ้าอยู่ภายใน horizon ที่เลือก ราคาอาจกระโดดได้ทั้งสองทาง
    ให้เลือก neutral หรือ confidence ไม่เกิน {EARNINGS_CONF_CAP} (ระบบจะจำกัดให้อัตโนมัติอยู่แล้ว) และระบุใน risks
    events.headlines เป็นแค่พาดหัวข่าว (บางข่าวเป็นบทความความเห็น/โฆษณา) ใช้เป็นบริบทหรือ catalyst ได้ แต่ห้ามแต่งรายละเอียดที่ไม่มีในพาดหัว และห้ามใช้ข่าวเป็นเหตุผลเดียวของ bias
-8. ตอบเป็น JSON ล้วน โดยมี key เป็นชื่อหุ้นทุกตัวใน {batch_syms} (horizon ต้องเป็น 1d, 3d, หรือ 5d):
+8. book_risk.open_book คือพอร์ตจำลองที่ยังเปิดอยู่ และ book_risk.attribution บอกว่าผลงานที่ผ่านมามาจากทิศตลาดหรือการเลือกหุ้น
+   ถ้า open_book.beta_net_pct เกิน ±50 อยู่แล้ว call ทิศเดียวกันกับหุ้น beta_60d สูงคือการเพิ่มเดิมพันทิศตลาดเดิม
+   ต้องมีหลักฐานเฉพาะตัวหุ้น (เช่น rs_20d_vs_spy, ผลเกิน SPY ใน rules_backtest_3d) ไม่ใช่แค่ทิศตลาด ถ้าไม่มีให้ลด confidence หรือเลือก neutral
+   tickers[SYM].moves_with = หุ้นที่เคลื่อนไหวแทบเหมือนกัน (correlation ≥ 0.8) ถ้าให้ทิศเดียวกันทั้งกลุ่ม ถือเป็นเดิมพันเดียว อย่านับเป็นหลักฐานซ้ำ
+9. ตอบเป็น JSON ล้วน โดยมี key เป็นชื่อหุ้นทุกตัวใน {batch_syms} (horizon ต้องเป็น 1d, 3d, หรือ 5d):
 {{
   "TICKER": {{
     "bias": "bull/bear/neutral",
@@ -1188,6 +1229,10 @@ def main():
                     final_tickers[sym] = {"status": "ไม่มีข้อมูล", "reason": "AI ไม่สามารถสรุปข้อมูลได้ (API Rate Limit หรือเกิดข้อผิดพลาด)"}
 
     ordered_final_tickers = {sym: final_tickers[sym] for sym in tickers_default if sym in final_tickers}
+    # Today's calls as one full-size book (same as the dashboard's Desk View), kept with the run for the record.
+    book_risk["today_book"] = desk_book([{"ticker": s, "bias": t.get("bias"), "close": t.get("close"), "atr14": t.get("atr14"),
+                                          "sector": sectors_map.get(s)} for s, t in ordered_final_tickers.items()
+                                         if t.get("status") != "ไม่มีข้อมูล"], desk_rets, **book_params)
 
     for ym, p_data in monthly_price_updates.items():
         save_json(f"{DATA_DIR}/prices/prices_{ym}.json", p_data)
@@ -1246,6 +1291,7 @@ def main():
             },
             "status": meta_status,
             "track_record": track_summary,
+            "book_risk": book_risk,
         },
         "market_review": macro_out,
         "tickers": ordered_final_tickers,

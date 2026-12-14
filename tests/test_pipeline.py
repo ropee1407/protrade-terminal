@@ -225,6 +225,27 @@ def test_events_reach_the_prompts(sandbox):
     assert micro["SPY"]["events"]["earnings_date"] is None
 
 
+def test_desk_view_reaches_the_prompts(sandbox):
+    payloads = []
+    def responder(model, has_schema, payload):
+        payloads.append(payload)
+        return FakeGemini.default(model, has_schema, payload)
+
+    sandbox.gem.responder = responder
+    rp.main()
+    macro = next(p for p in payloads if "tickers" not in p)
+    br = macro["book_risk"]
+    assert set(br) == {"open_book", "concentration", "attribution"}
+    assert br["attribution"] and br["attribution"]["n"] > 0  # the copied history has scored calls
+    micro = [p for p in payloads if "tickers" in p]
+    assert all(set(p["book_risk"]) == {"open_book", "attribution"} for p in micro)
+    t = {s: v for p in micro for s, v in p["tickers"].items()}
+    assert t["SPY"]["beta_60d"] == 1.0
+    assert all(isinstance(v["moves_with"], list) for v in t.values())
+    meta = load("data/analysis.json")["meta"]
+    assert "today_book" in meta["book_risk"] and meta["prompt_version"] == "v4.11"
+
+
 def test_events_can_be_switched_off(sandbox, monkeypatch):
     monkeypatch.setenv("FETCH_EVENTS", "false")
     rp.main()
