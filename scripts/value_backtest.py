@@ -8,6 +8,8 @@ tab - using only what was known that day:
 - the 10-year Treasury yield that day and the 5-year monthly beta vs SPY up to that day.
 Then it checks what happened next: total return over 1, 3 and 5 years vs SPY, whether the price reached the value,
 and the revenue growth that was actually delivered (for the reverse DCF).
+v4.14: every stock-year is also valued with other discount rates (RATE_VARIANTS, including the pre-v4.14 10-year
+yield + beta x 5%), and plain owner-earnings yield is tested in bands, so the choices can be compared.
 
 Universe: today's S&P 500 without Financials and Real Estate (a bank's cash flow is not owner earnings), each stock only
 from the day it joined the index (Wikipedia "Date added"). Known bias: companies that left the index (bankrupt,
@@ -39,6 +41,12 @@ EXCLUDED_SECTORS = {"Financials", "Real Estate"}
 FORMATION_YEARS = range(2010, 2026)
 FORMATION_DAY = (4, 1)  # 1 April: December year-end 10-Ks are filed by early March
 HORIZONS = (1, 3, 5)
+# v4.14: the same valuation with other discount rates (the main columns use valuation.DISCOUNT_RATE):
+# rf_beta = that day's 10-year yield + beta x 5% (the method until v4.13); norm = a fixed 4.5% yield + beta x 5%
+RATE_VARIANTS = {"rf_beta": {"r_fixed": None}, "fixed10": {"r_fixed": 0.10}, "norm": {"r_fixed": None, "rf": 0.045}}
+MAIN_RATE = f"fixed{round(V.DISCOUNT_RATE * 100)}"
+FCF_BANDS = [("≥ 8%", 0.08, 1e9), ("5 ถึง 8%", 0.05, 0.08), ("3 ถึง 5%", 0.03, 0.05), ("0 ถึง 3%", 0.0, 0.03),
+             ("ติดลบ", -1e9, 0.0)]
 
 # XBRL concepts per field, in order of preference (revenue: the largest of them, since firms split it differently)
 CONCEPTS = {
@@ -339,6 +347,11 @@ def build_records(universe, prices, cache, log=print):
                             "quality": sum(1 for ok in v["checks"].values() if ok), "cyclical": v["cyclical"],
                             "terminal_share": v["breakdown"]["terminal_share_pct"]})
                 row["real_g5"] = realised_growth(facts, _d(f["fy_end"]))
+                for name, kw in RATE_VARIANTS.items():
+                    vv = V.value_stock(f, price, **{"rf": rf, **kw})
+                    if vv["kind"] == "stock":
+                        row[f"mos_{name}"] = vv["margin_of_safety_pct"]
+                        row[f"base_{name}"] = vv["fair_value"]["base"]
             for h in HORIZONS:
                 end = date(y + h, *FORMATION_DAY)
                 if end > last_day:
@@ -352,6 +365,7 @@ def build_records(universe, prices, cache, log=print):
                     if len(path):
                         row[f"reach{h}"] = bool(path.max() >= v["fair_value"]["base"])
                         row[f"fall{h}"] = bool(path.min() <= v["fair_value"]["base"])
+                        row[f"pmax{h}"], row[f"pmin{h}"] = float(path.max()), float(path.min())
             recs.append(row)
         if (i + 1) % 50 == 0:
             log(f"  {i + 1}/{len(universe)} companies, {len(recs)} stock-years")
@@ -392,12 +406,13 @@ MOS_BUCKETS = [("≥ 30%", 30, 1e9), ("10 ถึง 30%", 10, 30), ("−10 ถ�
                ("< −50%", -1e9, -50)]
 
 
-def bucket_table(df, h):
-    d = df[df["kind"] == "stock"].dropna(subset=["mos", f"ret{h}"]).copy()
+def bucket_table(df, h, col="mos", buckets=MOS_BUCKETS):
+    d = df[df["kind"] == "stock"] if col.startswith("mos") else df
+    d = d.dropna(subset=[col, f"ret{h}"]).copy()
     d["ex"] = _excess_ann(d, h)
     rows = []
-    for label, lo, hi in MOS_BUCKETS:
-        g = d[(d["mos"] >= lo) & (d["mos"] < hi)]
+    for label, lo, hi in buckets:
+        g = d[(d[col] >= lo) & (d[col] < hi)]
         if not len(g):
             rows.append({"bucket": label, "n": 0})
             continue
@@ -486,6 +501,37 @@ def summarize(df, skipped, universe_n):
     out["share_undervalued_by_year"] = {str(int(k)): _r(v, 0) for k, v in share.items()}
     out["rf_by_year"] = {str(int(k)): _r(v * 100, 2) for k, v in df.groupby("year")["rf"].first().items()}
     out["median_terminal_share_pct"] = _r(stocks["terminal_share"].median(), 0)
+
+    # v4.14: the same test with other discount rates, and plain cash-flow yield bands
+    out["rate_variants"] = {name: rate_variant(stocks, col, base) for name, col, base in
+                            [(MAIN_RATE, "mos", "base")] + [(n, f"mos_{n}", f"base_{n}") for n in RATE_VARIANTS]
+                            if col in stocks.columns}
+    out["main_rate"] = MAIN_RATE
+    out["fcf_bands"] = {str(h): bucket_table(df, h, "fcf_yield", FCF_BANDS) for h in HORIZONS}
+    return out
+
+
+def _corr(a, b):
+    import pandas as pd
+    return _r(pd.Series(a, dtype=float).corr(pd.Series(b, dtype=float)), 2)
+
+
+def rate_variant(stocks, col, base):
+    """How one discount-rate choice does: ranking power, MoS buckets, reach rates and dependence on the 10-year yield."""
+    s = stocks.dropna(subset=[col])
+    out = {"ic": {str(h): ic_summary(ic_by_year(s, col, h), h) for h in HORIZONS},
+           "quintiles_5y": quintiles(s, col, 5),
+           "buckets": {str(h): bucket_table(s, h, col) for h in HORIZONS}}
+    share = s.groupby("year")[col].apply(lambda m: (m >= 30).mean() * 100)
+    rf = s.groupby("year")["rf"].first()
+    out["share_undervalued_by_year"] = {str(int(k)): _r(v, 0) for k, v in share.items()}
+    out["share_vs_rf_corr"] = _corr(share.values, rf.reindex(share.index).values)
+    out["median_mos"] = _r(s[col].median(), 0)
+    if "pmax5" in s.columns:
+        u = s[s[col] >= 30].dropna(subset=["pmax5", base])
+        o = s[s[col] < -50].dropna(subset=["pmin5", base])
+        out["reach5"] = {"undervalued_n": int(len(u)), "undervalued_reached_value_pct": _r((u["pmax5"] >= u[base]).mean() * 100, 0) if len(u) else None,
+                         "overvalued_n": int(len(o)), "overvalued_fell_to_value_pct": _r((o["pmin5"] <= o[base]).mean() * 100, 0) if len(o) else None}
     return out
 
 

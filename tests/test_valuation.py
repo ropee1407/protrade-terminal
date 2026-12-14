@@ -49,10 +49,11 @@ def test_cagr_and_verdict():
 
 
 def test_stock_value_by_hand():
-    out = v.value_stock(stock(), 10.0, rf=0.05)
-    # owner earnings 100, flat revenue -> base growth 0%; r = 5% + 1.0 x 5% = 10%
+    out = v.value_stock(stock(), 10.0, rf=0.05, r_fixed=None)
+    # the pre-v4.14 rate: owner earnings 100, flat revenue -> base growth 0%; r = 5% + 1.0 x 5% = 10%
     a = out["assumptions"]
     assert a["discount_pct"] == pytest.approx(10.0) and a["growth_pct"]["base"] == 0.0
+    assert a["discount_method"] == "rf_beta" and out["owner_earnings_yield_pct"] == 10.0
     base = v.dcf_value(100.0, 0.0, 0.10) / 100
     assert out["fair_value"]["base"] == pytest.approx(base, abs=0.01)
     assert out["margin_of_safety_pct"] == pytest.approx((base - 10) / base * 100, abs=0.1)
@@ -63,6 +64,16 @@ def test_stock_value_by_hand():
     assert out["implied_growth_pct"] < 0
     assert out["checks"] == {"roe_15": True, "debt_3y": True, "always_positive": True, "no_dilution": True}
     assert out["sensitivity"]["values"][1][1] == out["fair_value"]["base"]
+
+
+def test_one_discount_rate_for_every_stock():
+    # v4.14: 9% whatever the bond yield or beta
+    for rf, beta in ((0.006, 1.0), (0.045, 1.6), (0.045, 0.5)):
+        out = v.value_stock(stock(beta=beta), 10.0, rf=rf)
+        assert out["assumptions"]["discount_pct"] == 9.0 and out["assumptions"]["discount_method"] == "fixed"
+        assert out["fair_value"]["base"] == pytest.approx(v.dcf_value(100.0, 0.0, 0.09) / 100, abs=0.01)
+        assert out["sensitivity"]["discount_pct"] == [8.0, 9.0, 10.0]
+    assert v.build_valuation({"tickers": {}}, {})["discount_pct"] == 9.0
 
 
 def test_breakdown_adds_up_to_the_base_value():
@@ -88,6 +99,7 @@ def test_debt_lowers_value_and_fx_converts():
 def test_cash_burner_is_not_valued_by_dcf():
     out = v.value_stock(stock(fcf=[-50.0, -30.0, -20.0], sbc=[0.0, 0.0, 0.0], cash=300.0), 10.0)
     assert out["kind"] == "na" and "ติดลบ" in out["reason"]
+    assert out["owner_earnings_yield_pct"] == -5.0  # -50 over a market cap of 1,000
     assert out["cash_runway_years"] == 6.0  # 300 of cash at the latest year's burn of 50 (faster than the average)
 
 

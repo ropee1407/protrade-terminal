@@ -1,5 +1,5 @@
 {
-  "version": "v4.13.0",
+  "version": "v4.14.0",
   "flags": {
     "disclaimer_footer": true
   },
@@ -53,9 +53,22 @@
     "valueDetail",
     "valueRange",
     "valueWalkthrough",
-    "renderValueBacktest"
+    "renderValueBacktest",
+    "valueHistory"
   ],
   "entries": [
+    {
+      "date": "2026-12-14",
+      "version": "v4.14.0",
+      "changed": [
+        "scripts/valuation.py (discount rate 9% for every stock instead of the 10-year yield + beta x 5%; r_fixed=None keeps the old formula; new owner_earnings_yield_pct; top-level discount_pct)",
+        "scripts/value_backtest.py (every stock-year also valued with the old rate, a fixed 10% and 4.5% + beta x 5%; cash-flow yield bands; per-variant IC, buckets, reach and correlation with the 10-year yield)",
+        "data/value_backtest.json, data/valuation.json (re-run and re-priced at 9%)",
+        "index.html (Value tab: Yield column; 'overvalued' now reads 'price expects high growth'; reverse DCF worded as the growth needed for a 9% return; each stock card shows how stocks with that margin of safety did in the backtest; backtest panel compares the four discount rates, shows cash-flow yield bands and the old vs new share flagged undervalued each year; method text updated)",
+        "tests/test_valuation.py"
+      ],
+      "why": "The backtest showed the bond-yield-linked rate made the label follow interest rates (74% of stocks 'cheap' in 2020, 10% in 2025) and ranked stocks worse. A fixed 9% kept the label steady (correlation with rates -0.07) and 'undervalued' beat SPY over 5 years 58% of the time instead of 50%, still not statistically proven."
+    },
     {
       "date": "2026-12-14",
       "version": "v4.13.0",

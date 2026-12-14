@@ -6,8 +6,11 @@ the share count is market cap / price, so ADRs come out per ADR).
 - Owner earnings = free cash flow - stock-based compensation (paying staff in new shares is a real cost to owners).
 - DCF, two stages: years 1-5 grow at g, years 6-10 fade in a straight line to 2.5%, then 2.5% forever.
   Starting point = the latest year's owner earnings. g (base) = 3-year revenue growth per year, clamped to
-  [-5%, 20%]; bear = g - 5 points, bull = g + 5 points (max 25%). Discount rate = 10-year Treasury yield +
-  beta x 5%, beta clamped to [0.8, 1.6]. Equity = present value + cash - all debt (conservative).
+  [-5%, 20%]; bear = g - 5 points, bull = g + 5 points (max 25%). Discount rate = 9% for every stock (v4.14).
+  Equity = present value + cash - all debt (conservative).
+  Until v4.13 the rate was the 10-year Treasury yield + beta x 5% (beta clamped to [0.8, 1.6]). The 2010-2025
+  backtest (scripts/value_backtest.py) showed that made the verdict follow bond yields (74% of stocks "cheap" in
+  2020, 10% in 2025) and ranked stocks worse than one fixed rate; r_fixed=None still gives the old formula.
 - Reverse DCF: the growth rate (years 1-5) the current price implies, same structure.
 - EPV (earnings power value): 3-year average owner earnings / discount rate + cash - debt; no growth at all.
 - Graham number: sqrt(22.5 x EPS x book value per share).
@@ -32,6 +35,7 @@ G_SPREAD = 0.05            # bear / bull = base -/+ 5 points
 G_BULL_MAX = 0.25
 STAGE1, STAGE2 = 5, 5
 MOS_BAR = 30.0             # margin of safety a value investor wants, in %
+DISCOUNT_RATE = 0.09       # v4.14: one required return for every stock (see the docstring)
 REVENUE_ROWS = ("Total Revenue", "Operating Revenue")
 
 
@@ -113,8 +117,9 @@ def verdict(mos_pct):
     return "overvalued"
 
 
-def value_stock(f, price, rf=RF_FALLBACK):
-    """f: one entry of fundamentals.json (statements newest first, in the financial currency)."""
+def value_stock(f, price, rf=RF_FALLBACK, r_fixed=DISCOUNT_RATE):
+    """f: one entry of fundamentals.json (statements newest first, in the financial currency).
+    r_fixed: the discount rate for every stock; None = the pre-v4.14 rf + beta x ERP."""
     mcap, p0 = f.get("market_cap"), f.get("price_at_fetch")
     if not (_num(mcap) and _num(p0) and p0 > 0 and _num(price) and price > 0):
         return {"kind": "na", "reason": "ไม่มีข้อมูลมูลค่าตลาด/ราคา"}
@@ -137,12 +142,13 @@ def value_stock(f, price, rf=RF_FALLBACK):
         last_burn = -oe[0] if _num(oe[0]) else 0.0
         burn = max(avg_burn, last_burn) if max(avg_burn, last_burn) > 0 else None
         return {"kind": "na", "price": price,
+                "owner_earnings_yield_pct": _r(per_share(oe[0]) / price * 100, 1) if _num(oe[0]) else None,
                 "reason": "กระแสเงินสดของเจ้าของติดลบ ประเมินด้วย DCF ไม่ได้ (ยังเผาเงินสด)" if oe_known else "ไม่มีงบกระแสเงินสด",
                 "cash_runway_years": _r(cash / burn, 1) if burn else None,
                 "pb": _r(pb), "owner_earnings": [_r(per_share(v)) if _num(v) else None for v in oe[:4]]}
 
     beta_used = _clamp(f["beta"], *BETA_RANGE) if _num(f.get("beta")) else 1.0
-    r = rf + beta_used * ERP
+    r = r_fixed if _num(r_fixed) else rf + beta_used * ERP
     rev = f.get("revenue") or []
     rev_g, rev_back = cagr_span(rev, 3)
     g_base = _clamp(rev_g, *G_RANGE) if _num(rev_g) else 0.05
@@ -185,6 +191,7 @@ def value_stock(f, price, rf=RF_FALLBACK):
         "graham": _r(graham),
         "pe": _r(price / eps, 1) if _num(eps) and eps > 0 else None,
         "p_owner_earnings": _r(price / per_share(oe[0]), 1),
+        "owner_earnings_yield_pct": _r(per_share(oe[0]) / price * 100, 1),
         "pb": _r(pb),
         "cyclical": pos < len(oe_known),
         "sensitivity": {"discount_pct": [_r(x * 100, 1) for x in rs], "growth_pct": [_r(x * 100, 1) for x in gs],
@@ -207,7 +214,8 @@ def value_stock(f, price, rf=RF_FALLBACK):
             "revenue_growth_3y_pct": _r(rev_g * 100, 1) if _num(rev_g) else None,
             "growth_assumed": not _num(rev_g),
             "growth_pct": {"bear": _r(g_bear * 100, 1), "base": _r(g_base * 100, 1), "bull": _r(g_bull * 100, 1)},
-            "discount_pct": _r(r * 100, 2), "beta_used": _r(beta_used), "terminal_growth_pct": TERMINAL_G * 100,
+            "discount_pct": _r(r * 100, 2), "discount_method": "fixed" if _num(r_fixed) else "rf_beta",
+            "beta_used": _r(beta_used), "terminal_growth_pct": TERMINAL_G * 100,
             "financial_currency": f.get("financial_currency"), "fx_to_trading": f.get("fx_to_trading"),
             "statement_years": f.get("years"),
         },
@@ -251,6 +259,7 @@ def build_valuation(fund_doc, prices, asof=None):
         "asof": asof, "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "fundamentals_fetched_at": fund_doc.get("fetched_at"),
         "risk_free_pct": _r(rf * 100), "erp_pct": ERP * 100, "terminal_growth_pct": TERMINAL_G * 100,
+        "discount_pct": _r(DISCOUNT_RATE * 100, 1),
         "mos_bar_pct": MOS_BAR,
         "tickers": out,
     }

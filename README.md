@@ -1,4 +1,4 @@
-# ProTrade | 6-in-1 Self-Evolving Quant Terminal (GitHub Edition v4.13.0)
+# ProTrade | 6-in-1 Self-Evolving Quant Terminal (GitHub Edition v4.14.0)
 
 [![Tests](https://github.com/ropee1407/protrade-terminal/actions/workflows/tests.yml/badge.svg)](https://github.com/ropee1407/protrade-terminal/actions/workflows/tests.yml)
 
@@ -87,7 +87,7 @@
 
   *Value (VI)* (v4.12, `scripts/valuation.py`) asks the value investor's question: what is the business worth from its own cash, and is the price far enough below that? It is computed from Yahoo's annual statements, not by the AI, and the AI does not see it. Per stock:
   - **owner earnings** = free cash flow − stock-based compensation (paying staff in new shares is a real cost to owners);
-  - **DCF**: years 1–5 grow at the 3-year revenue growth (clamped to −5%…20%), years 6–10 fade to 2.5%, then 2.5% forever; bear / bull = ∓5 points. Discount rate = 10-year Treasury + beta × 5% (beta clamped 0.8–1.6). All debt is subtracted and cash added;
+  - **DCF**: years 1–5 grow at the 3-year revenue growth (clamped to −5%…20%), years 6–10 fade to 2.5%, then 2.5% forever; bear / bull = ∓5 points. Discount rate = 9% for every stock (v4.14; until v4.13 it was the 10-year Treasury + beta × 5%, see the backtest below). All debt is subtracted and cash added;
   - **margin of safety** = (base value − price) ÷ base value; ≥ 30% is the classic bar, and the tab shows the *buy-below* price for it;
   - **reverse DCF**: the 5-year growth the price implies, next to the growth the company actually had;
   - **EPV** (no growth at all), **Graham number** √(22.5 × EPS × book value per share), P/E, P/owner earnings, P/B;
@@ -96,17 +96,25 @@
 
   The tab explains all five techniques in Thai (*วิธีคำนวณ*), with their sources and limits, and each stock's card has a 10-step calculation with its own numbers (*ดูการคำนวณทีละขั้น*), from the `breakdown` in `data/valuation.json`.
 
-  **Is it accurate?** `scripts/value_backtest.py` (v4.13) runs the same `value_stock()` every 1 April 2010–2025 on today's S&P 500 without financials and real estate (393 companies, each only after it joined the index), using only SEC XBRL filings filed before that day, then checks returns vs SPY over the next 1, 3 and 5 years. Results (`data/value_backtest.json`, shown on the Value tab):
-  - stocks with a margin of safety ≥ 30% beat SPY over 5 years 50% of the time (+0.4% a year on average): a coin flip;
-  - the cheapest fifth beat the most expensive fifth by about 2% a year over 5 years, in the right direction 8 of 12 years, but t = 0.8, so it can't be told apart from luck;
-  - a plain FCF yield (owner earnings ÷ market cap) ranked stocks as well or better (rank IC 0.08 vs 0.06), and P/E not at all;
-  - only 45% of "undervalued" stocks reached the value within 5 years, and only 9% of stocks with MoS below −50% ever fell to it: the model is too low for fast growers and heavy investors;
-  - the growth prices implied (median 4.0% a year) was close to what was delivered (5.2%), with the market too optimistic 47% of the time;
-  - the share of stocks flagged undervalued moved with rates (72% in 2020 at a 0.6% 10-year yield, 10% in 2025 at 4.2%; correlation −0.73).
+  **Is it accurate?** `scripts/value_backtest.py` (v4.13) runs the same `value_stock()` every 1 April 2010–2025 on today's S&P 500 without financials and real estate (393 companies, each only after it joined the index), using only SEC XBRL filings filed before that day, then checks returns vs SPY over the next 1, 3 and 5 years. Since v4.14 it also values every stock-year with the old rate (that day's 10-year yield + beta × 5%), a fixed 10%, and a fixed 4.5% yield + beta × 5%, and tests plain cash-flow yield in bands. Results (`data/value_backtest.json`, shown on the Value tab):
 
-  Limits: machine-readable SEC filings start in 2009 (statements from fiscal 2007, 16 yearly valuations); companies that left the index are missing, which flatters cheap stocks; 2010–2025 was one of value investing's worst stretches. Run it with `python scripts/value_backtest.py --cache <dir>` (about 10 minutes; Wikipedia, data.sec.gov and Yahoo; no Gemini).
+  | Discount rate | Rank IC 5y (years right) | MoS ≥ 30%: beat SPY over 5y | Cheapest − dearest fifth | Share "undervalued" by year | Correlation with the 10-year yield |
+  |---|---|---|---|---|---|
+  | 10-year yield + beta × 5% (until v4.13) | 0.059 (8/12) | 50%, +0.4%/yr | +2.1%/yr | 10–74% | −0.71 |
+  | **9% for every stock (v4.14)** | **0.085 (10/12)** | **58%, +1.6%/yr** | **+2.8%/yr** | **11–30%** | **−0.07** |
+  | 10% for every stock | 0.088 (10/12) | 58%, +1.8%/yr | +2.9%/yr | 7–25% | −0.23 |
+  | 4.5% + beta × 5% | 0.074 (8/12) | 58%, +1.6%/yr | +2.8%/yr | 8–26% | −0.07 |
 
-  Companies still burning cash (e.g. OKLO) are not valued; the tab shows their cash runway instead. ETFs get earnings yield (1 ÷ P/E) vs the 10-year Treasury. Statements in another currency (SK hynix in KRW, Cameco in CAD) are converted at the latest FX rate, and per-share values use market cap ÷ price, so ADRs come out per ADR. `.github/workflows/protrade_value.yml` refreshes the statements every Saturday (or Run workflow by hand, no Gemini quota) into `data/fundamentals.json`; the daily run re-prices `data/valuation.json` with each day's close. The Overview table has a MoS column. On 11 Dec 2026 only BSX cleared the 30% bar (+36%); LLY's price implied about 55% growth a year for 5 years against 32% in the past 3.
+  - Tying the rate to that day's bond yield made the label follow rates rather than the stocks: 74% of stocks looked "undervalued" in 2020 (yield 0.6%) and 10% in 2025 (4.2%). All three rates that don't do this did about equally well, so the gain comes from dropping the link, not from 9% exactly; 9% is close to the long-run US stock return, while 10% makes most of the market look expensive (median MoS −57% vs −34%).
+  - Even with 9%, the edge is small and not statistically proven (t = 0.9; it needs about 2): "undervalued" beat SPY 58% of the time, not reliably.
+  - Plain cash-flow yield (owner earnings ÷ market cap, the new Yield column) ranked stocks about as well (IC 0.079). Its clearest signal is negative yield: companies still burning cash beat SPY over 5 years only 33% of the time (−1.9%/yr); yield ≥ 8% beat it 54%.
+  - Prices rarely fell to the value: only 8% of stocks with MoS below −50% did within 5 years, though as a group they lagged SPY (−0.9%/yr, beat it 44%). So the "overvalued" label now reads "price expects high growth".
+  - Reverse DCF: when the growth needed for a 9% return was below the company's past growth, the stock beat SPY 54% of the time (+0.9%/yr); when it was more than 5 points above, 44% (−1.1%/yr).
+  - P/E predicted nothing in this period, and the 4/4 quality score did not beat the market (0–2/4 lagged it).
+
+  Limits: machine-readable SEC filings start in 2009 (statements from fiscal 2007, 16 yearly valuations); companies that left the index are missing, which flatters cheap stocks; four discount rates were tried on the same data, so the best one may be partly luck; 2010–2025 was one of value investing's worst stretches. Run it with `python scripts/value_backtest.py --cache <dir>` (about 10 minutes; Wikipedia, data.sec.gov and Yahoo; no Gemini).
+
+  Companies still burning cash (e.g. OKLO) are not valued; the tab shows their cash runway instead. ETFs get earnings yield (1 ÷ P/E) vs the 10-year Treasury. Statements in another currency (SK hynix in KRW, Cameco in CAD) are converted at the latest FX rate, and per-share values use market cap ÷ price, so ADRs come out per ADR. `.github/workflows/protrade_value.yml` refreshes the statements every Saturday (or Run workflow by hand, no Gemini quota) into `data/fundamentals.json`; the daily run re-prices `data/valuation.json` with each day's close. The Overview table has a MoS column. On 11 Dec 2026 only BSX cleared the 30% bar (+35% at 9%); LLY's price needs about 55% growth a year for 5 years for a 9% return, against 32% in the past 3. The switch to 9% mostly moved high-beta stocks: NVDA went from −38% to +19% and WDC from −42% to +17%.
 
   *Long-term Research* shows the pattern tests: discovery vs holdout vs last 10 years with 95% intervals, decades, and whether each signal is on today.
 
@@ -178,6 +186,7 @@ node tests/check_desk.js
 - `tests/test_desk.py` checks `scripts/desk.py` by hand (beta, one bet from three copies of the market, hedges, caps, repeated tickers as one holding, open calls, attribution) and against `desk.js` through node.
 - `tests/check_desk.js` checks the Desk View math on synthetic prices with known answers: beta of a 2x copy, three copies of the market being one bet, a perfect hedge having no risk, and pro-rata sector caps.
 - `tests/test_valuation.py` checks the value view by hand: a DCF at terminal growth equals the growing perpetuity, the reverse DCF recovers the growth it was given, debt lowers value one for one, statements in KRW give the same value as in USD, cash burners and ETFs, the cyclical and dilution flags, and statement parsing with a fake yfinance.
+- `tests/test_valuation.py` also checks that v4.14 uses 9% whatever the bond yield or beta, and that `r_fixed=None` still gives the old formula.
 - `tests/test_value_backtest.py` checks the backtest on synthetic SEC facts: only figures filed before the date count, restatements replace originals only once filed, share classes are summed (and Alphabet-style per-class reporting falls back to net income ÷ diluted EPS), missing data is skipped rather than guessed, and the rank statistics on a perfect signal.
 - `tests/test_market_calendar.py` checks the holiday rules against NYSE's published calendars for 2022 and 2024–2027.
 - `tests/test_quant_features.py` covers the indicators, the rules baseline, fair scoring, the track record and the confidence cap.
