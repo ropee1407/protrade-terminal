@@ -189,6 +189,7 @@
             <section id="p-value" role="tabpanel" class="pn hidden flex-col gap-6 animate-fade-in pb-8">
                 <div class="card p-6 shadow-lg border-t-2 border-emerald-500" id="value-output"></div>
                 <div class="card p-6 shadow-lg" id="value-detail"></div>
+                <div class="card p-6 shadow-lg border-t-2 border-sky-500" id="value-backtest"></div>
                 <div class="card p-6 shadow-lg" id="value-method">
                     <details>
                         <summary class="cursor-pointer select-none text-base font-bold text-white"><i class="ph-fill ph-book-open-text text-emerald-400 mr-1"></i> วิธีคำนวณมูลค่าที่แท้จริง: 5 เทคนิคที่ใช้ <span class="text-xs font-normal text-slate-500">(คลิกเพื่ออ่าน)</span></summary>
@@ -499,7 +500,7 @@
 
         async function loadData() {
             try {
-                const [analysis, watchlist, heartbeat, lessons, calendar, portfolio, research, valuation] = await Promise.all([
+                const [analysis, watchlist, heartbeat, lessons, calendar, portfolio, research, valuation, valueBacktest] = await Promise.all([
                     fetchJsonSafe('data/analysis.json', true),
                     fetchJsonSafe('data/watchlist.json', false),
                     fetchJsonSafe('data/heartbeat.json', false),
@@ -507,10 +508,12 @@
                     fetchJsonSafe('data/market_calendar.json', false),
                     fetchJsonSafe('data/portfolio.json', false),
                     fetchJsonSafe('data/research.json', false),
-                    fetchJsonSafe('data/valuation.json', false)
+                    fetchJsonSafe('data/valuation.json', false),
+                    fetchJsonSafe('data/value_backtest.json', false)
                 ]);
                 appData.research = research;
                 appData.valuation = valuation;
+                appData.valueBacktest = valueBacktest;
 
                 appData.analysis = analysis;
                 appData.watchlist = watchlist;
@@ -1238,6 +1241,7 @@
             if (!o) return;
             const V = appData.valuation;
             const head = '<h3 class="text-lg font-bold text-white flex items-center gap-2 mb-1"><i class="ph-fill ph-scales text-emerald-400"></i> มูลค่าที่แท้จริง (Value Investor)</h3>';
+            renderValueBacktest();
             if (!V || !V.tickers) { o.innerHTML = head + '<p class="text-sm text-slate-500 py-4">จะมีข้อมูลหลัง workflow รายสัปดาห์ (ProTrade Weekly Fundamentals) รันครั้งแรก</p>'; dt.innerHTML = ''; return; }
             const bar = V.mos_bar_pct || 30;
             const T = Object.entries(V.tickers);
@@ -1360,6 +1364,67 @@
                     ${step(10, 'Graham number', isNum(x.graham) ? `√(22.5 × กำไรต่อหุ้น ${money(b.eps)} × มูลค่าทางบัญชีต่อหุ้น ${money(b.bvps)}) = ${f(money(x.graham))}` : 'คำนวณไม่ได้ (กำไรต่อหุ้นหรือมูลค่าทางบัญชีติดลบ)')}
                 </ol>
                 <p class="text-[10px] text-slate-500 mt-3">ตัวเลขปัดเศษ ผลรวมอาจคลาดเคลื่อนเล็กน้อย · อ่านคำอธิบายแต่ละเทคนิคได้ที่ "วิธีคำนวณ" ด้านล่าง</p></details>`;
+        }
+
+
+        // v4.13: data/value_backtest.json from scripts/value_backtest.py - the same valuation every April 2010-2025,
+        // from SEC filings known at the time, checked against what the stocks did next
+        function renderValueBacktest() {
+            const o = $('#value-backtest');
+            if (!o) return;
+            const B = appData.valueBacktest;
+            const head = '<h3 class="text-lg font-bold text-white flex items-center gap-2 mb-1"><i class="ph-fill ph-clock-counter-clockwise text-sky-400"></i> ผลทดสอบย้อนหลัง: วิธีนี้แม่นแค่ไหน</h3>';
+            if (!B || !B.horizons || !B.horizons['5']) { o.innerHTML = head + '<p class="text-sm text-slate-500 py-2">ยังไม่มีผลทดสอบ (scripts/value_backtest.py)</p>'; return; }
+            const H = B.horizons, h5 = H['5'], top5 = h5.buckets[0], q5 = h5.quintiles.margin_of_safety, ic5 = h5.ic.margin_of_safety;
+            const r5 = B.reach['5'] || {}, rd = B.reverse_dcf || {}, ivp = B.implied_vs_past || {};
+            const pc = (v, d = 1) => isNum(v) ? `${v > 0 ? '+' : ''}${v.toFixed(d)}%` : '—';
+            const cl = v => !isNum(v) ? 'text-slate-500' : v > 0.05 ? 'text-emerald-400' : v < -0.05 ? 'text-red-400' : 'text-slate-300';
+            const reliable = ic5 && isNum(ic5.t_stat) && ic5.t_stat >= 2;
+            const tile = (label, big, sub) => `<div class="p-3 rounded border border-slate-800 bg-slate-950/60"><div class="text-[11px] text-slate-500">${label}</div><div class="text-lg font-bold text-white mt-0.5 font-mono">${big}</div><div class="text-[11px] text-slate-400 mt-0.5 leading-snug">${sub}</div></div>`;
+            const verdict = reliable
+                ? `หุ้นที่วิธีนี้บอกว่าถูกชนะหุ้นที่บอกว่าแพงอย่างสม่ำเสมอ (t = ${ic5.t_stat})`
+                : `หุ้นที่วิธีนี้บอกว่าถูก ทำผลตอบแทนดีกว่าหุ้นที่บอกว่าแพงเล็กน้อย (ถูกสุด 20% ${pc(q5[4])} ต่อปี เทียบแพงสุด 20% ${pc(q5[0])} ต่อปี เมื่อเทียบ SPY ใน 5 ปี) ทิศทางถูก ${ic5.positive_years} จาก ${ic5.years} ปี แต่ห่างกันน้อยและยังแยกจากโชคไม่ได้ทางสถิติ (t = ${ic5.t_stat} ต้องถึง 2) ส่วนหุ้นที่ margin of safety ≥ 30% ชนะ SPY ใน 5 ปีเพียง ${top5.beat_spy_pct}% ของครั้ง เหมือนโยนเหรียญ`;
+            const hz = ['1', '3', '5'].filter(k => H[k]);
+            const bucketRows = H['1'].buckets.map((b, i) => `<tr class="border-t border-slate-800"><td class="py-1.5 pr-3 text-slate-200">${esc(b.bucket)}</td>${hz.map(k => { const x = H[k].buckets[i]; return `<td class="text-right px-2 ${cl(x.excess_ann_pct)}">${pc(x.excess_ann_pct)}</td><td class="text-right pr-3 text-slate-400">${isNum(x.beat_spy_pct) ? x.beat_spy_pct + '%' : '—'}</td>`; }).join('')}<td class="text-right text-slate-500">${H['5'].buckets[i].n || 0}</td></tr>`).join('');
+            const icRow = (key, label) => `<tr class="border-t border-slate-800"><td class="py-1.5 pr-3 text-slate-200">${label}</td>${hz.map(k => { const x = H[k].ic[key]; return x ? `<td class="text-right px-3 ${x.mean >= 0.05 ? 'text-emerald-400' : x.mean <= -0.02 ? 'text-red-400' : 'text-slate-300'}">${x.mean.toFixed(3)} <span class="text-slate-500 text-[10px]">(${x.positive_years}/${x.years} ปี)</span></td>` : '<td class="text-right px-3 text-slate-500">—</td>'; }).join('')}</tr>`;
+            const years = Object.keys(B.share_undervalued_by_year || {}), sh = years.map(y => B.share_undervalued_by_year[y]), rf = years.map(y => (B.rf_by_year || {})[y]);
+            const corr = (a, b) => { const n = a.length, ma = a.reduce((s, v) => s + v, 0) / n, mb = b.reduce((s, v) => s + v, 0) / n; let c = 0, va = 0, vb = 0; for (let i = 0; i < n; i++) { c += (a[i] - ma) * (b[i] - mb); va += (a[i] - ma) ** 2; vb += (b[i] - mb) ** 2; } return c / Math.sqrt(va * vb); };
+            const rfOk = rf.every(isNum) && sh.every(isNum) && years.length > 3;
+            const maxSh = Math.max(...sh.filter(isNum), 1);
+            const bars = years.map((y, i) => `<div class="flex flex-col items-center gap-1 flex-1 min-w-[22px]"><div class="text-[9px] text-slate-400">${sh[i]}%</div><div class="w-full rounded-t bg-emerald-500/60" style="height:${Math.max(2, sh[i] / maxSh * 64)}px"></div><div class="text-[9px] text-slate-500">${String(y).slice(2)}</div><div class="text-[9px] text-sky-300">${isNum(rf[i]) ? rf[i].toFixed(1) : ''}</div></div>`).join('');
+            const iMin = sh.indexOf(Math.min(...sh)), iMax = sh.indexOf(Math.max(...sh));
+            const ql = (B.quality_5y || []).map(q => `คุณภาพ ${esc(q.score)}: ${pc(q.excess_ann_pct)} ต่อปี`).join(' · ');
+            o.innerHTML = head + `<p class="text-xs text-slate-500 mb-3">ใช้สูตรเดียวกับแท็บนี้ทุกวันที่ 1 เมษายน ${B.first_year}–${B.last_year} กับหุ้น ${esc(B.universe)} ใช้เฉพาะงบที่ยื่น SEC แล้ว ณ วันนั้น (ไม่รู้อนาคต) แล้วดูว่าหุ้นทำผลตอบแทนเทียบ SPY อย่างไรใน 1, 3, 5 ปีถัดมา · ${B.n_valued.toLocaleString()} หุ้น-ปีที่ประเมินได้</p>
+                <div class="p-3 rounded border text-sm mb-4 ${reliable ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-100' : 'border-amber-500/40 bg-amber-500/10 text-amber-100'}"><b>สรุป:</b> ${verdict}</div>
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
+                    ${tile('MoS ≥ 30% ชนะ SPY ใน 5 ปี', `${top5.beat_spy_pct}%`, `ของ ${top5.n} ครั้ง · เฉลี่ย ${pc(top5.excess_ann_pct)} ต่อปีเทียบ SPY`)}
+                    ${tile('ถูกสุด 20% / แพงสุด 20%', `${pc(q5[4])} / ${pc(q5[0])}`, `ต่อปีเทียบ SPY ใน 5 ปี · ทิศทางถูก ${ic5.positive_years}/${ic5.years} ปี`)}
+                    ${tile('ราคาขึ้นถึงมูลค่าภายใน 5 ปี', `${r5.undervalued_reached_value_pct ?? '—'}%`, `ของหุ้นที่ MoS ≥ 30% · หุ้นที่ MoS ต่ำกว่า −50% ลงมาถึงมูลค่าแค่ ${r5.overvalued_fell_to_value_pct ?? '—'}%`)}
+                    ${tile('Reverse DCF: คาด / ทำได้จริง', `${rd.median_implied_pct ?? '—'}% / ${rd.median_realised_pct ?? '—'}%`, `การเติบโตต่อปี (มัธยฐาน) · ตลาดคาดสูงเกินจริง ${rd.market_too_optimistic_pct ?? '—'}% ของครั้ง`)}
+                </div>
+                <div class="grid grid-cols-1 2xl:grid-cols-2 gap-6">
+                    <div><div class="text-xs font-bold text-slate-300 mb-1">ผลตอบแทนเทียบ SPY ต่อปี ตาม margin of safety ตอนซื้อ</div>
+                        <div class="overflow-x-auto"><table class="w-full text-xs font-mono whitespace-nowrap"><thead class="text-slate-500"><tr><th class="text-left font-normal pr-3">MoS ตอนซื้อ</th>${hz.map(k => `<th class="text-right font-normal px-2">${k} ปี</th><th class="text-right font-normal pr-3">ชนะ</th>`).join('')}<th class="text-right font-normal">ครั้ง (5 ปี)</th></tr></thead><tbody>${bucketRows}</tbody></table></div>
+                        <p class="text-[10px] text-slate-500 mt-1">เฉลี่ยรายปีแล้วเฉลี่ยข้ามปี · "ชนะ" = % ของครั้งที่ทำได้ดีกว่า SPY · ค่าเฉลี่ยถูกดึงขึ้นด้วยหุ้นไม่กี่ตัวที่ขึ้นแรงมาก (โดยเฉพาะแถวล่างใน 1 ปี) จึงควรดูคอลัมน์ "ชนะ" ประกอบ · ถ้าวิธีนี้แม่น แถวบนควรเขียวและแถวล่างควรแดงชัดเจน</p></div>
+                    <div><div class="text-xs font-bold text-slate-300 mb-1">เทียบกับตัววัดง่าย ๆ: เรียงลำดับหุ้นได้ถูกแค่ไหน</div>
+                        <div class="overflow-x-auto"><table class="w-full text-xs font-mono whitespace-nowrap"><thead class="text-slate-500"><tr><th class="text-left font-normal pr-3">ตัววัด</th>${hz.map(k => `<th class="text-right font-normal px-3">${k} ปี</th>`).join('')}</tr></thead><tbody>
+                            ${icRow('margin_of_safety', 'Margin of safety (DCF แท็บนี้)')}${icRow('fcf_yield', 'FCF yield (กำไรเจ้าของ ÷ มูลค่าตลาด)')}${icRow('earnings_yield', 'Earnings yield (1 ÷ P/E)')}</tbody></table></div>
+                        <p class="text-[10px] text-slate-500 mt-1">ค่าสหสัมพันธ์อันดับ (rank IC) เฉลี่ยรายปี: 0 = ทำนายไม่ได้ · 1 = เรียงถูกทั้งหมด · ในวงการลงทุนเชิงปริมาณ ค่าราว 0.05 ขึ้นไปที่สม่ำเสมอถือว่ามีประโยชน์ · (ปีที่เป็นบวก/ทั้งหมด)</p></div>
+                </div>
+                ${rfOk ? `<div class="mt-5"><div class="text-xs font-bold text-slate-300 mb-1">สัดส่วนหุ้นที่ถูกจัดว่า "ต่ำกว่ามูลค่า" (MoS ≥ 30%) แต่ละปี เทียบดอกเบี้ยพันธบัตร 10 ปี (ตัวเลขสีฟ้า)</div>
+                    <div class="flex items-end gap-1 overflow-x-auto pb-1">${bars}</div>
+                    <p class="text-[11px] text-slate-400 mt-1">ปี ${years[iMax]} ดอกเบี้ย ${rf[iMax].toFixed(2)}% → ${sh[iMax]}% ของหุ้นดูถูก · ปี ${years[iMin]} ดอกเบี้ย ${rf[iMin].toFixed(2)}% → ${sh[iMin]}% (ความสัมพันธ์ ${corr(sh, rf).toFixed(2)}) ตัวเลข MoS จึงสะท้อนระดับดอกเบี้ยพอ ๆ กับตัวหุ้นเอง</p></div>` : ''}
+                <div class="mt-5 text-sm text-slate-300"><div class="font-bold text-white mb-1">ควรใช้ผลนี้อย่างไร</div><ul class="list-disc pl-5 space-y-1 text-slate-400 text-xs leading-relaxed">
+                    <li>ใช้มูลค่าที่แท้จริงเพื่อ<b class="text-slate-200">เข้าใจว่าราคาคาดหวังอะไร</b> ไม่ใช่เป็นเป้าราคา: ราคาที่ตลาดคาดการเติบโตไว้ (reverse DCF) ใกล้เคียงกับที่บริษัททำได้จริงโดยเฉลี่ย ตลาดคาดสูงเกินจริง ${rd.market_too_optimistic_pct ?? '—'}% และต่ำเกินจริง ${isNum(rd.market_too_optimistic_pct) ? 100 - rd.market_too_optimistic_pct : '—'}% ของครั้ง (เกือบครึ่งต่อครึ่ง) ตลาดจึงไม่ได้ผิดอย่างเป็นระบบ</li>
+                    <li><b class="text-slate-200">"สูงกว่ามูลค่า" ไม่ได้แปลว่าราคาจะลง</b>: หุ้นที่ MoS ต่ำกว่า −50% ลงมาถึงมูลค่าเพียง ${r5.overvalued_fell_to_value_pct ?? '—'}% ใน 5 ปี เพราะโมเดลให้มูลค่าต่ำเกินไปกับบริษัทที่โตเร็วหรือกำลังลงทุนหนัก</li>
+                    <li><b class="text-slate-200">FCF yield แบบง่ายทำนายได้ดีพอ ๆ กันหรือดีกว่า</b>: สมมติฐานการเติบโตและอัตราคิดลดใน DCF ไม่ได้ทำให้แม่นขึ้น ส่วน P/E ทำนายไม่ได้เลยในช่วงนี้</li>
+                    <li>หุ้นที่ราคาคาดการเติบโตต่ำกว่าอดีตชนะ SPY ${ivp.below_past ? ivp.below_past.beat_spy_pct + '%' : '—'} ของครั้ง (${ivp.below_past ? pc(ivp.below_past.excess_ann_pct) : '—'} ต่อปี) · ${ql} — คุณภาพต่ำแพ้ตลาด แต่คุณภาพสูงสุดไม่ได้ชนะ</li>
+                </ul></div>
+                <div class="mt-4 p-3 rounded border border-slate-700 bg-slate-950/60 text-[11px] text-slate-400 leading-relaxed"><b class="text-slate-300">ข้อจำกัดของการทดสอบ:</b>
+                    งบแบบอ่านด้วยเครื่องของ SEC เริ่มปี 2009 จึงมีงบย้อนหลังราว 20 ปี (ตั้งแต่ปีงบ 2007) แต่ประเมินได้ ${B.last_year - B.first_year + 1} ครั้ง และผล 5 ปีมีเพียง ${ic5.years} ครั้ง ·
+                    ใช้รายชื่อ S&P 500 ปัจจุบัน บริษัทที่ล้มละลาย ถูกซื้อ หรือหลุดดัชนีไม่อยู่ในการทดสอบ ซึ่งเข้าข้างหุ้นราคาถูก ผลจริงอาจแย่กว่านี้ ·
+                    ช่วง 2010–2025 เป็นช่วงที่การลงทุนแบบ value ทำได้แย่ที่สุดช่วงหนึ่งในประวัติศาสตร์ (หุ้นเติบโตชนะ) ผลในยุคอื่นอาจต่างออกไป ·
+                    ไม่รวมกลุ่มการเงินและอสังหา ข้ามหุ้น-ปีที่ข้อมูลไม่ครบ ไม่หักค่าธรรมเนียม · ราคาจาก Yahoo Finance · ทดสอบเมื่อ ${esc((B.generated_at || '').slice(0, 10))}</div>`;
         }
 
         // v4.8: data/research.json from scripts/long_research.py (monthly). Index/factor level, not per stock.

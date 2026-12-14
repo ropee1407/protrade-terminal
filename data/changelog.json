@@ -1,5 +1,5 @@
 {
-  "version": "v4.12.1",
+  "version": "v4.13.0",
   "flags": {
     "disclaimer_footer": true
   },
@@ -25,7 +25,8 @@
     "p-value",
     "value-output",
     "value-detail",
-    "value-method"
+    "value-method",
+    "value-backtest"
   ],
   "required_functions": [
     "loadData",
@@ -51,9 +52,21 @@
     "renderValue",
     "valueDetail",
     "valueRange",
-    "valueWalkthrough"
+    "valueWalkthrough",
+    "renderValueBacktest"
   ],
   "entries": [
+    {
+      "date": "2026-12-14",
+      "version": "v4.13.0",
+      "changed": [
+        "scripts/value_backtest.py (new: values today's S&P 500 without financials and real estate every 1 April 2010-2025 with valuation.value_stock(), from SEC XBRL facts filed before that day, split-adjusted shares, the 10-year yield and 5-year beta of the day; then returns vs SPY over 1/3/5 years, whether the price reached the value, and the revenue growth delivered vs the growth the price implied; rank IC compared with plain FCF yield and earnings yield)",
+        "data/value_backtest.json (3,598 valued stock-years: MoS >= 30% beat SPY over 5 years 50% of the time; cheapest fifth vs most expensive fifth about +2% a year, t 0.8; FCF yield ranked as well or better; only 9% of deeply 'overvalued' stocks fell to the value)",
+        "index.html (Value tab: a Thai results panel with the verdict, tiles, returns by margin of safety, comparison with simple measures, the share flagged undervalued each year vs the 10-year yield, how to use it and the test's limits)",
+        "tests/test_value_backtest.py (new)"
+      ],
+      "why": "The user asked whether the method is accurate. It explains prices well but predicts winners only weakly; the tab now says so with the evidence."
+    },
     {
       "date": "2026-12-14",
       "version": "v4.12.1",

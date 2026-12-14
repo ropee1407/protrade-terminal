@@ -1,4 +1,4 @@
-# ProTrade | 6-in-1 Self-Evolving Quant Terminal (GitHub Edition v4.12.1)
+# ProTrade | 6-in-1 Self-Evolving Quant Terminal (GitHub Edition v4.13.0)
 
 [![Tests](https://github.com/ropee1407/protrade-terminal/actions/workflows/tests.yml/badge.svg)](https://github.com/ropee1407/protrade-terminal/actions/workflows/tests.yml)
 
@@ -96,6 +96,16 @@
 
   The tab explains all five techniques in Thai (*วิธีคำนวณ*), with their sources and limits, and each stock's card has a 10-step calculation with its own numbers (*ดูการคำนวณทีละขั้น*), from the `breakdown` in `data/valuation.json`.
 
+  **Is it accurate?** `scripts/value_backtest.py` (v4.13) runs the same `value_stock()` every 1 April 2010–2025 on today's S&P 500 without financials and real estate (393 companies, each only after it joined the index), using only SEC XBRL filings filed before that day, then checks returns vs SPY over the next 1, 3 and 5 years. Results (`data/value_backtest.json`, shown on the Value tab):
+  - stocks with a margin of safety ≥ 30% beat SPY over 5 years 50% of the time (+0.4% a year on average): a coin flip;
+  - the cheapest fifth beat the most expensive fifth by about 2% a year over 5 years, in the right direction 8 of 12 years, but t = 0.8, so it can't be told apart from luck;
+  - a plain FCF yield (owner earnings ÷ market cap) ranked stocks as well or better (rank IC 0.08 vs 0.06), and P/E not at all;
+  - only 45% of "undervalued" stocks reached the value within 5 years, and only 9% of stocks with MoS below −50% ever fell to it: the model is too low for fast growers and heavy investors;
+  - the growth prices implied (median 4.0% a year) was close to what was delivered (5.2%), with the market too optimistic 47% of the time;
+  - the share of stocks flagged undervalued moved with rates (72% in 2020 at a 0.6% 10-year yield, 10% in 2025 at 4.2%; correlation −0.73).
+
+  Limits: machine-readable SEC filings start in 2009 (statements from fiscal 2007, 16 yearly valuations); companies that left the index are missing, which flatters cheap stocks; 2010–2025 was one of value investing's worst stretches. Run it with `python scripts/value_backtest.py --cache <dir>` (about 10 minutes; Wikipedia, data.sec.gov and Yahoo; no Gemini).
+
   Companies still burning cash (e.g. OKLO) are not valued; the tab shows their cash runway instead. ETFs get earnings yield (1 ÷ P/E) vs the 10-year Treasury. Statements in another currency (SK hynix in KRW, Cameco in CAD) are converted at the latest FX rate, and per-share values use market cap ÷ price, so ADRs come out per ADR. `.github/workflows/protrade_value.yml` refreshes the statements every Saturday (or Run workflow by hand, no Gemini quota) into `data/fundamentals.json`; the daily run re-prices `data/valuation.json` with each day's close. The Overview table has a MoS column. On 11 Dec 2026 only BSX cleared the 30% bar (+36%); LLY's price implied about 55% growth a year for 5 years against 32% in the past 3.
 
   *Long-term Research* shows the pattern tests: discovery vs holdout vs last 10 years with 95% intervals, decades, and whether each signal is on today.
@@ -168,6 +178,7 @@ node tests/check_desk.js
 - `tests/test_desk.py` checks `scripts/desk.py` by hand (beta, one bet from three copies of the market, hedges, caps, repeated tickers as one holding, open calls, attribution) and against `desk.js` through node.
 - `tests/check_desk.js` checks the Desk View math on synthetic prices with known answers: beta of a 2x copy, three copies of the market being one bet, a perfect hedge having no risk, and pro-rata sector caps.
 - `tests/test_valuation.py` checks the value view by hand: a DCF at terminal growth equals the growing perpetuity, the reverse DCF recovers the growth it was given, debt lowers value one for one, statements in KRW give the same value as in USD, cash burners and ETFs, the cyclical and dilution flags, and statement parsing with a fake yfinance.
+- `tests/test_value_backtest.py` checks the backtest on synthetic SEC facts: only figures filed before the date count, restatements replace originals only once filed, share classes are summed (and Alphabet-style per-class reporting falls back to net income ÷ diluted EPS), missing data is skipped rather than guessed, and the rank statistics on a perfect signal.
 - `tests/test_market_calendar.py` checks the holiday rules against NYSE's published calendars for 2022 and 2024–2027.
 - `tests/test_quant_features.py` covers the indicators, the rules baseline, fair scoring, the track record and the confidence cap.
 - `tests/test_pipeline.py` runs the whole daily pipeline offline in a temp copy of `data/`, with fake prices and a fake Gemini. It covers:
@@ -199,6 +210,7 @@ node tests/check_desk.js
 | `scripts/desk.py` | The same desk math for the pipeline's prompts and `meta.book_risk` |
 | `desk.js` | Desk View math for the dashboard: returns, correlation, beta, today's book, VaR, independent bets (no DOM; tested with node) |
 | `scripts/valuation.py` → `data/fundamentals.json`, `data/valuation.json` | Value-investor view: DCF on owner earnings, reverse DCF, EPV, Graham, quality, margin of safety (weekly workflow `protrade_value.yml`; re-priced daily) |
+| `scripts/value_backtest.py` → `data/value_backtest.json` | Point-in-time test of the value method on SEC filings, 2010–2025 (run by hand) |
 | `scripts/long_research.py` → `data/research.json` | Long-history pattern tests with a 2005 holdout (monthly workflow `protrade_research.yml`) |
 | `scripts/alert.py` | Opens / comments on / closes the `bot-alert` GitHub Issue after each run |
 | `tests/` | Offline tests and dashboard checks (see *Tests*) |
