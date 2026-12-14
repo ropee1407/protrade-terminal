@@ -246,6 +246,21 @@ def test_desk_view_reaches_the_prompts(sandbox):
     assert "today_book" in meta["book_risk"] and meta["prompt_version"] == "v4.11"
 
 
+def test_valuation_is_repriced_with_todays_close(sandbox):
+    fund = {"fetched_at": "2026-01-01T00:00:00+00:00", "risk_free_pct": 4.0, "tickers": {
+        "MSFT": {"quote_type": "EQUITY", "currency": "USD", "fx_to_trading": 1.0, "market_cap": 1000.0,
+                 "price_at_fetch": 10.0, "beta": 1.0, "fcf": [100.0] * 4, "sbc": [0.0] * 4, "revenue": [5.0] * 4,
+                 "net_income": [100.0], "debt": 0.0, "cash": 0.0, "equity": 500.0, "shares_hist": [100.0] * 4},
+        "SPY": {"quote_type": "ETF", "pe": 20.0}}}
+    with open("data/fundamentals.json", "w", encoding="utf-8") as f:
+        json.dump(fund, f)
+    rp.main()
+    val = load("data/valuation.json")
+    close = load("data/analysis.json")["tickers"]["MSFT"]["close"]
+    assert val["asof"] == sandbox.asof and val["tickers"]["MSFT"]["price"] == pytest.approx(close)
+    assert val["tickers"]["SPY"]["earnings_yield_pct"] == 5.0
+
+
 def test_events_can_be_switched_off(sandbox, monkeypatch):
     monkeypatch.setenv("FETCH_EVENTS", "false")
     rp.main()

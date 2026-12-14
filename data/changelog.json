@@ -1,5 +1,5 @@
 {
-  "version": "v4.11.0",
+  "version": "v4.12.0",
   "flags": {
     "disclaimer_footer": true
   },
@@ -21,7 +21,10 @@
     "tf-model",
     "p-research",
     "research-output",
-    "ov-desk"
+    "ov-desk",
+    "p-value",
+    "value-output",
+    "value-detail"
   ],
   "required_functions": [
     "loadData",
@@ -43,9 +46,24 @@
     "renderDesk",
     "attributionPanel",
     "riskTable",
-    "openBookLine"
+    "openBookLine",
+    "renderValue",
+    "valueDetail",
+    "valueRange"
   ],
   "entries": [
+    {
+      "date": "2026-12-14",
+      "version": "v4.12.0",
+      "changed": [
+        "scripts/valuation.py (new: value-investor intrinsic value per stock from Yahoo annual statements: two-stage DCF on owner earnings (FCF minus stock-based pay) in bear/base/bull growth cases, reverse DCF (the growth the price implies), EPV with no growth, Graham number, quality checks (ROE, net debt in years, owner earnings always positive, dilution), margin of safety vs a 30% bar; ETFs get earnings yield vs the 10-year Treasury; cash burners are not valued; statements in KRW/CAD are converted to the trading currency)",
+        ".github/workflows/protrade_value.yml (new: weekly Saturday fundamentals refresh plus manual run; no Gemini; same concurrency group as the daily run)",
+        "scripts/run_protrade.py (the daily run re-prices data/valuation.json from data/fundamentals.json with the day's close; not shown to the AI, so the v4.11 measurement is untouched)",
+        "index.html (new Value (VI) tab: stocks ranked by margin of safety with the buy-below price, implied vs past growth, EPV, Graham, quality score; ETF earnings yield vs bonds; per-stock card with the value range bar, sensitivity grid, assumptions and quality checks; MoS column in the Overview table)",
+        "tests/test_valuation.py (new: DCF and reverse DCF by hand, debt and FX, cash burners, cyclical and dilution flags, ETF, statement parsing with a fake yfinance), tests/test_pipeline.py (daily re-pricing)"
+      ],
+      "why": "A value investor asks what the business is worth from its own cash, not where the price goes in 3 days. This adds that view next to the AI's short-term calls, with every assumption shown so the number can be argued with."
+    },
     {
       "date": "2026-12-14",
       "version": "v4.11.0",

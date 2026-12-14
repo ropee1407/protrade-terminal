@@ -1,4 +1,4 @@
-# ProTrade | 6-in-1 Self-Evolving Quant Terminal (GitHub Edition v4.11.0)
+# ProTrade | 6-in-1 Self-Evolving Quant Terminal (GitHub Edition v4.12.0)
 
 [![Tests](https://github.com/ropee1407/protrade-terminal/actions/workflows/tests.yml/badge.svg)](https://github.com/ropee1407/protrade-terminal/actions/workflows/tests.yml)
 
@@ -85,6 +85,17 @@
   - each ticker in the micro batches gets `beta_60d` and `moves_with` (names with 60-day correlation ≥ 0.8). Rule 8 says that when the open book is already beyond ±50% beta-adjusted, another same-direction call on a high-beta name needs stock-specific evidence or lower confidence, and that a group that moves together is one bet;
   - `meta.book_risk` in `analysis.json` keeps the open book, today's book, concentration and attribution.
 
+  *Value (VI)* (v4.12, `scripts/valuation.py`) asks the value investor's question: what is the business worth from its own cash, and is the price far enough below that? It is computed from Yahoo's annual statements, not by the AI, and the AI does not see it. Per stock:
+  - **owner earnings** = free cash flow − stock-based compensation (paying staff in new shares is a real cost to owners);
+  - **DCF**: years 1–5 grow at the 3-year revenue growth (clamped to −5%…20%), years 6–10 fade to 2.5%, then 2.5% forever; bear / bull = ∓5 points. Discount rate = 10-year Treasury + beta × 5% (beta clamped 0.8–1.6). All debt is subtracted and cash added;
+  - **margin of safety** = (base value − price) ÷ base value; ≥ 30% is the classic bar, and the tab shows the *buy-below* price for it;
+  - **reverse DCF**: the 5-year growth the price implies, next to the growth the company actually had;
+  - **EPV** (no growth at all), **Graham number** √(22.5 × EPS × book value per share), P/E, P/owner earnings, P/B;
+  - **quality**: ROE ≥ 15%, net debt ≤ 3 years of owner earnings, owner earnings positive every year (otherwise flagged cyclical: the latest year may be a peak), no more than 2% dilution in 3 years;
+  - a sensitivity grid (discount ±1 point × the three growth cases).
+
+  Companies still burning cash (e.g. OKLO) are not valued; the tab shows their cash runway instead. ETFs get earnings yield (1 ÷ P/E) vs the 10-year Treasury. Statements in another currency (SK hynix in KRW, Cameco in CAD) are converted at the latest FX rate, and per-share values use market cap ÷ price, so ADRs come out per ADR. `.github/workflows/protrade_value.yml` refreshes the statements every Saturday (or Run workflow by hand, no Gemini quota) into `data/fundamentals.json`; the daily run re-prices `data/valuation.json` with each day's close. The Overview table has a MoS column. On 11 Dec 2026 only BSX cleared the 30% bar (+36%); LLY's price implied about 55% growth a year for 5 years against 32% in the past 3.
+
   *Long-term Research* shows the pattern tests: discovery vs holdout vs last 10 years with 95% intervals, decades, and whether each signal is on today.
 
   Wide tables scroll sideways on phones.
@@ -154,6 +165,7 @@ node tests/check_desk.js
 - `tests/test_v410.py` covers the paper portfolio fix: caps shared evenly instead of alphabetically, 3 tranches so every day's calls trade, costs on both sides, and the risk metrics against hand-computed numbers.
 - `tests/test_desk.py` checks `scripts/desk.py` by hand (beta, one bet from three copies of the market, hedges, caps, repeated tickers as one holding, open calls, attribution) and against `desk.js` through node.
 - `tests/check_desk.js` checks the Desk View math on synthetic prices with known answers: beta of a 2x copy, three copies of the market being one bet, a perfect hedge having no risk, and pro-rata sector caps.
+- `tests/test_valuation.py` checks the value view by hand: a DCF at terminal growth equals the growing perpetuity, the reverse DCF recovers the growth it was given, debt lowers value one for one, statements in KRW give the same value as in USD, cash burners and ETFs, the cyclical and dilution flags, and statement parsing with a fake yfinance.
 - `tests/test_market_calendar.py` checks the holiday rules against NYSE's published calendars for 2022 and 2024–2027.
 - `tests/test_quant_features.py` covers the indicators, the rules baseline, fair scoring, the track record and the confidence cap.
 - `tests/test_pipeline.py` runs the whole daily pipeline offline in a temp copy of `data/`, with fake prices and a fake Gemini. It covers:
@@ -163,7 +175,8 @@ node tests/check_desk.js
   - malformed AI output;
   - a failed batch download;
   - a missing API key;
-  - a skipped day.
+  - a skipped day;
+  - the value view re-priced with the day's close.
 
   It never touches the network or the real `data/`.
 - `tests/check_web.js` checks that:
@@ -183,6 +196,7 @@ node tests/check_desk.js
 | `scripts/portfolio.py` → `data/portfolio.json` | Paper portfolio simulation (ATR sizing, 3 daily tranches, ticker/sector/gross caps, costs) and its risk table |
 | `scripts/desk.py` | The same desk math for the pipeline's prompts and `meta.book_risk` |
 | `desk.js` | Desk View math for the dashboard: returns, correlation, beta, today's book, VaR, independent bets (no DOM; tested with node) |
+| `scripts/valuation.py` → `data/fundamentals.json`, `data/valuation.json` | Value-investor view: DCF on owner earnings, reverse DCF, EPV, Graham, quality, margin of safety (weekly workflow `protrade_value.yml`; re-priced daily) |
 | `scripts/long_research.py` → `data/research.json` | Long-history pattern tests with a 2005 holdout (monthly workflow `protrade_research.yml`) |
 | `scripts/alert.py` | Opens / comments on / closes the `bot-alert` GitHub Issue after each run |
 | `tests/` | Offline tests and dashboard checks (see *Tests*) |

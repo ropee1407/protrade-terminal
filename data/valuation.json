@@ -1,0 +1,674 @@
+{
+ "asof": "2026-12-11",
+ "generated_at": "2026-12-14T02:26:53+00:00",
+ "fundamentals_fetched_at": "2026-12-14T02:19:52+00:00",
+ "risk_free_pct": 4.88,
+ "erp_pct": 5.0,
+ "terminal_growth_pct": 2.5,
+ "mos_bar_pct": 30.0,
+ "tickers": {
+  "SPY": {
+   "kind": "etf",
+   "pe": 21.4,
+   "earnings_yield_pct": 4.67,
+   "dividend_yield_pct": 1.03,
+   "spread_vs_10y_pct": -0.21,
+   "name": "State Street SPDR S&P 500 ETF Trust"
+  },
+  "QQQ": {
+   "kind": "etf",
+   "pe": 24.1,
+   "earnings_yield_pct": 4.16,
+   "dividend_yield_pct": 0.47,
+   "spread_vs_10y_pct": -0.73,
+   "name": "Invesco QQQ Trust"
+  },
+  "DIA": {
+   "kind": "etf",
+   "pe": 19.0,
+   "earnings_yield_pct": 5.26,
+   "dividend_yield_pct": 1.41,
+   "spread_vs_10y_pct": 0.38,
+   "name": "State Street SPDR Dow Jones Industrial Average ETF Trust"
+  },
+  "MSFT": {
+   "kind": "stock",
+   "price": 439.91,
+   "currency": "USD",
+   "fair_value": {
+    "bear": 159.98,
+    "base": 208.22,
+    "bull": 269.97
+   },
+   "margin_of_safety_pct": -111.3,
+   "verdict": "overvalued",
+   "implied_growth_pct": 30.8,
+   "implied_growth_edge": null,
+   "epv": 81.05,
+   "graham": 155.37,
+   "pe": 24.4,
+   "p_owner_earnings": 59.9,
+   "pb": 7.38,
+   "cyclical": false,
+   "sensitivity": {
+    "discount_pct": [
+     9.2,
+     10.2,
+     11.2
+    ],
+    "growth_pct": [
+     11.1,
+     16.1,
+     21.1
+    ],
+    "values": [
+     [
+      185.57,
+      242.92,
+      316.51
+     ],
+     [
+      159.98,
+      208.22,
+      269.97
+     ],
+     [
+      140.37,
+      181.69,
+      234.43
+     ]
+    ]
+   },
+   "quality": {
+    "roe_pct": 30.2,
+    "cash_conversion": 0.5,
+    "net_debt_years": -0.4,
+    "share_change_3y_pct": -0.0,
+    "owner_earnings_positive_years": 4,
+    "owner_earnings_years": 4
+   },
+   "checks": {
+    "roe_15": true,
+    "debt_3y": true,
+    "always_positive": true,
+    "no_dilution": true
+   },
+   "assumptions": {
+    "owner_earnings_ps": 7.35,
+    "owner_earnings_avg3_ps": 7.97,
+    "revenue_growth_3y_pct": 16.1,
+    "growth_assumed": false,
+    "growth_pct": {
+     "bear": 11.1,
+     "base": 16.1,
+     "bull": 21.1
+    },
+    "discount_pct": 10.17,
+    "beta_used": 1.06,
+    "terminal_growth_pct": 2.5,
+    "financial_currency": "USD",
+    "fx_to_trading": 1.0,
+    "statement_years": [
+     "2026-06",
+     "2025-06",
+     "2024-06",
+     "2023-06",
+     "2022-06"
+    ]
+   },
+   "name": "Microsoft Corporation"
+  },
+  "NVDA": {
+   "kind": "stock",
+   "price": 127.53,
+   "currency": "USD",
+   "fair_value": {
+    "bear": 72.59,
+    "base": 92.75,
+    "bull": 118.24
+   },
+   "margin_of_safety_pct": -37.5,
+   "verdict": "overvalued",
+   "implied_growth_pct": 26.6,
+   "implied_growth_edge": null,
+   "epv": 20.46,
+   "graham": 27.16,
+   "pe": 25.5,
+   "p_owner_earnings": 33.9,
+   "pb": 19.46,
+   "cyclical": false,
+   "sensitivity": {
+    "discount_pct": [
+     11.9,
+     12.9,
+     13.9
+    ],
+    "growth_pct": [
+     15.0,
+     20.0,
+     25.0
+    ],
+    "values": [
+     [
+      81.17,
+      104.23,
+      133.46
+     ],
+     [
+      72.59,
+      92.75,
+      118.24
+     ],
+     [
+      65.57,
+      83.36,
+      105.81
+     ]
+    ]
+   },
+   "quality": {
+    "roe_pct": 76.3,
+    "cash_conversion": 0.81,
+    "net_debt_years": -0.6,
+    "share_change_3y_pct": -1.4,
+    "owner_earnings_positive_years": 4,
+    "owner_earnings_years": 4
+   },
+   "checks": {
+    "roe_15": true,
+    "debt_3y": true,
+    "always_positive": true,
+    "no_dilution": true
+   },
+   "assumptions": {
+    "owner_earnings_ps": 3.76,
+    "owner_earnings_avg3_ps": 2.36,
+    "revenue_growth_3y_pct": 100.0,
+    "growth_assumed": false,
+    "growth_pct": {
+     "bear": 15.0,
+     "base": 20.0,
+     "bull": 25.0
+    },
+    "discount_pct": 12.88,
+    "beta_used": 1.6,
+    "terminal_growth_pct": 2.5,
+    "financial_currency": "USD",
+    "fx_to_trading": 1.0,
+    "statement_years": [
+     "2026-01",
+     "2025-01",
+     "2024-01",
+     "2023-01",
+     "2022-01"
+    ]
+   },
+   "name": "NVIDIA Corporation"
+  },
+  "SKHY": {
+   "kind": "stock",
+   "price": 128.85,
+   "currency": "USD",
+   "fair_value": {
+    "bear": 50.15,
+    "base": 64.18,
+    "bull": 81.92
+   },
+   "margin_of_safety_pct": -100.8,
+   "verdict": "overvalued",
+   "implied_growth_pct": 34.5,
+   "implied_growth_edge": null,
+   "epv": 10.26,
+   "graham": 36.64,
+   "pe": 28.0,
+   "p_owner_earnings": 49.2,
+   "pb": 9.95,
+   "cyclical": true,
+   "sensitivity": {
+    "discount_pct": [
+     11.9,
+     12.9,
+     13.9
+    ],
+    "growth_pct": [
+     15.0,
+     20.0,
+     25.0
+    ],
+    "values": [
+     [
+      56.12,
+      72.17,
+      92.52
+     ],
+     [
+      50.15,
+      64.18,
+      81.92
+     ],
+     [
+      45.26,
+      57.64,
+      73.27
+     ]
+    ]
+   },
+   "quality": {
+    "roe_pct": 35.6,
+    "cash_conversion": 0.58,
+    "net_debt_years": -0.4,
+    "share_change_3y_pct": 2.0,
+    "owner_earnings_positive_years": 2,
+    "owner_earnings_years": 4
+   },
+   "checks": {
+    "roe_15": true,
+    "debt_3y": true,
+    "always_positive": false,
+    "no_dilution": false
+   },
+   "assumptions": {
+    "owner_earnings_ps": 2.62,
+    "owner_earnings_avg3_ps": 1.18,
+    "revenue_growth_3y_pct": 29.6,
+    "growth_assumed": false,
+    "growth_pct": {
+     "bear": 15.0,
+     "base": 20.0,
+     "bull": 25.0
+    },
+    "discount_pct": 12.88,
+    "beta_used": 1.6,
+    "terminal_growth_pct": 2.5,
+    "financial_currency": "KRW",
+    "fx_to_trading": 0.0007574150804430246,
+    "statement_years": [
+     "2025-12",
+     "2024-12",
+     "2023-12",
+     "2022-12",
+     "2021-12"
+    ]
+   },
+   "name": "SK hynix Inc."
+  },
+  "OKLO": {
+   "kind": "na",
+   "price": 18.13,
+   "reason": "กระแสเงินสดของเจ้าของติดลบ ประเมินด้วย DCF ไม่ได้ (ยังเผาเงินสด)",
+   "cash_runway_years": 7.8,
+   "pb": 2.4,
+   "owner_earnings": [
+    -0.8,
+    -0.26,
+    -0.09,
+    -0.05
+   ],
+   "name": "Oklo Inc."
+  },
+  "LLY": {
+   "kind": "stock",
+   "price": 1374.86,
+   "currency": "USD",
+   "fair_value": {
+    "bear": 153.85,
+    "base": 213.76,
+    "bull": 290.26
+   },
+   "margin_of_safety_pct": -543.2,
+   "verdict": "overvalued",
+   "implied_growth_pct": 55.0,
+   "implied_growth_edge": null,
+   "epv": -33.97,
+   "graham": 124.62,
+   "pe": 59.3,
+   "p_owner_earnings": 229.4,
+   "pb": 46.15,
+   "cyclical": true,
+   "sensitivity": {
+    "discount_pct": [
+     7.9,
+     8.9,
+     9.9
+    ],
+    "growth_pct": [
+     15.0,
+     20.0,
+     25.0
+    ],
+    "values": [
+     [
+      193.45,
+      267.1,
+      361.38
+     ],
+     [
+      153.85,
+      213.76,
+      290.26
+     ],
+     [
+      125.12,
+      175.11,
+      238.79
+     ]
+    ]
+   },
+   "quality": {
+    "roe_pct": 77.8,
+    "cash_conversion": 0.29,
+    "net_debt_years": 6.6,
+    "share_change_3y_pct": -5.8,
+    "owner_earnings_positive_years": 2,
+    "owner_earnings_years": 4
+   },
+   "checks": {
+    "roe_15": true,
+    "debt_3y": false,
+    "always_positive": false,
+    "no_dilution": true
+   },
+   "assumptions": {
+    "owner_earnings_ps": 5.99,
+    "owner_earnings_avg3_ps": 0.5,
+    "revenue_growth_3y_pct": 31.7,
+    "growth_assumed": false,
+    "growth_pct": {
+     "bear": 15.0,
+     "base": 20.0,
+     "bull": 25.0
+    },
+    "discount_pct": 8.88,
+    "beta_used": 0.8,
+    "terminal_growth_pct": 2.5,
+    "financial_currency": "USD",
+    "fx_to_trading": 1.0,
+    "statement_years": [
+     "2025-12",
+     "2024-12",
+     "2023-12",
+     "2022-12",
+     "2021-12"
+    ]
+   },
+   "name": "Eli Lilly and Company"
+  },
+  "SCHD": {
+   "kind": "etf",
+   "pe": 18.3,
+   "earnings_yield_pct": 5.45,
+   "dividend_yield_pct": 2.98,
+   "spread_vs_10y_pct": 0.57,
+   "name": "Schwab U.S. Dividend Equity ETF"
+  },
+  "VGT": {
+   "kind": "etf",
+   "pe": 25.1,
+   "earnings_yield_pct": 3.99,
+   "dividend_yield_pct": 0.44,
+   "spread_vs_10y_pct": -0.89,
+   "name": "Vanguard Information Technology Index Fund ETF Shares"
+  },
+  "BSX": {
+   "kind": "stock",
+   "price": 43.96,
+   "currency": "USD",
+   "fair_value": {
+    "bear": 50.64,
+    "base": 68.65,
+    "bull": 91.76
+   },
+   "margin_of_safety_pct": 36.0,
+   "verdict": "undervalued",
+   "implied_growth_pct": 9.3,
+   "implied_growth_edge": null,
+   "epv": 10.74,
+   "graham": 27.42,
+   "pe": 22.0,
+   "p_owner_earnings": 20.5,
+   "pb": 2.63,
+   "cyclical": false,
+   "sensitivity": {
+    "discount_pct": [
+     7.9,
+     8.9,
+     9.9
+    ],
+    "growth_pct": [
+     11.5,
+     16.5,
+     21.5
+    ],
+    "values": [
+     [
+      62.09,
+      84.18,
+      112.61
+     ],
+     [
+      50.64,
+      68.65,
+      91.76
+     ],
+     [
+      42.33,
+      57.38,
+      76.65
+     ]
+    ]
+   },
+   "quality": {
+    "roe_pct": 12.0,
+    "cash_conversion": 1.17,
+    "net_debt_years": 3.1,
+    "share_change_3y_pct": 3.5,
+    "owner_earnings_positive_years": 4,
+    "owner_earnings_years": 4
+   },
+   "checks": {
+    "roe_15": false,
+    "debt_3y": false,
+    "always_positive": true,
+    "no_dilution": false
+   },
+   "assumptions": {
+    "owner_earnings_ps": 2.14,
+    "owner_earnings_avg3_ps": 1.53,
+    "revenue_growth_3y_pct": 16.5,
+    "growth_assumed": false,
+    "growth_pct": {
+     "bear": 11.5,
+     "base": 16.5,
+     "bull": 21.5
+    },
+    "discount_pct": 8.88,
+    "beta_used": 0.8,
+    "terminal_growth_pct": 2.5,
+    "financial_currency": "USD",
+    "fx_to_trading": 1.0,
+    "statement_years": [
+     "2025-12",
+     "2024-12",
+     "2023-12",
+     "2022-12",
+     "2021-12"
+    ]
+   },
+   "name": "Boston Scientific Corporation"
+  },
+  "WDC": {
+   "kind": "stock",
+   "price": 303.89,
+   "currency": "USD",
+   "fair_value": {
+    "bear": 166.84,
+    "base": 214.17,
+    "bull": 274.03
+   },
+   "margin_of_safety_pct": -41.9,
+   "verdict": "overvalued",
+   "implied_growth_pct": 27.1,
+   "implied_growth_edge": null,
+   "epv": 23.84,
+   "graham": 115.04,
+   "pe": 12.2,
+   "p_owner_earnings": 34.4,
+   "pb": 12.83,
+   "cyclical": true,
+   "sensitivity": {
+    "discount_pct": [
+     11.9,
+     12.9,
+     13.9
+    ],
+    "growth_pct": [
+     15.0,
+     20.0,
+     25.0
+    ],
+    "values": [
+     [
+      186.99,
+      241.13,
+      309.78
+     ],
+     [
+      166.84,
+      214.17,
+      274.03
+     ],
+     [
+      150.34,
+      192.12,
+      244.85
+     ]
+    ]
+   },
+   "quality": {
+    "roe_pct": 104.9,
+    "cash_conversion": 0.38,
+    "net_debt_years": -0.2,
+    "share_change_3y_pct": 12.1,
+    "owner_earnings_positive_years": 2,
+    "owner_earnings_years": 4
+   },
+   "checks": {
+    "roe_15": true,
+    "debt_3y": true,
+    "always_positive": false,
+    "no_dilution": false
+   },
+   "assumptions": {
+    "owner_earnings_ps": 8.83,
+    "owner_earnings_avg3_ps": 2.89,
+    "revenue_growth_3y_pct": 27.4,
+    "growth_assumed": false,
+    "growth_pct": {
+     "bear": 15.0,
+     "base": 20.0,
+     "bull": 25.0
+    },
+    "discount_pct": 12.88,
+    "beta_used": 1.6,
+    "terminal_growth_pct": 2.5,
+    "financial_currency": "USD",
+    "fx_to_trading": 1.0,
+    "statement_years": [
+     "2026-06",
+     "2025-06",
+     "2024-06",
+     "2023-06",
+     "2022-06"
+    ]
+   },
+   "name": "Western Digital Corporation"
+  },
+  "CCJ": {
+   "kind": "stock",
+   "price": 63.53,
+   "currency": "USD",
+   "fair_value": {
+    "bear": 41.7,
+    "base": 54.05,
+    "bull": 69.74
+   },
+   "margin_of_safety_pct": -17.5,
+   "verdict": "overvalued",
+   "implied_growth_pct": 23.2,
+   "implied_growth_edge": null,
+   "epv": 11.66,
+   "graham": 15.27,
+   "pe": 67.5,
+   "p_owner_earnings": 37.4,
+   "pb": 5.77,
+   "cyclical": false,
+   "sensitivity": {
+    "discount_pct": [
+     9.7,
+     10.7,
+     11.7
+    ],
+    "growth_pct": [
+     15.0,
+     20.0,
+     25.0
+    ],
+    "values": [
+     [
+      48.12,
+      62.67,
+      81.2
+     ],
+     [
+      41.7,
+      54.05,
+      69.74
+     ],
+     [
+      36.71,
+      47.34,
+      60.84
+     ]
+    ]
+   },
+   "quality": {
+    "roe_pct": 8.5,
+    "cash_conversion": 1.82,
+    "net_debt_years": -0.2,
+    "share_change_3y_pct": 0.7,
+    "owner_earnings_positive_years": 4,
+    "owner_earnings_years": 4
+   },
+   "checks": {
+    "roe_15": false,
+    "debt_3y": true,
+    "always_positive": true,
+    "no_dilution": true
+   },
+   "assumptions": {
+    "owner_earnings_ps": 1.7,
+    "owner_earnings_avg3_ps": 1.21,
+    "revenue_growth_3y_pct": 23.1,
+    "growth_assumed": false,
+    "growth_pct": {
+     "bear": 15.0,
+     "base": 20.0,
+     "bull": 25.0
+    },
+    "discount_pct": 10.74,
+    "beta_used": 1.17,
+    "terminal_growth_pct": 2.5,
+    "financial_currency": "CAD",
+    "fx_to_trading": 0.6949946284294128,
+    "statement_years": [
+     "2025-12",
+     "2024-12",
+     "2023-12",
+     "2022-12",
+     "2021-12"
+    ]
+   },
+   "name": "Cameco Corporation"
+  }
+ }
+}

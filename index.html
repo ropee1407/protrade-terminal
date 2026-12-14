@@ -126,6 +126,7 @@
             <button role="tab" class="tab" data-t="overview"><i class="ph-bold ph-squares-four"></i> Overview</button>
             <button role="tab" class="tab" data-t="technical"><i class="ph-bold ph-chart-polar"></i> Technical</button>
             <button role="tab" class="tab" data-t="fundamental"><i class="ph-bold ph-wallet"></i> Fundamentals</button>
+            <button role="tab" class="tab" data-t="value"><i class="ph-bold ph-scales"></i> Value (VI)</button>
             <button role="tab" class="tab" data-t="insight"><i class="ph-bold ph-target"></i> Deep Insight <span class="bg-emerald-600/20 text-emerald-400 border border-emerald-500/30 text-[9px] px-1.5 py-0.5 rounded ml-1">AI</span></button>
             <button role="tab" class="tab" data-t="review"><i class="ph-bold ph-globe-hemisphere-west"></i> Macro & Review</button>
             <button role="tab" class="tab" data-t="score"><i class="ph-bold ph-shield-check"></i> Track Record & Risk</button>
@@ -145,7 +146,7 @@
                 </div>
             </section>
             <section id="p-technical" role="tabpanel" class="pn hidden flex-col gap-4 animate-fade-in"><div class="card h-[55dvh] min-h-[400px] p-0.5 shadow-lg"><div id="tv-chart" class="h-full w-full flex items-center justify-center bg-slate-900"><div class="text-slate-500 text-sm flex flex-col items-center"><i class="ph-duotone ph-spinner-gap animate-spin text-2xl mb-2"></i>Loading Chart...</div></div></div><div class="card h-[450px] p-1 shadow-lg pb-8"><div id="tv-ta" class="h-full w-full flex items-center justify-center bg-slate-900"><div class="text-slate-500 text-sm flex flex-col items-center"><i class="ph-duotone ph-spinner-gap animate-spin text-2xl mb-2"></i>Loading Technicals...</div></div></div></section>
-            <section id="p-fundamental" role="tabpanel" class="pn hidden flex-col xl:grid xl:grid-cols-2 gap-6 animate-fade-in pb-8"><div class="card h-[600px] p-1 shadow-lg"><div id="tv-pf" class="h-full w-full flex items-center justify-center bg-slate-900"><div class="text-slate-500 text-sm flex flex-col items-center"><i class="ph-duotone ph-spinner-gap animate-spin text-2xl mb-2"></i>Loading Profile...</div></div></div><div class="card h-[600px] p-1 shadow-lg"><div id="tv-fn" class="h-full w-full flex items-center justify-center bg-slate-900"><div class="text-slate-500 text-sm flex flex-col items-center"><i class="ph-duotone ph-spinner-gap animate-spin text-2xl mb-2"></i>Loading Financials...</div></div></div></section>
+            <section id="p-fundamental" role="tabpanel" class="pn hidden flex-col animate-fade-in pb-8"><div class="flex flex-col xl:grid xl:grid-cols-2 gap-6"><div class="card h-[600px] p-1 shadow-lg"><div id="tv-pf" class="h-full w-full flex items-center justify-center bg-slate-900"><div class="text-slate-500 text-sm flex flex-col items-center"><i class="ph-duotone ph-spinner-gap animate-spin text-2xl mb-2"></i>Loading Profile...</div></div></div><div class="card h-[600px] p-1 shadow-lg"><div id="tv-fn" class="h-full w-full flex items-center justify-center bg-slate-900"><div class="text-slate-500 text-sm flex flex-col items-center"><i class="ph-duotone ph-spinner-gap animate-spin text-2xl mb-2"></i>Loading Financials...</div></div></div></div></section>
 
             <section id="p-insight" role="tabpanel" class="pn hidden flex-col gap-4 animate-fade-in pb-8">
                 <div class="card p-5 border-emerald-500/30 bg-slate-800/40">
@@ -185,6 +186,10 @@
                 <div class="card p-6 shadow-lg border-t-2 border-red-500 bg-red-950/10" id="risk-output"></div>
             </section>
 
+            <section id="p-value" role="tabpanel" class="pn hidden flex-col gap-6 animate-fade-in pb-8">
+                <div class="card p-6 shadow-lg border-t-2 border-emerald-500" id="value-output"></div>
+                <div class="card p-6 shadow-lg" id="value-detail"></div>
+            </section>
             <section id="p-research" role="tabpanel" class="pn hidden flex-col gap-6 animate-fade-in pb-8">
                 <div class="card p-6 shadow-lg border-t-2 border-amber-500" id="research-output"></div>
             </section>
@@ -426,16 +431,18 @@
 
         async function loadData() {
             try {
-                const [analysis, watchlist, heartbeat, lessons, calendar, portfolio, research] = await Promise.all([
+                const [analysis, watchlist, heartbeat, lessons, calendar, portfolio, research, valuation] = await Promise.all([
                     fetchJsonSafe('data/analysis.json', true),
                     fetchJsonSafe('data/watchlist.json', false),
                     fetchJsonSafe('data/heartbeat.json', false),
                     fetchJsonSafe('data/lessons.json', false),
                     fetchJsonSafe('data/market_calendar.json', false),
                     fetchJsonSafe('data/portfolio.json', false),
-                    fetchJsonSafe('data/research.json', false)
+                    fetchJsonSafe('data/research.json', false),
+                    fetchJsonSafe('data/valuation.json', false)
                 ]);
                 appData.research = research;
+                appData.valuation = valuation;
 
                 appData.analysis = analysis;
                 appData.watchlist = watchlist;
@@ -495,6 +502,7 @@
             if (tab === 'review') renderReview();
             if (tab === 'score') renderScore();
             if (tab === 'research') renderResearch();
+            if (tab === 'value') renderValue();
         }
     </script>
 
@@ -512,7 +520,7 @@
 
         let tab = 'overview';
         try { tab = localStorage.getItem('pt_tab') || 'overview'; } catch (e) {}
-        if (!['overview', 'technical', 'fundamental', 'insight', 'review', 'score', 'research'].includes(tab)) tab = 'overview';
+        if (!['overview', 'technical', 'fundamental', 'value', 'insight', 'review', 'score', 'research'].includes(tab)) tab = 'overview';
         const loaded = {};
 
         let tt;
@@ -593,6 +601,7 @@
             cur = t;
             try { localStorage.setItem('pt_cur', t); } catch (e) {}
             renderWL(); head(); renderInsight(); loadTab();
+            if (tab === 'value') renderValue();
         }
 
         function del(t) {
@@ -648,6 +657,7 @@
             if (t === 'review') renderReview();
             if (t === 'score') renderScore();
             if (t === 'research') renderResearch();
+            if (t === 'value') renderValue();
             window.dispatchEvent(new Event('resize'));
         }
         $('#tabs').onclick = e => { const b = e.target.closest('button'); if (b) setTab(b.dataset.t); };
@@ -943,7 +953,7 @@
         const OV_COLS = [
             ['ticker', 'Ticker', 'left'], ['sector', 'Sector', 'left'], ['close', 'Close', 'right'],
             ['ret_1d', '1D', 'right'], ['ret_5d', '5D', 'right'], ['ret_20d', '20D', 'right'], ['rs', 'RS vs SPY', 'right'],
-            ['rsi', 'RSI', 'right'], ['regime', 'Trend', 'left'], ['ai', 'AI', 'left'], ['quant', 'Rules', 'left'], ['earn', 'งบอีก', 'right'], ['tr', 'Hit rate', 'right']
+            ['rsi', 'RSI', 'right'], ['regime', 'Trend', 'left'], ['ai', 'AI', 'left'], ['quant', 'Rules', 'left'], ['earn', 'งบอีก', 'right'], ['mos', 'MoS (VI)', 'right'], ['tr', 'Hit rate', 'right']
         ];
 
         function overviewRows() {
@@ -961,7 +971,8 @@
                     regime: f.trend_regime, ai: d.status === 'ไม่มีข้อมูล' ? null : d.bias, conf: d.confidence,
                     quant: d.quant ? d.quant.bias : null, tr: tt ? tt.rate : null, trN: tt ? tt.n : 0, trH: tt ? tt.hits : 0,
                     earn: d.events && isNum(d.events.trading_days_to_earnings) ? d.events.trading_days_to_earnings : null,
-                    earnDate: d.events ? d.events.earnings_date : null, earnIn: !!d.earnings_in_window
+                    earnDate: d.events ? d.events.earnings_date : null, earnIn: !!d.earnings_in_window,
+                    mos: (() => { const x = appData.valuation && appData.valuation.tickers && appData.valuation.tickers[t]; return x && x.kind === 'stock' ? x.margin_of_safety_pct : null; })()
                 };
             });
         }
@@ -1009,6 +1020,7 @@
                     <td class="px-3 py-2">${chip(r.ai, isNum(r.conf) ? ` ${r.conf}%` : '')}</td>
                     <td class="px-3 py-2">${chip(r.quant)}${agreeIcon}</td>
                     <td class="px-3 py-2 text-right ${r.earnIn ? 'text-amber-400 font-bold' : isNum(r.earn) && r.earn <= 10 ? 'text-amber-300' : 'text-slate-500'}" title="${esc(r.earnDate || 'ไม่มีวันประกาศงบ (ETF หรือยังไม่ประกาศ)')}">${isNum(r.earn) ? `${r.earn} วัน${r.earnIn ? ' <i class="ph-fill ph-lightning"></i>' : ''}` : '—'}</td>
+                    <td class="px-3 py-2 text-right ${isNum(r.mos) ? (r.mos >= 30 ? 'text-emerald-400 font-bold' : r.mos >= 0 ? 'text-emerald-300' : 'text-red-400') : 'text-slate-600'}" title="Margin of safety จากมูลค่าที่แท้จริง (แท็บ Value)">${isNum(r.mos) ? sgn(r.mos, 0) : '—'}</td>
                     <td class="px-3 py-2 text-right ${r.trN ? (r.tr >= 0.5 ? 'text-emerald-400' : 'text-red-400') : 'text-slate-600'}" title="${r.trH}/${r.trN} calls">${r.trN ? `${pctTxt(r.tr)} <span class="text-slate-600">(${r.trN})</span>` : '—'}</td>
                 </tr>`;
             }).join('');
@@ -1125,6 +1137,122 @@
         }
 
         let btSource = 'uni';  // backtest shown by default: the less hand-picked large-cap universe
+
+        // ---------- Value (VI), v4.12: data/valuation.json from scripts/valuation.py (statements, not AI) ----------
+        const VERDICT = {
+            undervalued: ['ต่ำกว่ามูลค่า มี margin of safety', 'text-emerald-300 border-emerald-500/40 bg-emerald-500/10'],
+            slightly_undervalued: ['ต่ำกว่ามูลค่าเล็กน้อย', 'text-emerald-200 border-emerald-500/30 bg-emerald-500/5'],
+            fair: ['ใกล้มูลค่า', 'text-amber-200 border-amber-500/30 bg-amber-500/5'],
+            overvalued: ['สูงกว่ามูลค่า', 'text-red-300 border-red-500/40 bg-red-500/10'],
+        };
+        const money = v => isNum(v) ? (Math.abs(v) >= 1000 ? num(v, 0) : num(v, 2)) : '—';
+
+        function valueRange(x, bar) {
+            const fv = x.fair_value, p = x.price, buy = fv.base * (1 - bar / 100);
+            const pts = [fv.bear, fv.bull, p, buy].filter(isNum);
+            const lo = Math.min(...pts) * 0.9, hi = Math.max(...pts) * 1.05;
+            const at = v => `${((v - lo) / (hi - lo) * 100).toFixed(1)}%`;
+            return `<div class="relative h-12 mt-6 mb-2">
+                <div class="absolute top-4 h-3 rounded bg-slate-800 w-full"></div>
+                <div class="absolute top-4 h-3 rounded bg-emerald-500/30 border border-emerald-500/40" style="left:${at(fv.bear)};width:calc(${at(fv.bull)} - ${at(fv.bear)})"></div>
+                <div class="absolute top-2 h-7 w-0.5 bg-emerald-300" style="left:${at(fv.base)}"></div>
+                <div class="absolute -top-3 text-[10px] text-emerald-300 -translate-x-1/2 whitespace-nowrap" style="left:${at(fv.base)}">มูลค่า ${money(fv.base)}</div>
+                <div class="absolute top-2 h-7 w-0.5 bg-sky-400 border-l border-dashed border-sky-400" style="left:${at(buy)}"></div>
+                <div class="absolute top-9 text-[10px] text-sky-300 -translate-x-1/2 whitespace-nowrap" style="left:${at(buy)}">ซื้อได้ต่ำกว่า ${money(buy)}</div>
+                <div class="absolute top-1 h-9 w-1 rounded bg-white" style="left:${at(p)}"></div>
+                <div class="absolute -top-3 text-[10px] text-white font-bold -translate-x-1/2 whitespace-nowrap" style="left:${at(p)}">ราคา ${money(p)}</div>
+            </div>
+            <div class="flex justify-between text-[10px] text-slate-500 mt-4"><span>กรณีแย่ ${money(fv.bear)}</span><span>กรณีดี ${money(fv.bull)}</span></div>`;
+        }
+
+        function renderValue() {
+            const o = $('#value-output'), dt = $('#value-detail');
+            if (!o) return;
+            const V = appData.valuation;
+            const head = '<h3 class="text-lg font-bold text-white flex items-center gap-2 mb-1"><i class="ph-fill ph-scales text-emerald-400"></i> มูลค่าที่แท้จริง (Value Investor)</h3>';
+            if (!V || !V.tickers) { o.innerHTML = head + '<p class="text-sm text-slate-500 py-4">จะมีข้อมูลหลัง workflow รายสัปดาห์ (ProTrade Weekly Fundamentals) รันครั้งแรก</p>'; dt.innerHTML = ''; return; }
+            const bar = V.mos_bar_pct || 30;
+            const T = Object.entries(V.tickers);
+            const stocks = T.filter(([, x]) => x.kind === 'stock').sort((a, b) => (b[1].margin_of_safety_pct ?? -1e9) - (a[1].margin_of_safety_pct ?? -1e9));
+            const na = T.filter(([, x]) => x.kind === 'na'), etfs = T.filter(([, x]) => x.kind === 'etf');
+            const cheap = stocks.filter(([, x]) => x.margin_of_safety_pct >= bar).map(([s]) => s);
+            const mosCls = m => !isNum(m) ? 'text-slate-500' : m >= bar ? 'text-emerald-400 font-bold' : m >= 0 ? 'text-emerald-300' : m >= -10 ? 'text-amber-300' : 'text-red-400';
+            const checks = x => { const c = x.checks || {}; const n = ['roe_15', 'debt_3y', 'always_positive', 'no_dilution'].filter(k => c[k]).length; return `<span class="${n >= 3 ? 'text-emerald-400' : n === 2 ? 'text-amber-300' : 'text-red-400'}">${n}/4</span>`; };
+            const growthCell = x => {
+                const g = x.implied_growth_pct, h = x.assumptions.revenue_growth_3y_pct;
+                const txt = isNum(g) ? `${x.implied_growth_edge === 'below' ? '< ' : x.implied_growth_edge === 'above' ? '> ' : ''}${g.toFixed(1)}%` : '—';
+                const cls = isNum(g) && isNum(h) ? (g > h + 5 ? 'text-red-300' : g < h ? 'text-emerald-300' : 'text-slate-300') : 'text-slate-300';
+                return `<td class="text-right ${cls}">${txt}</td><td class="text-right text-slate-400">${isNum(h) ? h.toFixed(1) + '%' : '—'}</td>`;
+            };
+            const rows = stocks.map(([s, x]) => `<tr data-v="${esc(s)}" class="border-t border-slate-800 hover:bg-slate-800/40 cursor-pointer ${s === cur ? 'bg-emerald-600/10' : ''}">
+                    <td class="py-2 pr-3 font-bold text-white">${esc(s)}${x.cyclical ? ' <i class="ph-fill ph-arrows-clockwise text-amber-400" title="กำไรเจ้าของเคยติดลบ: ธุรกิจวัฏจักร"></i>' : ''}</td>
+                    <td class="text-right text-slate-200">${money(x.price)}</td>
+                    <td class="text-right text-slate-400">${money(x.fair_value.bear)} / <span class="text-emerald-300 font-bold">${money(x.fair_value.base)}</span> / ${money(x.fair_value.bull)}</td>
+                    <td class="text-right ${mosCls(x.margin_of_safety_pct)}">${isNum(x.margin_of_safety_pct) ? sgn(x.margin_of_safety_pct, 0) : '—'}</td>
+                    <td class="text-right text-sky-300">${money(x.fair_value.base * (1 - bar / 100))}</td>
+                    ${growthCell(x)}
+                    <td class="text-right text-slate-300">${isNum(x.epv) ? (x.epv > 0 ? money(x.epv) : 'ติดลบ') : '—'}</td>
+                    <td class="text-right text-slate-300">${money(x.graham)}</td>
+                    <td class="text-right text-slate-400">${isNum(x.pe) ? x.pe.toFixed(1) : '—'}</td>
+                    <td class="text-right">${checks(x)}</td></tr>`).join('');
+            const naRows = na.map(([s, x]) => `<tr data-v="${esc(s)}" class="border-t border-slate-800 hover:bg-slate-800/40 cursor-pointer"><td class="py-2 pr-3 font-bold text-white">${esc(s)}</td><td class="text-right text-slate-200">${money(x.price)}</td><td colspan="9" class="pl-3 text-amber-300/90 font-sans">${esc(x.reason)}${isNum(x.cash_runway_years) ? ` · เงินสดพอเผาได้อีก ~${x.cash_runway_years} ปี` : ''}${isNum(x.pb) ? ` · P/B ${x.pb}` : ''}</td></tr>`).join('');
+            const etfRows = etfs.map(([s, x]) => `<tr class="border-t border-slate-800"><td class="py-1.5 pr-3 font-bold text-white">${esc(s)}</td><td class="text-right text-slate-300">${isNum(x.pe) ? x.pe.toFixed(1) : '—'}</td><td class="text-right text-slate-200">${isNum(x.earnings_yield_pct) ? x.earnings_yield_pct.toFixed(2) + '%' : '—'}</td><td class="text-right text-slate-400">${isNum(x.dividend_yield_pct) ? x.dividend_yield_pct.toFixed(2) + '%' : '—'}</td><td class="text-right ${isNum(x.spread_vs_10y_pct) ? (x.spread_vs_10y_pct >= 0 ? 'text-emerald-400' : 'text-red-400') : 'text-slate-500'}">${isNum(x.spread_vs_10y_pct) ? sgn(x.spread_vs_10y_pct) : '—'}</td></tr>`).join('');
+            const th = (l, t = '') => `<th class="text-right font-normal pl-3" title="${t}">${l}</th>`;
+            o.innerHTML = head + `<p class="text-xs text-slate-500 mb-3">คำนวณจากงบการเงินจริง ไม่ใช่ AI · ราคา ณ ${esc(V.asof || '—')} · งบดึงเมื่อ ${esc((V.fundamentals_fetched_at || '').slice(0, 10) || '—')} · อัตราคิดลด = พันธบัตรสหรัฐ 10 ปี ${isNum(V.risk_free_pct) ? V.risk_free_pct.toFixed(2) : '—'}% + beta × ${V.erp_pct}%</p>
+                <div class="p-3 rounded border text-xs mb-4 ${cheap.length ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200' : 'border-slate-700 bg-slate-950 text-slate-300'}"><i class="ph-fill ph-magnifying-glass mr-1"></i>${cheap.length ? `ราคาต่ำกว่ามูลค่ากลางเกิน ${bar}% (margin of safety แบบ VI): <b>${cheap.map(esc).join(', ')}</b>` : `ยังไม่มีหุ้นตัวไหนที่ราคาต่ำกว่ามูลค่ากลางเกิน ${bar}%`} · จาก ${stocks.length} ตัวที่ประเมินได้${na.length ? ` (${na.length} ตัวประเมินไม่ได้)` : ''}</div>
+                <div class="overflow-x-auto"><table class="w-full text-xs font-mono whitespace-nowrap"><thead class="text-slate-500"><tr>
+                    <th class="text-left font-normal pr-3">หุ้น</th>${th('ราคา')}${th('มูลค่า แย่ / กลาง / ดี', 'DCF จากกระแสเงินสดของเจ้าของ 3 กรณีการเติบโต')}${th('MoS', 'margin of safety = (มูลค่ากลาง − ราคา) ÷ มูลค่ากลาง')}${th('ซื้อได้ต่ำกว่า', 'มูลค่ากลาง × (1 − ' + bar + '%)')}${th('ราคาสะท้อนการเติบโต', 'reverse DCF: การเติบโตต่อปีใน 5 ปีแรกที่ราคาวันนี้คาดไว้')}${th('โตจริง 3 ปี', 'รายได้โตเฉลี่ยต่อปี 3 ปีล่าสุด')}${th('EPV ไม่โต', 'มูลค่าถ้าไม่โตเลย: กำไรเจ้าของเฉลี่ย 3 ปี ÷ อัตราคิดลด + เงินสด − หนี้')}${th('Graham', '√(22.5 × EPS × มูลค่าทางบัญชีต่อหุ้น)')}${th('P/E')}${th('คุณภาพ', 'ROE ≥ 15%, หนี้สุทธิ ≤ 3 ปีของกำไร, กำไรเจ้าของบวกทุกปี, ไม่เพิ่มหุ้นเกิน 2%')}
+                </tr></thead><tbody>${rows}${naRows}</tbody></table></div>
+                <p class="text-[10px] text-slate-500 mt-2">คลิกแถวเพื่อดูรายละเอียด · <i class="ph-fill ph-arrows-clockwise text-amber-400"></i> = ธุรกิจวัฏจักร (กำไรปีล่าสุดอาจเป็นจุดสูงสุด ดู EPV ประกอบ) · ราคาสะท้อนการเติบโตสีแดง = ตลาดคาดหวังสูงกว่าที่บริษัทเคยทำได้เกิน 5 จุด</p>
+                ${etfRows ? `<h4 class="text-sm font-bold text-slate-200 mt-6 mb-1">ETF / ดัชนี: เทียบผลตอบแทนจากกำไรกับพันธบัตร</h4>
+                <p class="text-[10px] text-slate-500 mb-2">ETF ไม่มีกระแสเงินสดของตัวเอง จึงดู earnings yield (1 ÷ P/E) เทียบพันธบัตร 10 ปี — ติดลบ = ได้ผลตอบแทนจากกำไรน้อยกว่าดอกเบี้ยไร้ความเสี่ยง (แพงเมื่อเทียบกับดอกเบี้ย)</p>
+                <div class="overflow-x-auto"><table class="w-full text-xs font-mono whitespace-nowrap"><thead class="text-slate-500"><tr><th class="text-left font-normal pr-3">ETF</th>${th('P/E')}${th('Earnings yield')}${th('ปันผล')}${th('เทียบพันธบัตร 10 ปี')}</tr></thead><tbody>${etfRows}</tbody></table></div>` : ''}
+                <p class="text-[10px] text-amber-400/80 mt-4">มูลค่าที่แท้จริงขึ้นกับสมมติฐานทั้งหมด (การเติบโต อัตราคิดลด) เปลี่ยนการเติบโต 5 จุด มูลค่าเปลี่ยนได้มาก — ดูตาราง sensitivity ด้านล่าง · งบจาก Yahoo Finance อาจคลาดเคลื่อน · ไม่ใช่คำแนะนำการลงทุน</p>`;
+            o.querySelectorAll('tr[data-v]').forEach(tr => tr.onclick = () => {
+                const t = tr.dataset.v;
+                if (!wl.includes(t)) { wl.push(t); try { localStorage.setItem('protrade_watchlist', JSON.stringify(wl)); } catch (e) {} }
+                pick(t);
+                dt.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            });
+            dt.innerHTML = valueDetail(cur, V.tickers[cur], bar);
+        }
+
+        function valueDetail(sym, x, bar) {
+            if (!x) return `<p class="text-sm text-slate-500">${esc(sym)} ไม่อยู่ในรายการประเมินมูลค่า (เฉพาะ watchlist หลัก)</p>`;
+            const title = `<h3 class="text-lg font-bold text-white mb-1">${esc(sym)} <span class="text-sm font-normal text-slate-400">${esc(x.name || '')}</span></h3>`;
+            if (x.kind === 'etf') return title + `<p class="text-sm text-slate-300">ETF: P/E ${isNum(x.pe) ? x.pe.toFixed(1) : '—'} · earnings yield ${isNum(x.earnings_yield_pct) ? x.earnings_yield_pct.toFixed(2) : '—'}% เทียบพันธบัตร 10 ปี ${isNum(x.spread_vs_10y_pct) ? sgn(x.spread_vs_10y_pct) : '—'} — ไม่คำนวณมูลค่าที่แท้จริงรายตัวสำหรับ ETF</p>`;
+            if (x.kind === 'na') return title + `<p class="text-sm text-amber-300">${esc(x.reason)}</p>${isNum(x.cash_runway_years) ? `<p class="text-xs text-slate-400 mt-1">เงินสดพอเผาได้อีก ~${x.cash_runway_years} ปีที่อัตราเผาปีล่าสุด${isNum(x.pb) ? ` · P/B ${x.pb}` : ''} — นักลงทุน VI มักรอจนกว่าจะมีกระแสเงินสดเป็นบวก</p>` : ''}`;
+            const a = x.assumptions, q = x.quality, c = x.checks;
+            const [vl, vc] = VERDICT[x.verdict] || ['—', 'text-slate-300 border-slate-700'];
+            const g = x.implied_growth_pct, h = a.revenue_growth_3y_pct;
+            const story = isNum(g) ? `ที่ราคา ${money(x.price)} ตลาดคาดว่ากำไรเจ้าของจะโต <b>${x.implied_growth_edge === 'above' ? 'มากกว่า ' : x.implied_growth_edge === 'below' ? 'น้อยกว่า ' : ''}${g.toFixed(1)}% ต่อปี</b> ใน 5 ปีข้างหน้า (รายได้ 3 ปีที่ผ่านมาโต ${isNum(h) ? h.toFixed(1) + '%' : '—'} ต่อปี)${isNum(h) ? (g > h + 5 ? ' — ตลาดคาดหวังสูงกว่าที่บริษัทเคยทำได้ ถ้าโตไม่ถึง ราคามีโอกาสลง' : g < h ? (h > 20 ? ` — ต่ำกว่าอดีต แต่การโต ${h.toFixed(0)}% ต่อปีแทบไม่มีบริษัทไหนรักษาได้ คำถามจริงคือจะโตเกิน ${g.toFixed(0)}% ต่อปีได้อีก 5 ปีหรือไม่` : ' — ตลาดคาดหวังต่ำกว่าที่บริษัทเคยทำได้ ถ้ายังโตต่อได้ใกล้อดีต นี่คือจุดที่นักลงทุน VI มองหา') : ' — ตลาดคาดหวังใกล้เคียงกับอดีต') : ''}` : '';
+            const sens = x.sensitivity;
+            const grid = `<table class="text-xs font-mono mt-2"><thead><tr><th class="text-left text-slate-500 font-normal pr-3">อัตราคิดลด \\ การเติบโต</th>${sens.growth_pct.map(v => `<th class="text-right text-slate-400 font-normal px-3">${v}%</th>`).join('')}</tr></thead><tbody>${sens.values.map((row, i) => `<tr><td class="text-slate-400 pr-3">${sens.discount_pct[i]}%</td>${row.map((v, j) => `<td class="text-right px-3 py-1 ${isNum(v) && v >= x.price ? 'text-emerald-400' : 'text-red-400'} ${i === 1 && j === 1 ? 'font-bold underline' : ''}">${money(v)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+            const ck = (ok, txt) => `<li class="${ok ? 'text-emerald-300' : 'text-red-300'}"><i class="ph-bold ${ok ? 'ph-check' : 'ph-x'} mr-1"></i>${txt}</li>`;
+            const fxNote = a.financial_currency && x.currency && a.financial_currency !== x.currency ? ` · งบเป็น ${esc(a.financial_currency)} แปลงเป็น ${esc(x.currency)} ที่ ${a.fx_to_trading}` : '';
+            return title + `<div class="inline-block px-2 py-1 rounded border text-xs ${vc}">${vl} · MoS ${sgn(x.margin_of_safety_pct, 0)}</div>
+                ${valueRange(x, bar)}
+                ${story ? `<p class="text-sm text-slate-200 mt-4">${story}</p>` : ''}
+                ${x.cyclical ? '<p class="text-xs text-amber-300 mt-2"><i class="ph-fill ph-arrows-clockwise mr-1"></i>กำไรเจ้าของเคยติดลบใน 4 ปีล่าสุด: ธุรกิจวัฏจักร ปีล่าสุดอาจเป็นจุดสูงสุด — มูลค่าแบบไม่โต (EPV) ' + (isNum(x.epv) ? money(x.epv) : '—') + ' ใกล้ความจริงกว่าในช่วงขาลง</p>' : ''}
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-5">
+                    <div><div class="text-xs font-bold text-slate-300 mb-1">ถ้าสมมติฐานเปลี่ยน (มูลค่าต่อหุ้น)</div>${grid}<p class="text-[10px] text-slate-500 mt-1">เขียว = สูงกว่าราคาวันนี้ · ตัวขีดเส้นใต้ = กรณีกลาง</p></div>
+                    <div><div class="text-xs font-bold text-slate-300 mb-1">สมมติฐาน</div><ul class="text-xs text-slate-400 space-y-1">
+                        <li>กำไรเจ้าของ (FCF − ค่าตอบแทนเป็นหุ้น) ปีล่าสุด ${money(a.owner_earnings_ps)} / หุ้น · เฉลี่ย 3 ปี ${money(a.owner_earnings_avg3_ps)}</li>
+                        <li>เติบโต 5 ปีแรก: แย่ ${a.growth_pct.bear}% · กลาง ${a.growth_pct.base}% · ดี ${a.growth_pct.bull}% ${a.growth_assumed ? '(ไม่มีข้อมูลรายได้ สมมติ 5%)' : `(จากรายได้ 3 ปี ${isNum(h) ? h.toFixed(1) : '—'}% จำกัดที่ −5% ถึง 20%)`}</li>
+                        <li>ปีที่ 6-10 ลดลงเป็น ${a.terminal_growth_pct}% แล้วโต ${a.terminal_growth_pct}% ตลอดไป</li>
+                        <li>อัตราคิดลด ${a.discount_pct}% (beta ${a.beta_used})</li>
+                        <li>หักหนี้ทั้งหมด บวกเงินสด · P/กำไรเจ้าของ ${isNum(x.p_owner_earnings) ? x.p_owner_earnings + ' เท่า' : '—'} · P/B ${isNum(x.pb) ? x.pb : '—'}</li>
+                        <li class="text-slate-500">งบปี ${(a.statement_years || []).slice(0, 4).map(esc).join(', ')}${fxNote}</li></ul></div>
+                    <div><div class="text-xs font-bold text-slate-300 mb-1">คุณภาพธุรกิจ</div><ul class="text-xs space-y-1">
+                        ${ck(c.roe_15, `ROE ${isNum(q.roe_pct) ? q.roe_pct + '%' : '—'} (เกณฑ์ ≥ 15%)`)}
+                        ${ck(c.debt_3y, `หนี้สุทธิ ${isNum(q.net_debt_years) ? (q.net_debt_years < 0 ? 'ไม่มี (เงินสดมากกว่าหนี้)' : q.net_debt_years + ' ปีของกำไรเจ้าของ') : '—'} (เกณฑ์ ≤ 3 ปี)`)}
+                        ${ck(c.always_positive, `กำไรเจ้าของเป็นบวก ${q.owner_earnings_positive_years}/${q.owner_earnings_years} ปี`)}
+                        ${ck(c.no_dilution, `จำนวนหุ้น 3 ปี ${isNum(q.share_change_3y_pct) ? sgn(q.share_change_3y_pct, 1) : '—'} (เกณฑ์ไม่เพิ่มเกิน 2%)`)}
+                        <li class="text-slate-400">เงินสดจริงต่อกำไรบัญชี ${isNum(q.cash_conversion) ? q.cash_conversion.toFixed(2) + ' เท่า' : '—'}${isNum(q.cash_conversion) && q.cash_conversion < 0.7 ? ' (ต่ำ: ลงทุนหนักหรือกำไรไม่เป็นเงินสด)' : ''}</li>
+                        <li class="text-slate-400">Graham number ${money(x.graham)} · EPV ไม่โต ${isNum(x.epv) ? (x.epv > 0 ? money(x.epv) : 'ติดลบ') : '—'}</li></ul></div>
+                </div>`;
+        }
+
         // v4.8: data/research.json from scripts/long_research.py (monthly). Index/factor level, not per stock.
         let researchShowAll = false;
         function renderResearch() {

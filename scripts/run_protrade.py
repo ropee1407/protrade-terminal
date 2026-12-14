@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """
 ProTrade 6-in-1 Self-Evolving Quant System Runner
+v4.12.0: Value-investor valuation re-priced with each day's close (DCF on owner earnings, reverse DCF, EPV, Graham)
+         from the weekly fundamentals in data/fundamentals.json; not shown to the AI
 v4.11.0: The AI sees the desk view: the open paper book (net, beta-adjusted net, VaR, independent bets), which
          names move together, and how much of its return came from market direction vs stock selection
 v4.10.0: Paper portfolio follows every call (3 daily tranches, pro-rata caps instead of alphabetical order),
@@ -44,6 +46,7 @@ from schedule_gate import expected_asof as gate_expected_asof, decide as gate_de
 from events import fetch_events, earnings_in_window, apply_event_cap, EARNINGS_CONF_CAP
 from backtest import backtest_rules, all_days_long_trades
 from portfolio import simulate, thin, DEFAULTS as PORTFOLIO_DEFAULTS
+from valuation import build_valuation
 from desk import (daily_returns as desk_returns, book as desk_book, concentration, moves_with,
                   beta as desk_beta, open_calls, attribution)
 
@@ -51,7 +54,7 @@ ET = ZoneInfo("America/New_York")
 BKK = ZoneInfo("Asia/Bangkok")
 DATA_DIR = "data"
 PROMPT_VERSION = "v4.11"
-SYSTEM_VERSION = "v4.11.0-RiskAware"
+SYSTEM_VERSION = "v4.12.0-Value"
 PRICE_HISTORY_PERIOD = "2y"  # SMA200 + 52-week range, and ~1.7 years of rules backtest after warm-up
 
 TRACK_WINDOW_MONTHS = 12   # track record / confidence cap look back this far
@@ -1269,6 +1272,18 @@ def main():
               f"universe rules {((portfolio_doc.get('backtest_universe') or {}).get('rules') or {}).get('total_return_pct')}%")
     except Exception as e:
         print(f"  [Warning] Paper portfolio failed: {str(e)[:120]}")
+
+    # Value-investor view (v4.12): the weekly fundamentals (protrade_value.yml) re-priced with today's close,
+    # so the margin of safety and the growth the price implies stay current. No network here.
+    try:
+        fund_doc = load_json(f"{DATA_DIR}/fundamentals.json", None)
+        if fund_doc and fund_doc.get("tickers"):
+            closes_today = {s: t.get("close") for s, t in ordered_final_tickers.items() if t.get("close")}
+            closes_today.update({s: m["close"] for s, m in metrics_by_ticker.items() if m.get("status") == "ok" and s not in closes_today})
+            save_json(f"{DATA_DIR}/valuation.json", build_valuation(fund_doc, closes_today, expected_asof))
+            print(f"[Value] valuation.json re-priced for {expected_asof} (fundamentals {fund_doc.get('fetched_at')})")
+    except Exception as e:
+        print(f"  [Warning] Valuation failed: {str(e)[:120]}")
 
     if macro_calls_used == 0 and micro_calls_used == 0:
         meta_status = "failed"
