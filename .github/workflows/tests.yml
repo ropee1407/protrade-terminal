@@ -32,3 +32,6 @@ jobs:
 
       - name: Dashboard and data checks
         run: node tests/check_web.js
+
+      - name: Desk math checks
+        run: node tests/check_desk.js

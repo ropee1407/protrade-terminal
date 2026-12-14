@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """
 ProTrade 6-in-1 Self-Evolving Quant System Runner
+v4.10.0: Paper portfolio follows every call (3 daily tranches, pro-rata caps instead of alphabetical order),
+         5 bps trading cost per side and a risk table (Sharpe, Sortino, beta, net exposure, profit factor).
 v4.9.0: Hourly schedule behind a fast gate (scripts/schedule_gate.py; GitHub started runs 8-16h late), skip writes
         nothing; calibrated confidence (what calls at that level actually hit); rules with n_eff below min_n_eff
         kept out of the prompts; per-ticker record carries a 95% interval; no earnings lookup for ETFs/indexes
@@ -45,7 +47,7 @@ ET = ZoneInfo("America/New_York")
 BKK = ZoneInfo("Asia/Bangkok")
 DATA_DIR = "data"
 PROMPT_VERSION = "v4.9"
-SYSTEM_VERSION = "v4.9.0-Calibrated"
+SYSTEM_VERSION = "v4.10.0-Desk"
 PRICE_HISTORY_PERIOD = "2y"  # SMA200 + 52-week range, and ~1.7 years of rules backtest after warm-up
 
 TRACK_WINDOW_MONTHS = 12   # track record / confidence cap look back this far
@@ -443,6 +445,10 @@ def build_portfolio_doc(asof, frames_bt, bt_summary, bt_trades, sectors, params,
         "risk_pct": float(params.get("risk_per_trade_pct", PORTFOLIO_DEFAULTS["risk_pct"])),
         "max_position_pct": float(params.get("max_position_pct", PORTFOLIO_DEFAULTS["max_position_pct"])),
         "sector_cap_pct": float(params.get("sector_concentration_pct", PORTFOLIO_DEFAULTS["sector_cap_pct"])),
+        # commission + spread + slippage per side on the traded value; 5 bps is a fair figure for liquid US names
+        "cost_bps": float(params.get("cost_bps_per_side", 5.0)),
+        # calls are held 3 trading days, so three daily tranches share the book
+        "tranches": int(params.get("portfolio_tranches", 3)),
     }
     records = [r for recs in _load_all(f"{DATA_DIR}/history") if isinstance(recs, list) for r in recs]
     closes = {}
@@ -464,7 +470,9 @@ def build_portfolio_doc(asof, frames_bt, bt_summary, bt_trades, sectors, params,
         "asof": asof,
         "params": {**PORTFOLIO_DEFAULTS, **pf_params},
         "method": "Enter at the signal-day close, exit at the target-date close; size = risk_pct of equity per 1 ATR, "
-                  "capped per ticker/sector/gross; bull long, bear short, neutral flat; no stops, no costs.",
+                  f"capped per ticker/sector/gross (pro rata when a cap binds); {pf_params['tranches']} daily tranches "
+                  f"for the overlapping 3-day holds; bull long, bear short, neutral flat; no stops; "
+                  f"{pf_params['cost_bps']:g} bps cost per side on traded value (no short borrow fee).",
         "live": live,
         "backtest": bt,
         "backtest_universe": bt_uni,

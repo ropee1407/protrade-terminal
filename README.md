@@ -1,4 +1,4 @@
-# ProTrade | 6-in-1 Self-Evolving Quant Terminal (GitHub Edition v4.9.0)
+# ProTrade | 6-in-1 Self-Evolving Quant Terminal (GitHub Edition v4.10.0)
 
 [![Tests](https://github.com/ropee1407/protrade-terminal/actions/workflows/tests.yml/badge.svg)](https://github.com/ropee1407/protrade-terminal/actions/workflows/tests.yml)
 
@@ -31,10 +31,15 @@
 
   If an earnings report falls inside a call's horizon, confidence is capped at 60 and the risk is listed. The call is then tagged `earnings_in_window` in history, so its accuracy can be measured separately. Everything the AI was shown is saved in `analysis.json` and shown on the dashboard. Set `FETCH_EVENTS=false` to turn this off.
 - **Rules backtest (v4.6):** `scripts/backtest.py` rebuilds the rules signal for every past day of the 2-year price history, using the same math as the live pipeline. It scores each signal over 3 trading days against SPY and against always-bull on the same days. A robustness check drops the two best tickers. The summary goes to the AI as `rules_backtest_3d` (macro and per ticker).
-- **Paper portfolio (v4.6):** `scripts/portfolio.py` turns calls into a simulated $100k portfolio:
+- **Paper portfolio (v4.6, fixed in v4.10):** `scripts/portfolio.py` turns calls into a simulated $100k portfolio:
   - position size is 1% of equity per 1 ATR, capped at 15% per ticker, 40% per sector and 100% gross;
+  - calls are held 3 trading days, so each day's calls get a third of the book (3 tranches). When a sector or gross cap binds, that day's calls are scaled down evenly;
   - bull calls go long and bear calls go short;
-  - there are no costs or stops.
+  - 5 bps is charged on the traded value at entry and at exit (`cost_bps_per_side` in `data/config.json`); there are no stops and no short borrow fee.
+
+  Before v4.10 nearly every position hit the 15% cap, so the first day filled the 100% gross limit and the next two days' calls were never traded. The book also filled in alphabetical order. Only about 1 in 4 AI calls was traded, and the alphabet picked which. On the same calls (25 Nov – 11 Dec 2026), the AI's paper return goes from +4.14% to +0.85%; SPY was −1.59% over the same period.
+
+  Each portfolio also carries a risk table: Sharpe, Sortino, annual volatility, beta/correlation/alpha vs SPY, average net exposure (long minus short), payoff ratio, profit factor and costs paid. Ratios from fewer than 60 trading days are flagged as too short to judge.
 
   `data/portfolio.json` holds two sections. *Live* runs the recorded AI calls against always-bull and SPY. *Backtest* runs the rules against always-bull and SPY.
 - **Why the rules don't replace the AI:** in the backtest (2025-03 → 2026-12) the rules beat always-bull on average, but nearly all of that edge came from WDC and OKLO. Without them, the rules made +0.03% per call vs SPY while always-bull made −0.01%, and the rules won on only 6 of 12 tickers. So the signal source is not switched automatically. The numbers are shown to the AI and on the dashboard instead.
@@ -65,12 +70,15 @@
 - **Failure alert (v4.6):** the last workflow step (`scripts/alert.py`) opens a GitHub Issue labelled `bot-alert` when a run fails or is partial. It adds a comment if that issue is already open, and closes it on the next good run. Watch the repo (Issues) to get an email.
   - To check that alerts work without spending Gemini quota, go to Actions → Run workflow → `alert_test = true`.
   - The pipeline is skipped, and a `[self-test]` issue labelled `bot-alert-test` is opened and closed straight away.
-- **Dashboard:** *Overview* (all tickers, sortable, heat-mapped) and *Track Record & Risk*:
+- **Dashboard:** *Overview* (all tickers, sortable, heat-mapped, plus the *Desk View*) and *Track Record & Risk*:
   - filters by period and model;
+  - P&L attribution: the AI's return per call split into the market's move in the called direction and stock selection (return over SPY);
   - 95% intervals and a skill-or-luck box;
   - the earnings-window split;
   - paper portfolio and backtest equity curves (watchlist or the 40 large caps);
   - AI vs baselines, calibration, per-ticker accuracy and recent results.
+
+  *Desk View* (v4.10, `desk.js`) treats today's calls as one book, sized like the paper portfolio. It shows long/short counts, gross, net and beta-adjusted net exposure, a 1-day 95% VaR, and how many independent bets the positions are after their 60-day correlation. On 11 Dec 2026 the 10 positions were 1 long and 9 short, with beta-adjusted net about −150% and about 1.8 independent bets: one bet that the market falls.
 
   *Long-term Research* shows the pattern tests: discovery vs holdout vs last 10 years with 95% intervals, decades, and whether each signal is on today.
 
@@ -126,6 +134,7 @@ Then open http://localhost:8000.
 pip install -r requirements.txt -r requirements-dev.txt
 python -m pytest -q
 node tests/check_web.js
+node tests/check_desk.js
 ```
 
 - `tests/test_events.py` covers earnings-date and headline parsing (old and new Yahoo formats), the horizon cap, and best-effort fetching.
@@ -137,6 +146,8 @@ node tests/check_web.js
   - the alert self-test.
 - `tests/test_research.py` runs the long-history research on synthetic data (no network): French CSV parsing, a planted effect is found and noise is not, wider intervals for overlapping holds, verdict rules, no look-ahead in the signals, and the report structure.
 - `tests/test_v49.py` covers the schedule gate: waiting for the close, weekends and holidays, a skipped day staying done, and retries stopping after 3 attempts. It also checks that the workflow does work only when the gate says so, and covers calibration with day-based shrinking, the small-sample flag, the rules evidence bar, and that ETFs skip the earnings lookup.
+- `tests/test_v410.py` covers the paper portfolio fix: caps shared evenly instead of alphabetically, 3 tranches so every day's calls trade, costs on both sides, and the risk metrics against hand-computed numbers.
+- `tests/check_desk.js` checks the Desk View math on synthetic prices with known answers: beta of a 2x copy, three copies of the market being one bet, a perfect hedge having no risk, and pro-rata sector caps.
 - `tests/test_market_calendar.py` checks the holiday rules against NYSE's published calendars for 2022 and 2024–2027.
 - `tests/test_quant_features.py` covers the indicators, the rules baseline, fair scoring, the track record and the confidence cap.
 - `tests/test_pipeline.py` runs the whole daily pipeline offline in a temp copy of `data/`, with fake prices and a fake Gemini. It covers:
@@ -163,7 +174,8 @@ node tests/check_web.js
 | `scripts/quant_features.py` | Indicators, rules baseline, fair scoring vs SPY, track record, confidence cap and calibration (pure functions, no network/AI) |
 | `scripts/events.py` | Next earnings date, recent headlines, earnings-in-horizon confidence cap |
 | `scripts/backtest.py` | Historical test of the rules baseline (3-day horizon, vs SPY and always-bull, robustness) |
-| `scripts/portfolio.py` → `data/portfolio.json` | Paper portfolio simulation (ATR sizing, ticker/sector/gross caps) |
+| `scripts/portfolio.py` → `data/portfolio.json` | Paper portfolio simulation (ATR sizing, 3 daily tranches, ticker/sector/gross caps, costs) and its risk table |
+| `desk.js` | Desk View math for the dashboard: returns, correlation, beta, today's book, VaR, independent bets (no DOM; tested with node) |
 | `scripts/long_research.py` → `data/research.json` | Long-history pattern tests with a 2005 holdout (monthly workflow `protrade_research.yml`) |
 | `scripts/alert.py` | Opens / comments on / closes the `bot-alert` GitHub Issue after each run |
 | `tests/` | Offline tests and dashboard checks (see *Tests*) |

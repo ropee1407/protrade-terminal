@@ -1,5 +1,5 @@
 {
-  "version": "v4.9.0",
+  "version": "v4.10.0",
   "flags": {
     "disclaimer_footer": true
   },
@@ -20,7 +20,8 @@
     "tf-period",
     "tf-model",
     "p-research",
-    "research-output"
+    "research-output",
+    "ov-desk"
   ],
   "required_functions": [
     "loadData",
@@ -37,9 +38,25 @@
     "wilsonCi",
     "clusteredCi",
     "renderResearch",
-    "tvSymbol"
+    "tvSymbol",
+    "deskBook",
+    "renderDesk",
+    "attributionPanel",
+    "riskTable"
   ],
   "entries": [
+    {
+      "date": "2026-12-14",
+      "version": "v4.10.0",
+      "changed": [
+        "scripts/portfolio.py (fix: the paper portfolio only traded about 1 in 4 calls, picked alphabetically: every position hit the 15% cap, the 100% gross cap filled on the first day and the 3-day holds blocked the next two days. Calls now share the book in 3 daily tranches and binding caps scale the day's calls pro rata; 5 bps cost per side; risk table: Sharpe, Sortino, annual vol, beta/correlation/alpha vs SPY, average net exposure, payoff ratio, profit factor, flagged when under 60 days)",
+        "scripts/run_protrade.py + data/config.json (cost_bps_per_side 5, portfolio_tranches 3; SYSTEM_VERSION v4.10.0-Desk)",
+        "desk.js + index.html Overview (Desk View: today's calls as one book sized like the paper portfolio: long/short count, gross, net, beta-adjusted net, 1-day 95% VaR, independent bets after correlation, most correlated pair)",
+        "index.html Track Record (P&L attribution: return per call split into the market's move in the called direction and stock selection vs SPY, with the selection part's 95% interval; risk table under each paper portfolio)",
+        "tests/check_desk.js + tests/test_v410.py (desk math with known answers; tranches, pro-rata caps, costs and risk metrics)"
+      ],
+      "why": "Reviewed the way a risk desk would: the headline paper return (+4.1% vs SPY -1.6%) came mostly from which calls the alphabet let in, most of the AI's return per call was the market falling while it called bear (+0.34% of +0.42%), and today's 10 positions were one short-the-market bet (beta-adjusted net about -150%, about 1.8 independent bets)."
+    },
     {
       "date": "2026-12-13",
       "version": "v4.9.0",

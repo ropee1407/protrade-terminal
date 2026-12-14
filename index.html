@@ -8,6 +8,7 @@
     <script src="https://cdn.tailwindcss.com/3.4.17"></script>
     <script src="https://unpkg.com/@phosphor-icons/web@2.1.1"></script>
     <script src="https://s3.tradingview.com/tv.js"></script>
+    <script src="desk.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
@@ -134,6 +135,7 @@
         <div class="flex-1 overflow-y-auto custom-scrollbar p-4 md:p-6 min-h-0 relative z-0">
             <section id="p-overview" role="tabpanel" class="pn hidden flex-col gap-4 animate-fade-in pb-8">
                 <div id="ov-summary" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
+                <div id="ov-desk" class="card p-4 shadow-lg"></div>
                 <div class="card shadow-lg overflow-hidden">
                     <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between gap-2 flex-wrap">
                         <h3 class="text-sm font-bold text-white flex items-center gap-2"><i class="ph-fill ph-squares-four text-blue-400"></i> ภาพรวมทุกตัว (Market Overview)</h3>
@@ -842,7 +844,8 @@
                 addFair(fair.bull, ret, exc);
                 if (r.quant_bias === 'bull' || r.quant_bias === 'bear') { const q = r.quant_bias === 'bull' ? 1 : -1; addFair(fair.quant, q * ret, q * exc); }
             });
-            const fairOut = a => ({ n: a.n, avgRet: a.n ? a.ret / a.n : null, avgExc: a.n ? a.exc / a.n : null, beat: a.n ? a.beat / a.n : null });
+            // avgMkt: the part of the return that came from the market's move in the called direction (return − excess)
+            const fairOut = a => ({ n: a.n, avgRet: a.n ? a.ret / a.n : null, avgExc: a.n ? a.exc / a.n : null, avgMkt: a.n ? (a.ret - a.exc) / a.n : null, beat: a.n ? a.beat / a.n : null });
             hist.forEach(r => {
                 if (r.bias !== 'bull' && r.bias !== 'bear') return;
                 const pc = prevClose(r.ticker, r.date);
@@ -876,6 +879,50 @@
             };
             _trackCache = { src: appData.history, key, val };
             return val;
+        }
+
+
+        // ---------- Desk View (v4.10): today's calls as one book, the way a risk desk reads it ----------
+        function deskBook() {
+            if (!window.Desk || !appData.analysis || !appData.prices) return null;
+            const A = appData.analysis.tickers || {};
+            const sectors = (appData.watchlist && appData.watchlist.sectors) || {};
+            const pp = (appData.portfolio && appData.portfolio.params) || {};
+            const tickers = Object.keys(A);
+            const rets = Desk.dailyReturns(appData.prices, [...new Set([...tickers, 'SPY'])], 60);
+            const calls = tickers.map(t => ({ ticker: t, sector: sectors[t], bias: A[t].status === 'ไม่มีข้อมูล' ? null : A[t].bias, close: A[t].close, atr14: A[t].atr14 }));
+            return {
+                book: Desk.book(calls, rets, { riskPct: pp.risk_pct || 1, maxPosPct: pp.max_position_pct || 15, sectorCapPct: pp.sector_cap_pct || 40, maxGrossPct: pp.max_gross_pct || 100 }),
+                conc: Desk.concentration(rets, tickers),
+            };
+        }
+
+        function renderDesk() {
+            const o = $('#ov-desk');
+            if (!o) return;
+            const head = `<div class="flex items-center justify-between gap-2 flex-wrap mb-3"><h3 class="text-sm font-bold text-white flex items-center gap-2"><i class="ph-fill ph-briefcase text-purple-400"></i> Desk View: ถ้าเปิดสถานะตาม call วันนี้ทั้งหมด</h3><span class="text-[10px] text-slate-500">ขนาดตามความผันผวนแบบเดียวกับพอร์ตจำลอง · ความเสี่ยงจากราคา 60 วันล่าสุด</span></div>`;
+            const r = deskBook();
+            const b = r && r.book, c = r && r.conc;
+            if (!b) { o.innerHTML = head + '<p class="text-xs text-slate-500">วันนี้ไม่มี call bull/bear หรือยังโหลดราคาไม่ครบ</p>'; return; }
+            const pc = (x, d = 0) => isNum(x) ? `${x > 0 ? '+' : ''}${(x * 100).toFixed(d)}%` : '—';
+            const stat = (label, value, sub, cls = 'text-white') => `<div class="bg-slate-950 border border-slate-800 rounded p-2.5"><div class="text-[10px] text-slate-500 mb-0.5">${label}</div><div class="text-base font-mono font-bold ${cls}">${value}</div><div class="text-[10px] text-slate-500 mt-0.5">${sub}</div></div>`;
+            const dirCls = x => !isNum(x) ? 'text-slate-400' : x > 0.25 ? 'text-emerald-400' : x < -0.25 ? 'text-red-400' : 'text-slate-200';
+            const betsTxt = isNum(b.effectiveBets) ? (b.hedged ? `${b.nRisk}+` : `≈${b.effectiveBets.toFixed(1)}`) : '—';
+            const top = c && c.top && c.top[0];
+            const marketBet = isNum(b.betaNet) && Math.abs(b.betaNet) >= 0.3;
+            const say = marketBet
+                ? `พอร์ตนี้คือการเดิมพันว่าตลาดจะ<b>${b.betaNet < 0 ? 'ลง' : 'ขึ้น'}</b> มากกว่าการเลือกหุ้น — ถ้า SPY ${b.betaNet < 0 ? 'ขึ้น' : 'ลง'} 1% พอร์ตจะขาดทุน ≈ ${Math.abs(b.betaNet).toFixed(2)}%${isNum(b.effectiveBets) && !b.hedged && b.effectiveBets < b.nRisk / 2 ? ` และ ${b.nRisk} ตัวนี้เคลื่อนไหวเหมือนมีแค่ ~${b.effectiveBets.toFixed(1)} ตัว` : ''}`
+                : `พอร์ตค่อนข้างเป็นกลางต่อตลาด (beta-adjusted net ${pc(b.betaNet)}) — กำไรขาดทุนจะมาจากการเลือกหุ้นเป็นหลัก`;
+            o.innerHTML = head + `<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+                    ${stat('Long / Short', `<span class="text-emerald-400">${b.nLong}</span> / <span class="text-red-400">${b.nShort}</span>`, `gross ${pc(b.gross)} ของเงินทุน`)}
+                    ${stat('Net exposure', pc(b.net), 'long − short', dirCls(b.net))}
+                    ${stat('Beta-adjusted net', pc(b.betaNet), 'ถ่วงด้วย beta ต่อ SPY', dirCls(b.betaNet))}
+                    ${stat('VaR 95% 1 วัน', isNum(b.var95) ? `-${(b.var95 * 100).toFixed(1)}%` : '—', 'วันแย่ 1 ใน 20 วัน', isNum(b.var95) && b.var95 > 0.03 ? 'text-red-400' : 'text-amber-300')}
+                    ${stat('เดิมพันอิสระจริง', `${betsTxt} <span class="text-xs text-slate-500 font-normal">/ ${b.nRisk}</span>`, b.hedged ? 'long กับ short หักล้างกัน' : 'หลังหักความสัมพันธ์กัน')}
+                    ${stat('คู่ที่ซ้ำกันที่สุด', top ? `${esc(top[0])}–${esc(top[1])}` : '—', top ? `correlation ${top[2].toFixed(2)}${c ? ` · เฉลี่ยทั้งลิสต์ ${c.avgCorr.toFixed(2)}` : ''}` : '', 'text-amber-300 text-sm')}
+                </div>
+                <div class="mt-3 p-2.5 rounded border text-xs ${marketBet ? 'border-amber-500/40 bg-amber-500/10 text-amber-200' : 'border-slate-700 bg-slate-950 text-slate-300'}"><i class="ph-fill ph-info mr-1"></i>${say}</div>
+                <p class="text-[10px] text-slate-500 mt-2">ไม่ใช่คำแนะนำการลงทุน · VaR แบบ parametric จากความผันผวนและ correlation 60 วัน ประเมินต่ำไปในวันที่ตลาดผันผวนผิดปกติ</p>`;
         }
 
         // ---------- Overview ----------
@@ -922,6 +969,7 @@
                 card('Breadth วันล่าสุด', withRet ? `<span class="text-lg font-bold ${breadthUp * 2 >= withRet ? 'text-emerald-400' : 'text-red-400'}">${breadthUp}/${withRet}</span> <span class="text-xs text-slate-500">ตัวปิดบวก</span>` : '—', 'จากราคาปิดใน data/prices', 'ph-chart-bar'),
                 card('ความแม่นยำทิศทาง AI', dirTxt, tr.dir.n ? `${tr.dir.n} calls ที่ปิดผลแล้ว · ดูแท็บ Track Record` : 'ยังไม่มีผลที่ครบกำหนด', 'ph-target')
             ].join('');
+            renderDesk();
 
             if (ovSort.key) {
                 const k = ovSort.key, dir = ovSort.dir;
@@ -1136,6 +1184,27 @@
             $('#research-toggle').onclick = () => { researchShowAll = !researchShowAll; renderResearch(); };
         }
 
+
+        // Risk table under each paper portfolio (v4.10): what a risk desk reads before the return.
+        function riskTable(rows) {
+            const rs = rows.filter(r => r[2] && r[2].risk);
+            if (!rs.length) return '';
+            const f = (x, d = 2) => isNum(x) ? x.toFixed(d) : '—';
+            const short = rs.find(r => r[2].risk.too_short);
+            const cell = (x, good, d = 2) => `<td class="text-right ${!isNum(x) ? 'text-slate-600' : good(x) ? 'text-emerald-400' : 'text-red-400'}">${f(x, d)}</td>`;
+            return `<div class="overflow-x-auto"><table class="w-full text-xs font-mono mt-3 whitespace-nowrap"><thead class="text-slate-500"><tr>
+                    <th class="text-left font-normal pr-3">ความเสี่ยง</th><th class="text-right font-normal" title="ผลตอบแทนต่อความผันผวน ต่อปี">Sharpe</th><th class="text-right font-normal" title="เหมือน Sharpe แต่นับแค่ขาลง">Sortino</th><th class="text-right font-normal">Vol/ปี</th><th class="text-right font-normal" title="ขยับตาม SPY กี่เท่า">Beta</th><th class="text-right font-normal" title="long − short เฉลี่ย">Net</th><th class="text-right font-normal" title="กำไรรวม ÷ ขาดทุนรวม">PF</th><th class="text-right font-normal">ค่าเทรด</th></tr></thead><tbody>
+                ${rs.map(([name, color, s]) => { const k = s.risk; return `<tr class="border-t border-slate-800"><td class="py-1.5 pr-3"><span class="inline-block w-2 h-2 rounded-full mr-1.5" style="background:${color}"></span>${name}</td>
+                    ${cell(k.sharpe, x => x >= 0.5)}${cell(k.sortino, x => x >= 0.5)}
+                    <td class="text-right text-slate-300">${isNum(k.ann_vol_pct) ? k.ann_vol_pct.toFixed(1) + '%' : '—'}</td>
+                    <td class="text-right text-slate-300">${f(k.beta)}</td>
+                    <td class="text-right ${isNum(k.avg_net_exposure_pct) ? (Math.abs(k.avg_net_exposure_pct) > 50 ? 'text-amber-300' : 'text-slate-300') : 'text-slate-600'}">${isNum(k.avg_net_exposure_pct) ? sgn(k.avg_net_exposure_pct, 0) : '—'}</td>
+                    ${cell(k.profit_factor, x => x >= 1)}
+                    <td class="text-right text-slate-400">${isNum(s.costs_paid_pct) ? '-' + s.costs_paid_pct.toFixed(2) + '%' : '—'}</td></tr>`; }).join('')}
+                </tbody></table></div>
+                ${short ? `<p class="text-[10px] text-amber-400/80 mt-1">Sharpe/Sortino จากข้อมูลแค่ ${short[2].risk.days} วัน (ต่ำกว่า 60 วัน) — ตัวเลขยังแกว่งมาก อย่าใช้ตัดสิน</p>` : ''}`;
+        }
+
         function renderPortfolio() {
             const o = $('#portfolio-output');
             if (!o) return;
@@ -1172,12 +1241,13 @@
             ];
             const tick = sm && sm.by_ticker ? Object.entries(sm.by_ticker).sort((a, b) => (b[1].avg_excess_pct || 0) - (a[1].avg_excess_pct || 0)) : [];
             const r = sm && sm.rules, b = sm && sm.always_bull_same_days, rb = sm && sm.robustness;
-            o.innerHTML = head + `<p class="text-xs text-slate-500 mb-4">เงินเริ่ม ${num(pf.params && pf.params.start_equity, 0)} · ขนาดตามความผันผวน (${pf.params ? pf.params.risk_pct : 1}% ต่อ 1 ATR, ไม่เกิน ${pf.params ? pf.params.max_position_pct : 15}% ต่อตัว / ${pf.params ? pf.params.sector_cap_pct : 40}% ต่อเซกเตอร์) · bull = ซื้อ, bear = ขายชอร์ต, ไม่มีค่าธรรมเนียม/stop — เป็นการจำลอง ไม่ใช่คำแนะนำการลงทุน</p>
+            o.innerHTML = head + `<p class="text-xs text-slate-500 mb-4">เงินเริ่ม ${num(pf.params && pf.params.start_equity, 0)} · ขนาดตามความผันผวน (${pf.params ? pf.params.risk_pct : 1}% ต่อ 1 ATR, ไม่เกิน ${pf.params ? pf.params.max_position_pct : 15}% ต่อตัว / ${pf.params ? pf.params.sector_cap_pct : 40}% ต่อเซกเตอร์) · bull = ซื้อ, bear = ขายชอร์ต · ${pf.params && pf.params.cost_bps > 0 ? `หักค่าเทรด ${pf.params.cost_bps} bps ต่อขา` : 'ไม่หักค่าธรรมเนียม'}${pf.params && pf.params.tranches > 1 ? ` · แบ่งเงิน ${pf.params.tranches} ก้อนตามวันที่ถือ ทุก call ได้เทรด` : ''} · ไม่มี stop — เป็นการจำลอง ไม่ใช่คำแนะนำการลงทุน</p>
                 <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
                     <div>
                         <h4 class="text-sm font-bold text-slate-200 mb-2">จาก call จริงที่บันทึกไว้ <span class="font-normal text-slate-500 text-xs">${lv.ai ? `${esc(lv.ai.from)} → ${esc(lv.ai.to)}` : ''}</span></h4>
                         ${equityChart(liveSeries)}
                         ${table(row('AI', C.ai, lv.ai) + row('Rules', C.rules, lv.rules) + row('ซื้อทุกตัว (call เดียวกัน)', C.bull, lv.always_bull))}
+                        ${riskTable([['AI', C.ai, lv.ai], ['Rules', C.rules, lv.rules], ['ซื้อทุกตัว', C.bull, lv.always_bull]]) || (lv.ai ? '<p class="text-[10px] text-slate-500 mt-2">ตารางความเสี่ยง (Sharpe, beta, ค่าเทรด) จะแสดงหลังบอทรันรอบถัดไป (v4.10)</p>' : '')}
                         ${!lv.rules ? '<p class="text-[10px] text-slate-500 mt-1">Rules เริ่มมีข้อมูลจริงตั้งแต่ v4.3 — รอ call ครบกำหนด</p>' : ''}
                         <p class="text-[10px] text-amber-400/80 mt-2">ช่วงเวลายังสั้นมาก ผลแบบนี้ยังสรุปอะไรไม่ได้</p>
                     </div>
@@ -1186,6 +1256,7 @@
                         ${srcToggle}
                         ${equityChart(btSeries)}
                         ${table(row('Rules', C.rules, bt.rules) + row('ซื้อทุกตัวทุกวัน', C.bull, bt.always_bull))}
+                        ${riskTable([['Rules', C.rules, bt.rules], ['ซื้อทุกตัวทุกวัน', C.bull, bt.always_bull]])}
                         ${r && b ? `<div class="grid grid-cols-3 gap-2 mt-3 text-center font-mono">
                             <div class="bg-slate-950 border border-slate-800 rounded p-2"><div class="text-[10px] text-slate-500">ทายทิศถูก</div><div class="text-sm text-white">${pctTxt(r.dir_rate)} <span class="text-[10px] text-slate-500">vs ${pctTxt(b.dir_rate)}</span></div></div>
                             <div class="bg-slate-950 border border-slate-800 rounded p-2"><div class="text-[10px] text-slate-500">เกิน SPY / call</div><div class="text-sm ${r.avg_excess_pct >= b.avg_excess_pct ? 'text-emerald-400' : 'text-red-400'}">${sgn(r.avg_excess_pct)} <span class="text-[10px] text-slate-500">vs ${sgn(b.avg_excess_pct)}</span></div></div>
@@ -1197,6 +1268,29 @@
                     </div>
                 </div>`;
             o.querySelectorAll('button[data-bt]').forEach(b => b.onclick = () => { btSource = b.dataset.bt; renderPortfolio(); });
+        }
+
+
+        // P&L attribution (v4.10): return per call = market move in the called direction + stock selection (excess vs SPY).
+        function attributionPanel(fa, ex) {
+            if (!fa || !fa.n || !isNum(fa.avgRet) || !isNum(fa.avgMkt) || !isNum(fa.avgExc)) return '';
+            const mk = fa.avgMkt, sel = fa.avgExc;
+            const tot = Math.abs(mk) + Math.abs(sel) || 1;
+            const w = x => Math.round(Math.abs(x) / tot * 100);
+            const timingLed = Math.abs(mk) > Math.abs(sel);
+            const say = timingLed
+                ? (mk >= 0 ? 'กำไรส่วนใหญ่มาจากการเดาทิศตลาด (เช่น ทาย bear ช่วงตลาดลง) ไม่ใช่การเลือกหุ้น — ถ้าตลาดกลับทิศ ส่วนนี้จะกลายเป็นขาดทุน และได้ผลเดียวกันถูกกว่าด้วยการซื้อ/ขาย SPY ตัวเดียว'
+                           : 'ขาดทุนส่วนใหญ่มาจากการเดาทิศตลาดผิด ไม่ใช่การเลือกหุ้น')
+                : (sel >= 0 ? 'ผลส่วนใหญ่มาจากการเลือกหุ้น (ชนะ SPY) ซึ่งเป็นฝีมือที่มีค่ากว่าการเดาทิศตลาด'
+                            : 'ขาดทุนส่วนใหญ่มาจากการเลือกหุ้น (หุ้นที่เลือกแพ้ SPY)');
+            const ci = ex && ex.ci ? ` · ส่วนเลือกหุ้น 95%: ${sgn(ex.ci[0])} ถึง ${sgn(ex.ci[1])}${ex.ci[0] <= 0 && ex.ci[1] >= 0 ? ' (ยังแยกจากดวงไม่ได้)' : ''}` : '';
+            return `<div class="mb-5 p-3 rounded border ${timingLed ? 'border-amber-500/40 bg-amber-500/10' : 'border-slate-800 bg-slate-950'}">
+                <div class="text-xs font-bold text-slate-300 mb-1 flex items-center gap-1"><i class="ph-fill ph-chart-pie-slice text-purple-400"></i> กำไร/ขาดทุนของ AI มาจากไหน (P&amp;L Attribution)</div>
+                <div class="font-mono text-sm text-white">${sgn(fa.avgRet)} / call = <span class="${mk >= 0 ? 'text-emerald-400' : 'text-red-400'}">ทิศตลาด ${sgn(mk)}</span> + <span class="${sel >= 0 ? 'text-emerald-400' : 'text-red-400'}">เลือกหุ้น ${sgn(sel)}</span> <span class="text-[10px] text-slate-500">(${fa.n} calls)</span></div>
+                <div class="flex h-2 rounded overflow-hidden mt-2 bg-slate-900"><div class="bg-amber-400" style="width:${w(mk)}%"></div><div class="bg-blue-400" style="width:${w(sel)}%"></div></div>
+                <div class="flex justify-between text-[10px] text-slate-500 mt-1"><span><span class="inline-block w-2 h-2 rounded-sm bg-amber-400 mr-1"></span>ทิศตลาด (SPY × ทิศที่ทาย) ${w(mk)}%</span><span><span class="inline-block w-2 h-2 rounded-sm bg-blue-400 mr-1"></span>เลือกหุ้น (ผลเกิน SPY) ${w(sel)}%</span></div>
+                <p class="text-[11px] mt-2 ${timingLed ? 'text-amber-200' : 'text-slate-400'}">${say}${ci}</p>
+            </div>`;
         }
 
         function renderScore() {
@@ -1223,6 +1317,7 @@
                     <div class="mt-1 font-mono text-[11px] opacity-90">AI − ซื้อทุกตัว: ${sgn(ed.mean)} ต่อ call ${ed.ci ? `(95%: ${sgn(ed.ci[0])} ถึง ${sgn(ed.ci[1])})` : '(ข้อมูลยังไม่พอคำนวณช่วง)'}${ex ? ` · AI เกิน SPY: ${sgn(ex.mean)}${ex.ci ? ` (${sgn(ex.ci[0])} ถึง ${sgn(ex.ci[1])})` : ''}` : ''}</div>
                     <div class="mt-1 text-[10px] opacity-70">นับเฉลี่ยรายวัน (หุ้นวันเดียวกันขึ้นลงพร้อมกัน) และหักผลที่ call 3 วันซ้อนกัน — เป็นค่าประมาณ</div></div>`;
             })() : '';
+            const attrBox = attributionPanel(tr.fair.ai, ex);
             const eIn = tr.earn.in, eOut = tr.earn.out;
             const earnBox = (eIn || eOut) ? `<div class="mb-5"><div class="text-xs font-bold text-slate-300 mb-2 flex items-center gap-1"><i class="ph-fill ph-calendar-star text-amber-400"></i> มีงบออกในช่วงถือ vs ไม่มี</div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs font-mono">${[['มีงบในช่วงถือ (เพดาน 60%)', eIn], ['ไม่มีงบ', eOut]].map(([l, e]) => `<div class="bg-slate-950 p-3 rounded border border-slate-800"><div class="text-[10px] text-slate-500 mb-1 font-sans">${l}</div>${e ? `<div class="text-white">ทิศถูก ${pctTxt(e.ok / e.n)} <span class="text-slate-500">(${e.ok}/${e.n})</span></div><div class="${e.exc / e.n >= 0 ? 'text-emerald-400' : 'text-red-400'}">เกิน SPY ${sgn(e.exc / e.n)} / call</div>${ciTxt(wilsonCi(e.ok, e.n))}` : '<span class="text-slate-600">ยังไม่มี</span>'}</div>`).join('')}</div>
@@ -1269,6 +1364,7 @@
                     </table></div>
                     ${!tr.fair.quant.n ? '<p class="text-[10px] text-slate-500 mt-1">Rules เริ่มมีผลหลังรอบรายวันของ v4.3 ครบกำหนด (~3 วันทำการ)</p>' : ''}
                 </div>
+                ${attrBox}
                 <div class="grid grid-cols-3 gap-2 sm:gap-3 mb-5">
                     ${biasBox('bull', 'Bull calls', 'text-emerald-400')}${biasBox('bear', 'Bear calls', 'text-red-400')}${biasBox('neutral', 'Neutral calls', 'text-amber-400')}
                 </div>

@@ -13,7 +13,9 @@
     "full_refresh_days": 5,
     "risk_per_trade_pct": 1.0,
     "max_position_pct": 15,
-    "sector_concentration_pct": 40
+    "sector_concentration_pct": 40,
+    "cost_bps_per_side": 5,
+    "portfolio_tranches": 3
   },
   "bounds": {
     "analysis_trigger_atr": [
