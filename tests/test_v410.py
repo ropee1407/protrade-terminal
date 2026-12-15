@@ -92,5 +92,21 @@ def test_pipeline_uses_costs_and_tranches():
 
 def test_dashboard_loads_desk_math():
     html = open(os.path.join(ROOT, "index.html"), encoding="utf-8").read()
-    assert '<script src="desk.js"></script>' in html
+    import re
+    assert re.search(r'<script src="desk\.js(\?v=[\w.]+)?"></script>', html)
     assert os.path.exists(os.path.join(ROOT, "desk.js"))
+
+
+def test_caps_already_exceeded_do_not_crash():
+    # v4.16: one sector, sector and gross caps both 30%. Day 1 fills the book; prices then fall 20%, so on day 2 the
+    # positions already held (at cost) exceed both caps of the smaller equity. The day-2 calls were squeezed to zero by the sector cap, and the gross
+    # cap then divided by that zero total. The error stopped every paper portfolio updating from trading day 2026-12-14.
+    tickers = [f"T{i:02d}" for i in range(4)]
+    days = [f"d{i}" for i in range(1, 7)]
+    closes = flat_closes(days, tickers)
+    for d in days[1:]:
+        closes[d].update({t: 80.0 for t in tickers})
+    trades = [call(t, "d1", "d4") for t in tickers] + [call(t, "d2", "d5", entry=80.0) for t in tickers]
+    r = simulate(trades, closes, sectors={t: "S" for t in tickers},
+                 params={"sector_cap_pct": 30.0, "max_gross_pct": 30.0})
+    assert r["total_return_pct"] == pytest.approx(-6.0)  # only day 1 trades: 30% of equity loses 20%

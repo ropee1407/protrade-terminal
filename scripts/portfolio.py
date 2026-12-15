@@ -152,7 +152,9 @@ def simulate(trades, closes, sectors=None, key="bias", benchmark="SPY", params=N
 
         def squeeze(items, room):
             total = sum(b[1] for b in items)
-            if total > room:
+            # total > 0: when an earlier cap already cut these to zero there is nothing to scale (v4.16; dividing by
+            # that zero stopped every paper portfolio updating when held positions sat above both caps)
+            if total > room and total > 0:
                 k = max(room, 0.0) / total
                 for b in items:
                     b[1] *= k

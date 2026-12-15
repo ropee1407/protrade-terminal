@@ -1,5 +1,5 @@
 {
-  "version": "v4.15.0",
+  "version": "v4.16.0",
   "flags": {
     "disclaimer_footer": true
   },
@@ -58,6 +58,18 @@
     "loadTvLib"
   ],
   "entries": [
+    {
+      "date": "2026-12-15",
+      "version": "v4.16.0",
+      "changed": [
+        "scripts/portfolio.py (fix: when positions already held sat above both the sector and gross caps, new calls were cut to zero and the gross cap then divided by that zero; the error stopped every paper portfolio updating from trading day 2026-12-14. tests/test_v410.py reproduces it)",
+        "index.html (now markup only, ~300 lines; its 1,570 lines of code moved unchanged into js/: core, shell, stats, overview, value, research, score, main; the tab fade-in style moved into assets/tailwind.in.css)",
+        "local scripts and app.css load with ?v=<version>, so a release never pairs new markup with old cached code",
+        "tests/check_web.js (syntax of every js/ file; required ids and functions searched in index.html and js/; every js/ file loaded; ?v= matches the changelog version)",
+        "tailwind.config.js (scans js/ for classes), tests/test_v410.py, README.md"
+      ],
+      "why": "The paper portfolios stopped at 2026-12-11: a division by zero in the cap logic, caught and logged as a warning, so the run still reported ok. Found because the pipeline test failed on the new data. Separately, one 1,850-line index.html made every dashboard change a search through markup and code at once; the v4.15 browser test made a mechanical split safe to check: the same code, in the same order, one file per tab."
+    },
     {
       "date": "2026-12-14",
       "version": "v4.15.0",

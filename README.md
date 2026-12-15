@@ -1,4 +1,4 @@
-# ProTrade | 6-in-1 Self-Evolving Quant Terminal (GitHub Edition v4.15.0)
+# ProTrade | 6-in-1 Self-Evolving Quant Terminal (GitHub Edition v4.16.0)
 
 [![Tests](https://github.com/ropee1407/protrade-terminal/actions/workflows/tests.yml/badge.svg)](https://github.com/ropee1407/protrade-terminal/actions/workflows/tests.yml)
 
@@ -11,7 +11,7 @@
 1. **`.github/workflows/protrade_daily.yml`** is scheduled every hour (at :23), or runs on demand from the Actions tab. GitHub started this repo's scheduled runs 8–16 hours late in December 2026, so one fixed time could not be relied on. The first step, `scripts/schedule_gate.py` (standard library only), decides whether a new trading day is due. If it is, the run installs dependencies and runs `scripts/run_protrade.py`, so the data should land within a few hours of the US close instead of the next afternoon. Otherwise the run stops in seconds and writes nothing, which also means it makes no commit. A day that ends `failed` or `partial` is retried at most 3 times (`attempts` in `data/heartbeat.json`); after that the run waits for the next trading day or a manual `force_run`.
 2. The script pulls 1 year of prices with `yfinance`, computes multi-timeframe indicators and a rules baseline (`scripts/quant_features.py`), scores past calls, then asks Gemini for a macro review + 4 micro batches and writes JSON into `data/`.
 3. The workflow commits the updated `data/` back to `main`.
-4. **`index.html`** (served by GitHub Pages) reads those JSON files and renders the terminal. `protrade_terminal.html` only redirects to `index.html`. Its styles are a prebuilt file, `assets/app.css` (v4.15); it can be added to a phone's home screen and shows a preview card when the link is shared.
+4. **`index.html`** (served by GitHub Pages) reads those JSON files and renders the terminal. `protrade_terminal.html` only redirects to `index.html`. Its styles are a prebuilt file, `assets/app.css` (v4.15); it can be added to a phone's home screen and shows a preview card when the link is shared. Since v4.16 its code is in `js/`, one file per area, loaded in order (`main.js` starts the app).
 
 ## How the analysis keeps itself honest (v4.3–v4.8)
 
@@ -185,6 +185,8 @@ npm ci
 npm run build:css
 ```
 
+On each release, set the new version in `data/changelog.json` and in every local `?v=` in `index.html` (`js/*.js`, `desk.js`, `assets/app.css`); `tests/check_web.js` fails if they differ. Without it a visitor could get new markup with old cached code for up to 10 minutes.
+
 A class put together at runtime (for example `text-${align}`) is invisible to the build: add it to `safelist` in `tailwind.config.js`. The browser check below fails on any class without CSS, so a miss can't reach the site unnoticed.
 
 ## Tests
@@ -230,7 +232,8 @@ npm ci; npm run test:browser   # needs Playwright's Chromium (npx playwright ins
 - `tests/check_web.js` checks that:
   - every `data/**/*.json` file is strict JSON;
   - every inline dashboard script is valid JavaScript;
-  - the element ids and functions listed in `data/changelog.json` still exist.
+  - the element ids and functions listed in `data/changelog.json` still exist in `index.html` or `js/`;
+  - `index.html` loads every `js/*.js` file, and every local script and stylesheet URL carries `?v=<changelog version>` (v4.16).
 - `tests/browser_smoke.mjs` (v4.15) opens the real page with the committed `data/` in Chromium, at desktop and phone size, and clicks every tab. It fails on a JavaScript error, a local file that fails to load, a missing or empty tab, a page that scrolls sideways, a Value row whose detail card doesn't open, or a class with no CSS. Outside sites (TradingView, fonts, icons) are blocked, so it doesn't depend on them. CI also rebuilds `assets/app.css` and fails if the committed file is out of date.
 
 ## Files
@@ -244,6 +247,7 @@ npm ci; npm run test:browser   # needs Playwright's Chromium (npx playwright ins
 | `scripts/backtest.py` | Historical test of the rules baseline (3-day horizon, vs SPY and always-bull, robustness) |
 | `scripts/portfolio.py` → `data/portfolio.json` | Paper portfolio simulation (ATR sizing, 3 daily tranches, ticker/sector/gross caps, costs) and its risk table |
 | `scripts/desk.py` | The same desk math for the pipeline's prompts and `meta.book_risk` |
+| `index.html`, `js/*.js` | Dashboard. Markup in `index.html`; code in `js/` (v4.16): `core.js` data loading, dates, banners · `shell.js` watchlist, tabs, TradingView · `stats.js` track-record maths · `overview.js`, `value.js`, `research.js`, `score.js` one per tab · `main.js` settings and start-up. Plain scripts sharing one global scope, run in the order `index.html` lists them |
 | `desk.js` | Desk View math for the dashboard: returns, correlation, beta, today's book, VaR, independent bets (no DOM; tested with node) |
 | `scripts/valuation.py` → `data/fundamentals.json`, `data/valuation.json` | Value-investor view: DCF on owner earnings, reverse DCF, EPV, Graham, quality, margin of safety (weekly workflow `protrade_value.yml`; re-priced daily) |
 | `scripts/value_backtest.py` → `data/value_backtest.json` | Point-in-time test of the value method on SEC filings, 2010–2025 (run by hand) |

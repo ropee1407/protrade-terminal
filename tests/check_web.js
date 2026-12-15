@@ -1,7 +1,9 @@
 // Static checks for the dashboard and data files (run: node tests/check_web.js).
 // - every data/**/*.json parses as strict JSON (a trailing comma once took the pipeline down)
-// - every inline <script> in index.html / protrade_terminal.html is valid JavaScript
-// - functions and element ids listed in data/changelog.json still exist in index.html
+// - every inline <script> in index.html / protrade_terminal.html, desk.js and every js/*.js file is valid JavaScript
+// - functions and element ids listed in data/changelog.json still exist in index.html or js/
+// - (v4.16) index.html loads every js/*.js file, and every local script/stylesheet URL ends in ?v=<changelog version>,
+//   so a release never pairs new markup with old cached code (GitHub Pages lets browsers cache files for 10 minutes)
 const fs = require('fs');
 const path = require('path');
 
@@ -33,15 +35,32 @@ for (const page of ['index.html', 'protrade_terminal.html']) {
   console.log(`checked ${i} inline scripts in ${page}`);
 }
 
+const jsDir = path.join(root, 'js');
+const jsFiles = fs.readdirSync(jsDir).filter((f) => f.endsWith('.js')).sort();
+for (const f of ['desk.js', ...jsFiles.map((f) => 'js/' + f)]) {
+  try { new Function(fs.readFileSync(path.join(root, f), 'utf8')); } catch (e) { fail(`${f}: ${e.message}`); }
+}
+console.log(`checked ${jsFiles.length + 1} script files`);
+
 const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+const code = [index, ...jsFiles.map((f) => fs.readFileSync(path.join(jsDir, f), 'utf8'))].join('\n');
 const changelog = JSON.parse(fs.readFileSync(path.join(root, 'data', 'changelog.json'), 'utf8'));
 for (const id of changelog.required_ids || []) {
-  if (!index.includes(`id="${id}"`)) fail(`index.html is missing required element id "${id}"`);
+  if (!code.includes(`id="${id}"`)) fail(`dashboard is missing required element id "${id}"`);
 }
 for (const fn of changelog.required_functions || []) {
-  if (!new RegExp(`function\\s+${fn}\\s*\\(`).test(index)) fail(`index.html is missing required function ${fn}()`);
+  if (!new RegExp(`function\\s+${fn}\\s*\\(`).test(code)) fail(`dashboard is missing required function ${fn}()`);
 }
-if (/protrade_api_key['"]\s*,\s*\$\(/.test(index)) fail('index.html stores an API key in localStorage again');
+if (/protrade_api_key['"]\s*,\s*\$\(/.test(code)) fail('dashboard stores an API key in localStorage again');
+
+const want = String(changelog.version).replace(/^v/, '');
+const local = [...index.matchAll(/(?:src|href)="((?![a-z]+:|\/\/)[^"?]+\.(?:js|css))(?:\?v=([^"]*))?"/g)];
+for (const [, file, v] of local) {
+  if (!fs.existsSync(path.join(root, file))) fail(`index.html loads ${file}, which does not exist`);
+  if (v !== want) fail(`index.html loads ${file} with ?v=${v || '(none)'}; it must be ?v=${want} (the changelog version)`);
+}
+for (const f of jsFiles) if (!local.some(([, file]) => file === 'js/' + f)) fail(`js/${f} is not loaded by index.html`);
+console.log(`checked ${local.length} local script/style URLs for ?v=${want}`);
 
 if (failures) { console.error(`${failures} check(s) failed`); process.exit(1); }
 console.log('web checks OK');

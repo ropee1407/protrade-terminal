@@ -1,0 +1,301 @@
+// ProTrade dashboard: Data loading and shared helpers: appData, fetchJsonSafe, trading-day maths, safe markdown, stale-data banners.
+// Plain script (v4.16): every js/ file shares one global scope and runs in the order index.html lists them;
+// code that runs at load time may only use what earlier files declared.
+
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => {
+    const div = document.createElement('div');
+    div.textContent = String(s ?? '');
+    return div.innerHTML;
+};
+const num = (v, dec = 2) => typeof v === 'number' && isFinite(v) ? v.toLocaleString('en-US', { maximumFractionDigits: dec }) : 'N/A';
+
+let appData = {
+    analysis: null,
+    watchlist: null,
+    heartbeat: null,
+    lessons: null,
+    history: [],
+    prices: {}
+};
+
+function getRecentMonths(count = 3) {
+    const months = [];
+    const now = new Date();
+    for (let i = 0; i < count; i++) {
+        const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+        const yyyy = d.getFullYear();
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        months.push(`${yyyy}-${mm}`);
+    }
+    return months;
+}
+
+async function fetchJsonSafe(url, required = false) {
+    try {
+        const res = await fetch(url, { cache: 'no-store' });
+        if (!res.ok) {
+            if (res.status === 404 && !required) return null;
+            throw new Error(`HTTP ${res.status}`);
+        }
+        return await res.json();
+    } catch (e) {
+        if (required) throw e;
+        return null;
+    }
+}
+
+function getExpectedAsof(holidays = []) {
+    let checkDate = new Date();
+    for (let i = 0; i < 14; i++) {
+        const parts = Object.fromEntries(
+            new Intl.DateTimeFormat('en-CA', {
+                timeZone: 'America/New_York',
+                weekday: 'short',
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit',
+                hour12: false
+            }).formatToParts(checkDate).map(x => [x.type, x.value])
+        );
+        const dStr = `${parts.year}-${parts.month}-${parts.day}`;
+        const mins = (+parts.hour % 24) * 60 + +parts.minute;
+        const isWeekend = parts.weekday === 'Sat' || parts.weekday === 'Sun';
+        const isHoliday = holidays.includes(dStr);
+
+        if (!isWeekend && !isHoliday) {
+            if (i === 0 && mins < 990) {
+                checkDate.setDate(checkDate.getDate() - 1);
+                continue;
+            }
+            return dStr;
+        }
+        checkDate.setDate(checkDate.getDate() - 1);
+    }
+    return null;
+}
+
+const STALE_AFTER_HRS = 6;     // hours after the close before missing data counts as late
+const STOPPED_AFTER_HRS = 24;  // ...and as "the automation may have stopped"
+
+// Hours since 16:30 New York time on dStr (wall clock on both sides; off by at most 1h across a DST change).
+function hoursSinceClose(dStr) {
+    const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit', hour12: false
+    }).formatToParts(new Date()).map(x => [x.type, x.value]));
+    const nowEt = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour % 24, +p.minute);
+    const [y, m, d] = dStr.split('-').map(Number);
+    return (nowEt - Date.UTC(y, m - 1, d, 16, 30)) / 36e5;
+}
+
+// Direction-only calibration from the pipeline (bull/bear calls, close to close), each level's rate
+// shrunk toward the overall rate by how many separate days it rests on.
+function calibrationTable() {
+    const tr = appData.analysis && appData.analysis.meta && appData.analysis.meta.track_record;
+    const cal = tr && tr.calibration;
+    if (!cal || !Object.keys(cal).length) return '';
+    const rows = CONF_BUCKETS.map(([, , lbl]) => cal[lbl] ? [lbl, cal[lbl]] : null).filter(Boolean);
+    return `<div class="mt-5 pt-4 border-t border-slate-800">
+        <p class="text-[11px] text-slate-300 font-bold mb-1">ทายทิศถูกจริง (เฉพาะ bull/bear)</p>
+        <p class="text-[10px] text-slate-500 mb-2">ค่า "ปรับแล้ว" = ผลจริงของระดับนั้น ดึงเข้าหาค่าเฉลี่ยรวม ${pctTxt(tr.directional && tr.directional.ai_rate)} ตามจำนวนวันที่มีข้อมูล (call วันเดียวกันขึ้นลงพร้อมกัน จึงนับเป็นวัน) — ใช้เป็นตัวเลข "ผลจริงระดับนี้" บนการ์ดหุ้น</p>
+        <table class="w-full text-[11px] font-mono"><thead><tr class="text-slate-500"><th class="text-left font-normal">มั่นใจ</th><th class="text-right font-normal">ถูก</th><th class="text-right font-normal">95%</th><th class="text-right font-normal">วัน</th><th class="text-right font-normal">ปรับแล้ว</th></tr></thead>
+        <tbody>${rows.map(([lbl, v]) => `<tr class="border-t border-slate-800/60"><td class="py-1 text-slate-400">${esc(lbl)}%</td><td class="text-right ${v.rate >= 0.55 ? 'text-emerald-400' : v.rate < 0.45 ? 'text-red-400' : 'text-amber-400'}">${pctTxt(v.rate)} <span class="text-slate-600">(${v.n})</span></td><td class="text-right text-slate-500">${v.ci95 ? `${Math.round(v.ci95[0] * 100)}–${Math.round(v.ci95[1] * 100)}%` : '—'}</td><td class="text-right text-slate-500">${v.days}</td><td class="text-right text-white">${pctTxt(v.calibrated)}</td></tr>`).join('')}</tbody></table></div>`;
+}
+
+function nextTradingDay(dStr, holidays = []) {
+    const d = new Date(dStr + 'T12:00:00Z');
+    for (let i = 0; i < 14; i++) {
+        d.setUTCDate(d.getUTCDate() + 1);
+        const s = d.toISOString().slice(0, 10);
+        if (d.getUTCDay() !== 0 && d.getUTCDay() !== 6 && !holidays.includes(s)) return s;
+    }
+    return dStr;
+}
+
+function countTradingDaysBetween(startStr, endStr, holidays = []) {
+    if (!startStr || !endStr || startStr >= endStr) return 0;
+    let count = 0;
+    let cur = new Date(startStr + 'T12:00:00Z');
+    const end = new Date(endStr + 'T12:00:00Z');
+    while (cur < end && count < 60) {
+        cur.setUTCDate(cur.getUTCDate() + 1);
+        const dStr = cur.toISOString().slice(0, 10);
+        const day = cur.getUTCDay();
+        if (day !== 0 && day !== 6 && !holidays.includes(dStr)) {
+            count++;
+        }
+    }
+    return count;
+}
+
+function parseMdSafe(md) {
+    if (!md) return '';
+    const safe = esc(md);
+    const lines = safe.split('\n');
+    const out = [];
+    let inTable = false;
+
+    for (let i = 0; i < lines.length; i++) {
+        let line = lines[i].trim();
+        if (!line) {
+            if (inTable) { out.push('</tbody></table></div>'); inTable = false; }
+            continue;
+        }
+
+        if (line.startsWith('|') && line.endsWith('|')) {
+            const cells = line.slice(1, -1).split('|').map(c => c.trim());
+            if (cells.every(c => /^[-:]+$/.test(c))) continue;
+            if (!inTable) {
+                inTable = true;
+                out.push('<div class="overflow-x-auto my-3"><table class="w-full text-xs text-left border-collapse border border-slate-800"><thead><tr class="bg-slate-800/80 text-slate-200">');
+                cells.forEach(c => out.push(`<th class="p-2 border border-slate-700">${formatInlineMd(c)}</th>`));
+                out.push('</tr></thead><tbody>');
+            } else {
+                out.push('<tr class="border-b border-slate-800/60 hover:bg-slate-800/30">');
+                cells.forEach(c => out.push(`<td class="p-2 border border-slate-800 text-slate-300">${formatInlineMd(c)}</td>`));
+                out.push('</tr>');
+            }
+            continue;
+        } else if (inTable) {
+            out.push('</tbody></table></div>');
+            inTable = false;
+        }
+
+        if (line.startsWith('### ')) {
+            out.push(`<h3 class="text-base font-bold text-white mt-4 mb-2">${formatInlineMd(line.slice(4))}</h3>`);
+        } else if (line.startsWith('## ')) {
+            out.push(`<h2 class="text-lg font-bold text-blue-400 mt-5 mb-3">${formatInlineMd(line.slice(3))}</h2>`);
+        } else if (line.startsWith('# ')) {
+            out.push(`<h1 class="text-xl font-bold text-white mt-5 mb-3">${formatInlineMd(line.slice(2))}</h1>`);
+        } else if (line.startsWith('- ') || line.startsWith('* ')) {
+            out.push(`<li class="ml-4 list-disc marker:text-blue-500 py-0.5 text-sm text-slate-300">${formatInlineMd(line.slice(2))}</li>`);
+        } else {
+            out.push(`<p class="mb-2 text-sm text-slate-300 leading-relaxed">${formatInlineMd(line)}</p>`);
+        }
+    }
+    if (inTable) out.push('</tbody></table></div>');
+    return out.join('\n');
+}
+
+function formatInlineMd(text) {
+    return text
+        .replace(/\*\*(.*?)\*\*/g, '<strong class="text-white font-semibold">$1</strong>')
+        .replace(/`([^`]+)`/g, '<code class="px-1 py-0.5 bg-slate-800 text-blue-300 rounded text-xs font-mono">$1</code>');
+}
+
+// NYSE calendar: computed by the pipeline (data/market_calendar.json) + one-off dates in watchlist.json
+function marketDays(key) {
+    const a = (appData.calendar && appData.calendar[key]) || [];
+    const b = (appData.watchlist && appData.watchlist[key]) || [];
+    return [...new Set([...a, ...b])];
+}
+
+function evaluateBanners() {
+    const holidays = marketDays('holidays');
+    const meta = appData.analysis && appData.analysis.meta;
+    const hb = appData.heartbeat;
+
+    // Warn only when the data is overdue, measured from the close it should contain: the hourly
+    // run normally lands within a few hours of the close, and weekends/holidays are not "late".
+    const expectedAsof = getExpectedAsof(holidays);
+    const behind = meta && meta.asof && expectedAsof && meta.asof < expectedAsof;
+    const firstMissing = behind ? nextTradingDay(meta.asof, holidays) : null;
+    const overdueHrs = behind ? hoursSinceClose(firstMissing) : 0;
+    const lagDays = behind ? countTradingDaysBetween(meta.asof, expectedAsof, holidays) : 0;
+    const failedNote = hb && hb.status === 'failed' && hb.expected_asof === expectedAsof
+        ? ` — รอบล่าสุดล้มเหลว (${hb.attempts || 1} ครั้ง)` : '';
+    $('#stale-banner').classList.toggle('hidden', !(behind && overdueHrs > STALE_AFTER_HRS && overdueHrs <= STOPPED_AFTER_HRS));
+    if (behind) $('#stale-msg').textContent = `ข้อมูลเก่า ${lagDays} วันทำการ (ล่าสุด ณ ${meta.asof} / คาดหวัง ${expectedAsof})${failedNote}`;
+    $('#heartbeat-banner').classList.toggle('hidden', !(behind && overdueHrs > STOPPED_AFTER_HRS));
+    if (behind) $('#heartbeat-msg').textContent = `ระบบอัตโนมัติอาจหยุดทำงาน: ยังไม่มีข้อมูลวันที่ ${firstMissing} ทั้งที่ตลาดวันนั้นปิดมาแล้ว ${Math.floor(overdueHrs)} ชั่วโมง (ล่าสุด ณ ${meta.asof})${failedNote}`;
+
+    if (meta && (meta.status === 'partial' || meta.status === 'failed')) {
+        $('#status-banner').classList.remove('hidden');
+        $('#status-msg').textContent = meta.status === 'failed'
+            ? 'การวิเคราะห์รอบล่าสุดล้มเหลว (failed) — กำลังแสดงข้อมูลชุดก่อนหน้า'
+            : 'ข้อมูลบางส่วนไม่สมบูรณ์ (partial) — หุ้นบางตัวไม่มีข้อมูลในรอบนี้';
+    } else {
+        $('#status-banner').classList.add('hidden');
+    }
+}
+
+async function loadData() {
+    try {
+        const [analysis, watchlist, heartbeat, lessons, calendar, portfolio, research, valuation, valueBacktest] = await Promise.all([
+            fetchJsonSafe('data/analysis.json', true),
+            fetchJsonSafe('data/watchlist.json', false),
+            fetchJsonSafe('data/heartbeat.json', false),
+            fetchJsonSafe('data/lessons.json', false),
+            fetchJsonSafe('data/market_calendar.json', false),
+            fetchJsonSafe('data/portfolio.json', false),
+            fetchJsonSafe('data/research.json', false),
+            fetchJsonSafe('data/valuation.json', false),
+            fetchJsonSafe('data/value_backtest.json', false)
+        ]);
+        appData.research = research;
+        appData.valuation = valuation;
+        appData.valueBacktest = valueBacktest;
+
+        appData.analysis = analysis;
+        appData.watchlist = watchlist;
+        appData.heartbeat = heartbeat;
+        appData.lessons = lessons;
+        appData.calendar = calendar;
+        appData.portfolio = portfolio;
+
+        // data/data_index.json (v4.7) lists the month files that exist: load the track-record window
+        // (12 months) of history and the closes it needs. Older dashboards' fallback: last 3 / 4 months.
+        const idx = await fetchJsonSafe('data/data_index.json', false);
+        let histMonths = getRecentMonths(3), priceMonths = getRecentMonths(4);
+        if (idx && Array.isArray(idx.history) && idx.history.length) {
+            histMonths = idx.history.slice(-(idx.track_window_months || 12));
+            const first = histMonths[0];
+            priceMonths = (idx.prices || []).filter(m => m >= first || m === (idx.prices || []).filter(x => x < first).slice(-1)[0]);
+            // at least 4 months of closes so SMA50 / trend can be derived for any ticker
+            getRecentMonths(4).forEach(m => { if (!priceMonths.includes(m)) priceMonths.push(m); });
+        }
+        const histResults = await Promise.all(histMonths.map(m => fetchJsonSafe(`data/history/history_${m}.json`, false)));
+        const priceResults = await Promise.all(priceMonths.sort().map(m => fetchJsonSafe(`data/prices/prices_${m}.json`, false)));
+
+        appData.history = histResults.filter(Array.isArray).flat();
+        appData.prices = Object.assign({}, ...priceResults.filter(Boolean));
+
+        $('#file-protocol-banner').classList.add('hidden');
+    } catch (e) {
+        console.warn('External JSON fetch failed:', e);
+        $('#file-protocol-banner').classList.remove('hidden');
+    }
+
+    // Default watchlist: data/watchlist.json if present, otherwise the tickers the pipeline actually analyzed.
+    let defaultWl = [];
+    if (appData.watchlist && Array.isArray(appData.watchlist.default)) {
+        defaultWl = appData.watchlist.default;
+    } else if (appData.analysis && appData.analysis.tickers && typeof appData.analysis.tickers === 'object') {
+        defaultWl = Object.keys(appData.analysis.tickers);
+    }
+    defaultWl = defaultWl.filter(t => typeof t === 'string' && RE.test(t));
+    if (defaultWl.length > 0) {
+        let hasLocal = false;
+        try { hasLocal = !!localStorage.getItem('protrade_watchlist'); } catch (e) {}
+        if (!hasLocal) {
+            wl = [...defaultWl];
+            if (!wl.includes(cur)) cur = wl[0];
+        }
+    }
+
+    evaluateBanners();
+    renderWL();
+    head();
+    // widgets may have loaded before watchlist.json (no exchange prefix yet): load them again
+    delete loaded.technical; delete loaded.fundamental;
+    loadTab();
+    renderInsight();
+    if (tab === 'overview') renderOverview();
+    if (tab === 'review') renderReview();
+    if (tab === 'score') renderScore();
+    if (tab === 'research') renderResearch();
+    if (tab === 'value') renderValue();
+}

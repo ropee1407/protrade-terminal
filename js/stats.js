@@ -1,0 +1,176 @@
+// ProTrade dashboard: Shared formatting and statistics: bias chips, price features, Wilson and clustered CIs, track record (mirrors scripts/quant_features.py).
+// Plain script (v4.16): every js/ file shares one global scope and runs in the order index.html lists them;
+// code that runs at load time may only use what earlier files declared.
+
+const BI = { bull: ['ขาขึ้น (Bullish)', 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30'], bear: ['ขาลง (Bearish)', 'text-red-400 bg-red-500/10 border-red-500/30'], neutral: ['ไซด์เวย์ (Sideway)', 'text-amber-400 bg-amber-500/10 border-amber-500/30'] };
+const formatArg = (txt) => txt.replace(/\(Bull\)/gi, '<span class="bg-emerald-900/40 text-emerald-400 px-1.5 py-0.5 rounded text-[10px] uppercase font-bold mr-1">Bull</span>')
+    .replace(/\(Skeptic\)/gi, '<span class="bg-red-900/40 text-red-400 px-1.5 py-0.5 rounded text-[10px] uppercase font-bold mr-1">Skeptic</span>');
+const list = (t, a) => a && a.length ? `<h4 class="text-xs font-bold text-slate-400 mt-4 mb-2">${t}</h4><ul class="list-none text-sm space-y-2 text-slate-300">${a.map(x => `<li class="flex items-start"><i class="ph-fill ph-caret-right text-slate-600 mt-1 mr-1.5 shrink-0"></i> <span>${formatArg(esc(x))}</span></li>`).join('')}</ul>` : '';
+
+// ---------- Analytics helpers (mirror scripts/quant_features.py) ----------
+const isNum = v => typeof v === 'number' && isFinite(v);
+const sgn = (v, dec = 2, unit = '%') => isNum(v) ? `${v > 0 ? '+' : ''}${v.toFixed(dec)}${unit}` : '—';
+const pctTxt = r => isNum(r) ? `${(r * 100).toFixed(0)}%` : '—';
+const heat = (v, scale = 5) => {
+    if (!isNum(v) || v === 0) return '';
+    const a = (Math.min(Math.abs(v) / scale, 1) * 0.35 + 0.05).toFixed(2);
+    return `background:${v > 0 ? `rgba(16,185,129,${a})` : `rgba(239,68,68,${a})`}`;
+};
+const BIAS_CHIP = {
+    bull: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30',
+    bear: 'text-red-400 bg-red-500/10 border-red-500/30',
+    neutral: 'text-amber-400 bg-amber-500/10 border-amber-500/30'
+};
+const chip = (bias, extra = '') => bias ? `<span class="inline-block px-1.5 py-0.5 rounded border text-[10px] font-bold uppercase ${BIAS_CHIP[bias] || 'text-slate-400 border-slate-700'}">${esc(bias)}${extra}</span>` : '<span class="text-slate-600">—</span>';
+const REGIME = { up: ['ขาขึ้น', 'text-emerald-400'], down: ['ขาลง', 'text-red-400'], mixed: ['ผสม', 'text-amber-400'], unknown: ['—', 'text-slate-500'] };
+
+function priceDays() { return Object.keys(appData.prices || {}).sort(); }
+function closeSeries(t) {
+    return priceDays().map(d => [d, appData.prices[d] && appData.prices[d][t] ? appData.prices[d][t][1] : null]).filter(x => isNum(x[1]));
+}
+function retOver(s, k) { return s.length > k ? (s[s.length - 1][1] / s[s.length - 1 - k][1] - 1) * 100 : null; }
+function smaOf(s, w) { if (s.length < w) return null; let sum = 0; for (let i = s.length - w; i < s.length; i++) sum += s[i][1]; return sum / w; }
+function regimeOf(c, s20, s50) {
+    if (!isNum(c) || !isNum(s20) || !isNum(s50)) return 'unknown';
+    if (c > s50 && s20 > s50) return 'up';
+    if (c < s50 && s20 < s50) return 'down';
+    return 'mixed';
+}
+
+// Pipeline features when present (v4.3+), otherwise derived from the stored daily closes.
+function featuresFor(t) {
+    const d = (appData.analysis && appData.analysis.tickers && appData.analysis.tickers[t]) || {};
+    const f = Object.assign({}, d.features || {});
+    const s = closeSeries(t);
+    if (!isNum(f.ret_1d)) f.ret_1d = retOver(s, 1);
+    if (!isNum(f.ret_5d)) f.ret_5d = retOver(s, 5);
+    if (!isNum(f.ret_20d)) f.ret_20d = retOver(s, 20);
+    if (!f.trend_regime) f.trend_regime = s.length ? regimeOf(s[s.length - 1][1], smaOf(s, 20), smaOf(s, 50)) : 'unknown';
+    return f;
+}
+
+const CONF_BUCKETS = [[0, 59, '<60'], [60, 69, '60-69'], [70, 79, '70-79'], [80, 100, '80+']];
+// 95% interval for a hit rate (Wilson score), same as quant_features.wilson
+function wilsonCi(k, n, z = 1.96) {
+    if (!n) return null;
+    const p = k / n, den = 1 + z * z / n, mid = (p + z * z / (2 * n)) / den;
+    const half = z * Math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / den;
+    return [Math.max(0, mid - half), Math.min(1, mid + half)];
+}
+// Mean with a rough 95% interval that averages calls per day and discounts 3-day overlap
+// (mirrors quant_features.clustered_mean_ci).
+function clusteredCi(rows, h = 3, z = 1.96) {
+    const by = {};
+    rows.forEach(([d, v]) => { if (isNum(v)) (by[d] = by[d] || []).push(v); });
+    const days = Object.values(by);
+    if (!days.length) return null;
+    const all = days.flat(), mean = all.reduce((a, b) => a + b, 0) / all.length;
+    const dm = days.map(v => v.reduce((a, b) => a + b, 0) / v.length);
+    const nEff = dm.length / Math.max(1, h);
+    if (dm.length < 2 || nEff < 2) return { mean, ci: null, n: all.length, verdict: 'unclear' };
+    const m = dm.reduce((a, b) => a + b, 0) / dm.length;
+    const half = z * Math.sqrt(dm.reduce((a, b) => a + (b - m) ** 2, 0) / (dm.length - 1) / nEff);
+    return { mean, ci: [mean - half, mean + half], n: all.length, verdict: mean - half > 0 ? 'positive' : mean + half < 0 ? 'negative' : 'unclear' };
+}
+const trackFilter = { period: 'all', model: 'all' };
+function filteredHistory(f = trackFilter) {
+    let hist = Array.isArray(appData.history) ? appData.history : [];
+    if (f.model !== 'all') hist = hist.filter(r => (r.model || 'ไม่ระบุ') === f.model);
+    if (f.period !== 'all') {
+        const days = priceDays(), last = days[days.length - 1] || '';
+        const from = last ? new Date(Date.parse(last) - Number(f.period) * 864e5).toISOString().slice(0, 10) : '';
+        hist = hist.filter(r => (r.date || '') >= from);
+    }
+    return hist;
+}
+function initTrackFilters() {
+    const sel = $('#tf-model');
+    if (!sel || sel._src === appData.history) return;  // rebuild only when a new history set is loaded
+    sel._src = appData.history;
+    const models = [...new Set((appData.history || []).map(r => r.model || 'ไม่ระบุ'))].sort();
+    if (trackFilter.model !== 'all' && !models.includes(trackFilter.model)) trackFilter.model = 'all';
+    sel.innerHTML = '<option value="all">ทุกโมเดล</option>' + models.map(m => `<option value="${esc(m)}">${esc(m)}</option>`).join('');
+    sel.value = trackFilter.model;
+    sel.onchange = () => { trackFilter.model = sel.value; renderScore(); };
+    $('#tf-period').onchange = e => { trackFilter.period = e.target.value; renderScore(); };
+}
+
+let _trackCache = null;
+// filtered=true only in the Track Record tab; Overview / Deep Insight always use everything loaded
+function trackRecord(filtered = false) {
+    const f = filtered ? trackFilter : { period: 'all', model: 'all' };
+    const key = f.period + '|' + f.model;
+    if (_trackCache && _trackCache.src === appData.history && _trackCache.key === key) return _trackCache.val;
+    const hist = filteredHistory(f);
+    const P = appData.prices || {};
+    const days = priceDays();
+    const resolved = hist.filter(r => r.outcome === 'hit' || r.outcome === 'miss');
+    const group = fn => {
+        const m = {};
+        resolved.forEach(r => { const k = fn(r); m[k] = m[k] || { hits: 0, n: 0 }; m[k].n++; if (r.outcome === 'hit') m[k].hits++; });
+        Object.values(m).forEach(v => v.rate = v.n ? v.hits / v.n : null);
+        return m;
+    };
+    const prevClose = (t, d) => {
+        for (let i = days.length - 1; i >= 0; i--) { if (days[i] < d && P[days[i]][t]) return P[days[i]][t][1]; }
+        return null;
+    };
+    let n = 0, ai = 0, bull = 0, qn = 0, qok = 0, fn = 0, fy = 0;
+    // Fair score (mirrors quant_features.score_call): return over the horizon and excess vs SPY, signed by call direction.
+    const fairAcc = () => ({ n: 0, ret: 0, exc: 0, beat: 0 });
+    const fair = { ai: fairAcc(), bull: fairAcc(), quant: fairAcc() };
+    const addFair = (acc, ret, exc) => { acc.n++; acc.ret += ret; acc.exc += exc; if (exc > 0) acc.beat++; };
+    const closeAt = (d, t) => (P[d] && P[d][t] && isNum(P[d][t][1])) ? P[d][t][1] : null;
+    const aiExc = [], aiEdge = [], earn = {};
+    hist.forEach(r => {
+        if ((r.outcome !== 'hit' && r.outcome !== 'miss') || (r.bias !== 'bull' && r.bias !== 'bear')) return;
+        const x1 = closeAt(r.target_date, r.ticker), b0 = closeAt(r.date, 'SPY'), b1 = closeAt(r.target_date, 'SPY');
+        if (!isNum(x1) || !isNum(r.entry_close) || !isNum(b0) || !isNum(b1)) return;
+        const ret = (x1 / r.entry_close - 1) * 100, exc = ret - (b1 / b0 - 1) * 100;
+        const s = r.bias === 'bull' ? 1 : -1;
+        aiExc.push([r.date, s * exc]);
+        aiEdge.push([r.date, s * exc - exc]);
+        if (typeof r.earnings_in_window === 'boolean') {
+            const e = earn[r.earnings_in_window ? 'in' : 'out'] = earn[r.earnings_in_window ? 'in' : 'out'] || { n: 0, ok: 0, exc: 0 };
+            e.n++; if (s * ret > 0) e.ok++; e.exc += s * exc;
+        }
+        addFair(fair.ai, s * ret, s * exc);
+        addFair(fair.bull, ret, exc);
+        if (r.quant_bias === 'bull' || r.quant_bias === 'bear') { const q = r.quant_bias === 'bull' ? 1 : -1; addFair(fair.quant, q * ret, q * exc); }
+    });
+    // avgMkt: the part of the return that came from the market's move in the called direction (return − excess)
+    const fairOut = a => ({ n: a.n, avgRet: a.n ? a.ret / a.n : null, avgExc: a.n ? a.exc / a.n : null, avgMkt: a.n ? (a.ret - a.exc) / a.n : null, beat: a.n ? a.beat / a.n : null });
+    hist.forEach(r => {
+        if (r.bias !== 'bull' && r.bias !== 'bear') return;
+        const pc = prevClose(r.ticker, r.date);
+        if (isNum(pc) && isNum(r.entry_close) && r.entry_close !== pc) { fn++; if ((r.entry_close > pc) === (r.bias === 'bull')) fy++; }
+        if (r.outcome !== 'hit' && r.outcome !== 'miss') return;
+        const tp = P[r.target_date] && P[r.target_date][r.ticker];
+        if (!tp || !isNum(tp[1])) return;
+        const up = tp[1] > r.entry_close;
+        n++; if ((r.bias === 'bull') === up) ai++; if (up) bull++;
+        if (r.quant_bias === 'bull' || r.quant_bias === 'bear') { qn++; if ((r.quant_bias === 'bull') === up) qok++; }
+    });
+    const hits = resolved.filter(r => r.outcome === 'hit').length;
+    const val = {
+        total: hist.length,
+        resolved: resolved.length,
+        pending: hist.filter(r => r.outcome == null).length,
+        na: hist.filter(r => r.outcome === 'n/a').length,
+        hitRate: resolved.length ? hits / resolved.length : null,
+        hits,
+        byBias: group(r => r.bias),
+        byConf: group(r => (CONF_BUCKETS.find(([lo, hi]) => (r.confidence || 0) >= lo && (r.confidence || 0) <= hi) || [0, 0, '?'])[2]),
+        byTicker: group(r => r.ticker),
+        dir: { n, ai: n ? ai / n : null, bull: n ? bull / n : null, qn, quant: qn ? qok / qn : null,
+               aiCi: wilsonCi(ai, n), bullCi: wilsonCi(bull, n), quantCi: wilsonCi(qok, qn) },
+        unc: { exc: clusteredCi(aiExc), edge: clusteredCi(aiEdge) },
+        earn,
+        fair: { ai: fairOut(fair.ai), bull: fairOut(fair.bull), quant: fairOut(fair.quant) },
+        follows: fn ? fy / fn : null,
+        followsN: fn,
+        recent: resolved.slice().sort((a, b) => (b.outcome_date || b.target_date || '').localeCompare(a.outcome_date || a.target_date || '')).slice(0, 15)
+    };
+    _trackCache = { src: appData.history, key, val };
+    return val;
+}
