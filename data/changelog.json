@@ -1,5 +1,5 @@
 {
-  "version": "v4.17.0",
+  "version": "v4.17.1",
   "flags": {
     "disclaimer_footer": true
   },
@@ -59,6 +59,15 @@
     "partsBehind"
   ],
   "entries": [
+    {
+      "date": "2026-12-15",
+      "version": "v4.17.1",
+      "changed": [
+        "scripts/vendor_assets.py (removing old copies of \"inter-latin\" also removed \"inter-latin-ext\", so accented latin text had no font file; icon fonts no longer carry a save time, so the same icons give the same files)",
+        "assets/fonts/ (the 2 missing latin-ext files), tests/check_web.js (every font url() in assets/fonts.css and icons.css must exist)"
+      ],
+      "why": "Found right after shipping v4.17.0: 6 font faces pointed at files that were never committed. The new check would have stopped it."
+    },
     {
       "date": "2026-12-15",
       "version": "v4.17.0",

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """
 ProTrade 6-in-1 Self-Evolving Quant System Runner
+v4.17.1: vendor_assets.py kept both latin and latin-ext text fonts; stable icon font files
 v4.17.0: parts of a run that fail are recorded (heartbeat/meta "warnings"), alerted and shown; fonts and icons served by the site
 v4.16.0: dashboard code split from index.html into js/; paper portfolio no longer stops when held positions sit above both caps
 v4.15.0: dashboard CSS built once, browser test of every tab in CI, installable on phones (no pipeline change)
@@ -60,7 +61,7 @@ ET = ZoneInfo("America/New_York")
 BKK = ZoneInfo("Asia/Bangkok")
 DATA_DIR = "data"
 PROMPT_VERSION = "v4.11"
-SYSTEM_VERSION = "v4.17.0-Value"
+SYSTEM_VERSION = "v4.17.1-Value"
 PRICE_HISTORY_PERIOD = "2y"  # SMA200 + 52-week range, and ~1.7 years of rules backtest after warm-up
 
 TRACK_WINDOW_MONTHS = 12   # track record / confidence cap look back this far

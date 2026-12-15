@@ -62,5 +62,13 @@ for (const [, file, v] of local) {
 for (const f of jsFiles) if (!local.some(([, file]) => file === 'js/' + f)) fail(`js/${f} is not loaded by index.html`);
 console.log(`checked ${local.length} local script/style URLs for ?v=${want}`);
 
+// v4.17: every font the served stylesheets point at exists (scripts/vendor_assets.py writes them)
+for (const css of ['assets/fonts.css', 'assets/icons.css']) {
+  const text = fs.readFileSync(path.join(root, css), 'utf8');
+  for (const [, u] of text.matchAll(/url\(["']?([^)"']+)["']?\)/g)) {
+    if (!/^[a-z]+:/.test(u) && !fs.existsSync(path.join(root, 'assets', u))) fail(`${css} points at assets/${u}, which does not exist`);
+  }
+}
+
 if (failures) { console.error(`${failures} check(s) failed`); process.exit(1); }
 console.log('web checks OK');

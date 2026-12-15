@@ -51,8 +51,9 @@ def used_icons(code):
 def write_font(prefix, data):
     """Save under a content-hashed name and remove older copies of the same font."""
     name = f"{prefix}-{hashlib.sha256(data).hexdigest()[:10]}.woff2"
-    for old in glob.glob(os.path.join(FONTS, f"{prefix}-*.woff2")):
-        if os.path.basename(old) != name:
+    same_font = re.compile(re.escape(prefix) + r"-[0-9a-f]{10}\.woff2$")  # not "inter-latin-ext-..." for "inter-latin"
+    for old in glob.glob(os.path.join(FONTS, "*.woff2")):
+        if same_font.match(os.path.basename(old)) and os.path.basename(old) != name:
             os.remove(old)
     with open(os.path.join(FONTS, name), "wb") as f:
         f.write(data)
@@ -81,7 +82,8 @@ def icons(code):
             body = re.sub(r"/\*.*?\*/", "", body, flags=re.S)
             decls = "; ".join(d.strip() for d in body.split(";") if d.strip())
             rules.append(f"{sel} {{ {decls}; }}")
-        font = TTFont(io.BytesIO(get(f"{PHOSPHOR}/{weight}/{family}.woff2")))
+        # recalcTimestamp=False: the same icons give the same file (and name) on every run
+        font = TTFont(io.BytesIO(get(f"{PHOSPHOR}/{weight}/{family}.woff2")), recalcTimestamp=False)
         opts = subset.Options()
         opts.flavor = "woff2"
         opts.layout_features = ["*"]
