@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """
 ProTrade 6-in-1 Self-Evolving Quant System Runner
+v4.17.0: parts of a run that fail are recorded (heartbeat/meta "warnings"), alerted and shown; fonts and icons served by the site
 v4.16.0: dashboard code split from index.html into js/; paper portfolio no longer stops when held positions sit above both caps
 v4.15.0: dashboard CSS built once, browser test of every tab in CI, installable on phones (no pipeline change)
 v4.14.0: valuation uses one 9% discount rate (backtest: the bond-yield-linked rate made verdicts follow rates)
@@ -59,7 +60,7 @@ ET = ZoneInfo("America/New_York")
 BKK = ZoneInfo("Asia/Bangkok")
 DATA_DIR = "data"
 PROMPT_VERSION = "v4.11"
-SYSTEM_VERSION = "v4.16.0-Value"
+SYSTEM_VERSION = "v4.17.0-Value"
 PRICE_HISTORY_PERIOD = "2y"  # SMA200 + 52-week range, and ~1.7 years of rules backtest after warm-up
 
 TRACK_WINDOW_MONTHS = 12   # track record / confidence cap look back this far
@@ -417,7 +418,7 @@ def download_frames(symbols, asof, log=print):
         data = yf.download(list(symbols), period=PRICE_HISTORY_PERIOD, interval="1d", auto_adjust=False, progress=False,
                            group_by="ticker", threads=False, timeout=15)
     except Exception as e:
-        log(f"  [Warning] Universe download failed: {str(e)[:120]}")
+        step_warning("Universe download", e)
         return {}
     out = {}
     for s in symbols:
@@ -500,7 +501,20 @@ def market_headlines(events_by_ticker, benchmarks, limit=8):
             out.append(h)
     return out[:limit]
 
+# v4.17: parts of a run that fail while the rest goes on. They used to be printed only, so the paper portfolio
+# could stop for days while every run reported "ok". Now they go into heartbeat.json and analysis meta, the alert
+# step opens an issue for them, and the dashboard says which part is behind.
+STEP_WARNINGS = []
+
+
+def step_warning(step, e):
+    msg = f"{step} failed: {str(e)[:120]}"
+    print(f"  [Warning] {msg}")
+    STEP_WARNINGS.append(msg)
+
+
 def main():
+    STEP_WARNINGS.clear()
     print(f"[{datetime.now(BKK).isoformat(timespec='seconds')}] ProTrade Script Started ({SYSTEM_VERSION})")
     force_run = os.getenv("FORCE_RUN", "false").lower() == "true"
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
@@ -754,7 +768,7 @@ def main():
                                                  no_earnings=funds),
                             EVENTS_BUDGET_SECONDS, "events fetch")
         except Exception as e:
-            print(f"  [Warning] Events fetch failed: {str(e)[:120]}")
+            step_warning("Events fetch", e)
         # whatever arrived in time; the rest have no events (same as a Yahoo miss)
         events_by_ticker = {s: partial.get(s) or {"earnings_date": None, "trading_days_to_earnings": None, "headlines": []}
                             for s in all_symbols}
@@ -870,7 +884,7 @@ def main():
         if bt_summary:
             print(f"[Backtest] rules 3d {bt_summary['period']}: {bt_summary['rules']} vs always-bull {bt_summary['always_bull_same_days']}")
     except Exception as e:
-        print(f"  [Warning] Rules backtest failed: {str(e)[:120]}")
+        step_warning("Rules backtest", e)
     bt_compact = None
     if bt_summary:
         bt_compact = {k: bt_summary[k] for k in ("horizon_days", "period", "rules", "always_bull_same_days", "by_bias", "robustness", "uncertainty")}
@@ -891,7 +905,7 @@ def main():
                 universe = {"frames": frames_uni, "summary": u_sum, "trades": u_trades, "sectors": universe_cfg}
                 print(f"[Backtest-Universe] {len(frames_uni) - 1} tickers: rules {u_sum['rules']} vs always-bull {u_sum['always_bull_same_days']}")
         except Exception as e:
-            print(f"  [Warning] Universe backtest failed: {str(e)[:120]}")
+            step_warning("Universe backtest", e)
     uni_compact = None
     if universe:
         us = universe["summary"]
@@ -1265,7 +1279,7 @@ def main():
             print(f"[Archive] moved to data/archive/: {moved}")
         write_data_index(expected_asof)
     except Exception as e:
-        print(f"  [Warning] Archive/index failed: {str(e)[:120]}")
+        step_warning("Archive/index", e)
 
     try:
         portfolio_doc = build_portfolio_doc(expected_asof, frames_bt, bt_summary, bt_trades,
@@ -1276,7 +1290,7 @@ def main():
               f"backtest rules {(portfolio_doc['backtest'].get('rules') or {}).get('total_return_pct')}% | "
               f"universe rules {((portfolio_doc.get('backtest_universe') or {}).get('rules') or {}).get('total_return_pct')}%")
     except Exception as e:
-        print(f"  [Warning] Paper portfolio failed: {str(e)[:120]}")
+        step_warning("Paper portfolio", e)
 
     # Value-investor view (v4.12): the weekly fundamentals (protrade_value.yml) re-priced with today's close,
     # so the margin of safety and the growth the price implies stay current. No network here.
@@ -1288,7 +1302,7 @@ def main():
             save_json(f"{DATA_DIR}/valuation.json", build_valuation(fund_doc, closes_today, expected_asof))
             print(f"[Value] valuation.json re-priced for {expected_asof} (fundamentals {fund_doc.get('fetched_at')})")
     except Exception as e:
-        print(f"  [Warning] Valuation failed: {str(e)[:120]}")
+        step_warning("Valuation", e)
 
     if macro_calls_used == 0 and micro_calls_used == 0:
         meta_status = "failed"
@@ -1310,6 +1324,7 @@ def main():
                 "max_micro": MAX_MICRO_CALLS,
             },
             "status": meta_status,
+            "warnings": list(STEP_WARNINGS),
             "track_record": track_summary,
             "book_risk": book_risk,
         },
@@ -1323,6 +1338,7 @@ def main():
         "expected_asof": expected_asof,
         "last_ok_asof": expected_asof if meta_status != "failed" else heartbeat.get("last_ok_asof"),
         "status": meta_status,
+        "warnings": list(STEP_WARNINGS),
         "note": f"Macro {macro_calls_used}/{MAX_MACRO_CALLS} + Micro {micro_calls_used}/{MAX_MICRO_CALLS} ({len(ordered_final_tickers)} tickers, models={active_model_label})",
     })
     save_json(f"{DATA_DIR}/heartbeat.json", heartbeat)

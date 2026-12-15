@@ -1,2 +1,5 @@
 # Test-only dependencies (CI: .github/workflows/tests.yml)
 pytest==9.2.0
+# scripts/vendor_assets.py only (run by hand when icons change)
+fonttools==4.69.1
+brotli==1.2.1

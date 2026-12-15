@@ -218,8 +218,21 @@ function evaluateBanners() {
             ? 'การวิเคราะห์รอบล่าสุดล้มเหลว (failed) — กำลังแสดงข้อมูลชุดก่อนหน้า'
             : 'ข้อมูลบางส่วนไม่สมบูรณ์ (partial) — หุ้นบางตัวไม่มีข้อมูลในรอบนี้';
     } else {
-        $('#status-banner').classList.add('hidden');
+        const behindParts = partsBehind(meta);
+        $('#status-banner').classList.toggle('hidden', !behindParts);
+        if (behindParts) $('#status-msg').textContent = behindParts;
     }
+}
+
+// v4.17: a part of a run can fail while the run itself is "ok" (the paper portfolio stopped at 2026-12-11 that way
+// for days). Name the data that is older than the analysis, or else the parts the last run reported as failed.
+function partsBehind(meta) {
+    if (!meta || !meta.asof) return '';
+    const old = [['พอร์ตจำลอง', appData.portfolio], ['มูลค่าที่แท้จริง (VI)', appData.valuation]]
+        .filter(([, d]) => d && d.asof && d.asof < meta.asof).map(([name, d]) => `${name} (ข้อมูลถึง ${d.asof})`);
+    if (old.length) return `บางส่วนยังไม่อัปเดตเป็น ${meta.asof}: ${old.join(', ')}`;
+    const failed = Array.isArray(meta.warnings) ? meta.warnings : [];
+    return failed.length ? `รอบล่าสุดสำเร็จ แต่บางขั้นตอนล้มเหลว: ${failed.join('; ')}` : '';
 }
 
 async function loadData() {

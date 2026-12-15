@@ -1,5 +1,5 @@
 {
-  "version": "v4.16.0",
+  "version": "v4.17.0",
   "flags": {
     "disclaimer_footer": true
   },
@@ -55,9 +55,22 @@
     "valueWalkthrough",
     "renderValueBacktest",
     "valueHistory",
-    "loadTvLib"
+    "loadTvLib",
+    "partsBehind"
   ],
   "entries": [
+    {
+      "date": "2026-12-15",
+      "version": "v4.17.0",
+      "changed": [
+        "scripts/run_protrade.py (the 7 steps that may fail while the run goes on: universe download, events, rules backtest, universe backtest, archive/index, paper portfolio, valuation; each failure goes into heartbeat.json and analysis meta as \"warnings\")",
+        "scripts/alert.py (an ok run with warnings opens the bot-alert issue; the hourly skipped runs leave it open without commenting)",
+        "js/core.js partsBehind() (dashboard notice naming data older than the analysis, e.g. the paper portfolio, or the parts the last run reported as failed)",
+        "scripts/vendor_assets.py (new) → assets/icons.css, assets/fonts.css, assets/fonts/: the 46 Phosphor icons the page uses in 4 weights (25 KB instead of ~580 KB from unpkg.com) and Inter / JetBrains Mono from this site instead of Google Fonts",
+        "index.html (no outside files at startup), tests/browser_smoke.mjs (fails on outside files before a tab is opened and on icon classes without CSS), tests for warnings and alerts, README.md, requirements-dev.txt"
+      ],
+      "why": "The paper portfolio stopped for days while every run reported ok: failures inside a run were only printed. Now they are recorded, alerted and shown. Separately, icon fonts were three quarters of the page (639 of 852 KB) for 46 icons, and every visit depended on unpkg.com and Google Fonts being up and saw the visitor's address."
+    },
     {
       "date": "2026-12-15",
       "version": "v4.16.0",

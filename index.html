@@ -18,18 +18,13 @@
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="assets/icon-192.png">
-    <!-- v4.15: styles are built once (npm run build:css, assets/app.css below) instead of compiled in every visitor's browser;
-         only the 4 icon weights the page uses, pinned with integrity hashes; TradingView loads when its tab opens -->
-    <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css" integrity="sha384-6p9AefaqUhEVheRlj1mpAkbngHXy9mbYMrIdcIt4Jlc9lOLIablJq3bBsLOjGwZ7" crossorigin="anonymous">
-    <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/bold/style.css" integrity="sha384-nblAP2mo2pVPyMQZDw9Xy9Cwgs9lowushAYep4w5+Q9kF4Ibf3n0B/gCMVdR+Vqy" crossorigin="anonymous">
-    <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/fill/style.css" integrity="sha384-pPVoXE8ft+zxKtxIDDI7SfTK6y95NHm4qa+hKEg/hs8VkjW5IP+9/dGOPCbDpUPl" crossorigin="anonymous">
-    <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/duotone/style.css" integrity="sha384-UVFvhZP7fWAENUPOoq61rJg5ef6QZW0k5vpAn71041/QS4STvUcJQCGNhStZLGx9" crossorigin="anonymous">
-    <!-- after the icon sheets: their .ph { line-height: 1 } must lose to text-xl etc., as it did with the CDN build -->
-    <link rel="stylesheet" href="assets/app.css?v=4.16.0">
-    <script src="desk.js?v=4.16.0"></script>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <!-- v4.17: everything the page needs to draw comes from this site: styles built by npm run build:css, icon and text
+         fonts from scripts/vendor_assets.py (icons cut down to the ones the page uses). TradingView loads when its tab opens.
+         app.css comes last: the icon rule .ph { line-height: 1 } must lose to text-xl etc. -->
+    <link rel="stylesheet" href="assets/fonts.css?v=4.17.0">
+    <link rel="stylesheet" href="assets/icons.css?v=4.17.0">
+    <link rel="stylesheet" href="assets/app.css?v=4.17.0">
+    <script src="desk.js?v=4.17.0"></script>
 </head>
 <body class="bg-term text-slate-200 font-sans h-dvh w-full overflow-hidden flex flex-col md:flex-row antialiased selection:bg-blue-500/30 relative">
 
@@ -272,13 +267,13 @@
 
     <!-- v4.16: the dashboard code, one file per area: plain scripts sharing one global scope, run in this order; main.js starts the app.
          Every local ?v= must equal "version" in data/changelog.json (tests/check_web.js), so a release never pairs new markup with old cached code. -->
-    <script src="js/core.js?v=4.16.0"></script>
-    <script src="js/shell.js?v=4.16.0"></script>
-    <script src="js/stats.js?v=4.16.0"></script>
-    <script src="js/overview.js?v=4.16.0"></script>
-    <script src="js/value.js?v=4.16.0"></script>
-    <script src="js/research.js?v=4.16.0"></script>
-    <script src="js/score.js?v=4.16.0"></script>
-    <script src="js/main.js?v=4.16.0"></script>
+    <script src="js/core.js?v=4.17.0"></script>
+    <script src="js/shell.js?v=4.17.0"></script>
+    <script src="js/stats.js?v=4.17.0"></script>
+    <script src="js/overview.js?v=4.17.0"></script>
+    <script src="js/value.js?v=4.17.0"></script>
+    <script src="js/research.js?v=4.17.0"></script>
+    <script src="js/score.js?v=4.17.0"></script>
+    <script src="js/main.js?v=4.17.0"></script>
 </body>
 </html>

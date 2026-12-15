@@ -4,7 +4,8 @@
 // - a JavaScript error, or a local file that fails to load (other than months with no data yet)
 // - a tab whose panel is missing or empty, or a page that scrolls sideways
 // - a class used on the page that has no CSS rule (assets/app.css must be rebuilt when classes change)
-// Outside requests (TradingView, fonts, icons) are blocked so the result does not depend on other sites.
+// - (v4.17) any file from another site loaded before a tab is opened, or an icon class without CSS (run scripts/vendor_assets.py)
+// Outside requests (TradingView) are blocked so the result does not depend on other sites.
 // Uses Playwright's Chromium; PW_CHANNEL=msedge or chrome uses an installed browser instead.
 import http from 'node:http';
 import fs from 'node:fs';
@@ -38,7 +39,13 @@ const browser = await chromium.launch(process.env.PW_CHANNEL ? { channel: proces
 try {
   for (const [name, viewport] of VIEWPORTS) {
     const context = await browser.newContext({ viewport, isMobile: name === 'phone', hasTouch: name === 'phone' });
-    await context.route('**/*', (route) => (route.request().url().startsWith(base) ? route.continue() : route.abort()));
+    const external = [];
+    await context.route('**/*', (route) => {
+      const u = route.request().url();
+      if (u.startsWith(base)) return route.continue();
+      external.push(u);
+      return route.abort();
+    });
     const page = await context.newPage();
     page.on('pageerror', (e) => fail(name, `JavaScript error: ${e.message}`));
     page.on('console', (m) => {
@@ -54,6 +61,9 @@ try {
     await page.waitForFunction(() => document.querySelector('#h1')?.textContent?.trim() !== '---', null, { timeout: 15000 })
       .catch(() => fail(name, 'data never loaded (ticker heading still "---")'));
     await page.waitForTimeout(500);
+
+    // v4.17: fonts and icons come from this site, so nothing outside may load before a tab asks for it (TradingView)
+    if (external.length) fail(name, `loads ${external.length} outside file(s) before any tab is opened: ${external.slice(0, 3).join(' ')}`);
 
     const tabs = await page.$$eval('#tabs button[data-t]', (bs) => bs.map((b) => [b.dataset.t, b.innerText.trim().split('\n')[0]]));
     if (tabs.length < 6) fail(name, `only ${tabs.length} tabs found`);
@@ -109,7 +119,7 @@ try {
         };
         const used = new Set();
         document.querySelectorAll('[class]').forEach((el) => el.classList.forEach((c) => used.add(c)));
-        return [...used].filter((c) => !ok.includes(c) && !/^ph(-|$)/.test(c) && !has(c)).sort();
+        return [...used].filter((c) => !ok.includes(c) && !has(c)).sort();
       }, [...NO_CSS_OK]);
       if (missing.length) fail(name, `${missing.length} classes have no CSS (run npm run build:css or add them to the safelist): ${missing.slice(0, 25).join(' ')}`);
     }

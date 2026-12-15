@@ -150,8 +150,21 @@ WATCHLIST = load(os.path.join(REPO, "data", "watchlist.json"))["default"]
 
 
 # ---------------------------------------------------------------- tests
+def test_failed_step_is_recorded_not_silent(sandbox, monkeypatch):
+    # v4.17: the paper portfolio stopped at 2026-12-11 while every run said "ok"; a failed part must be recorded
+    def boom(*a, **k):
+        raise ZeroDivisionError("division by zero")
+    monkeypatch.setattr(rp, "build_portfolio_doc", boom)
+    rp.main()
+    hb = load("data/heartbeat.json")
+    assert hb["status"] == "ok"
+    assert hb["warnings"] == ["Paper portfolio failed: division by zero"]
+    assert load("data/analysis.json")["meta"]["warnings"] == hb["warnings"]
+
+
 def test_happy_path(sandbox):
     rp.main()
+    assert load("data/heartbeat.json")["warnings"] == []
     a = load("data/analysis.json")
     meta = a["meta"]
     assert meta["status"] == "ok"

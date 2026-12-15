@@ -1,4 +1,4 @@
-# ProTrade | 6-in-1 Self-Evolving Quant Terminal (GitHub Edition v4.16.0)
+# ProTrade | 6-in-1 Self-Evolving Quant Terminal (GitHub Edition v4.17.0)
 
 [![Tests](https://github.com/ropee1407/protrade-terminal/actions/workflows/tests.yml/badge.svg)](https://github.com/ropee1407/protrade-terminal/actions/workflows/tests.yml)
 
@@ -11,7 +11,7 @@
 1. **`.github/workflows/protrade_daily.yml`** is scheduled every hour (at :23), or runs on demand from the Actions tab. GitHub started this repo's scheduled runs 8–16 hours late in December 2026, so one fixed time could not be relied on. The first step, `scripts/schedule_gate.py` (standard library only), decides whether a new trading day is due. If it is, the run installs dependencies and runs `scripts/run_protrade.py`, so the data should land within a few hours of the US close instead of the next afternoon. Otherwise the run stops in seconds and writes nothing, which also means it makes no commit. A day that ends `failed` or `partial` is retried at most 3 times (`attempts` in `data/heartbeat.json`); after that the run waits for the next trading day or a manual `force_run`.
 2. The script pulls 1 year of prices with `yfinance`, computes multi-timeframe indicators and a rules baseline (`scripts/quant_features.py`), scores past calls, then asks Gemini for a macro review + 4 micro batches and writes JSON into `data/`.
 3. The workflow commits the updated `data/` back to `main`.
-4. **`index.html`** (served by GitHub Pages) reads those JSON files and renders the terminal. `protrade_terminal.html` only redirects to `index.html`. Its styles are a prebuilt file, `assets/app.css` (v4.15); it can be added to a phone's home screen and shows a preview card when the link is shared. Since v4.16 its code is in `js/`, one file per area, loaded in order (`main.js` starts the app).
+4. **`index.html`** (served by GitHub Pages) reads those JSON files and renders the terminal. `protrade_terminal.html` only redirects to `index.html`. Its styles are a prebuilt file, `assets/app.css` (v4.15); it can be added to a phone's home screen and shows a preview card when the link is shared. Since v4.16 its code is in `js/`, one file per area, loaded in order (`main.js` starts the app). Since v4.17 it loads nothing from other sites at startup: fonts and icons are served from `assets/` (TradingView loads when its tab opens).
 
 ## How the analysis keeps itself honest (v4.3–v4.8)
 
@@ -187,6 +187,8 @@ npm run build:css
 
 On each release, set the new version in `data/changelog.json` and in every local `?v=` in `index.html` (`js/*.js`, `desk.js`, `assets/app.css`); `tests/check_web.js` fails if they differ. Without it a visitor could get new markup with old cached code for up to 10 minutes.
 
+Icons and fonts (v4.17) are served from this site: `python scripts/vendor_assets.py` (needs the network and `pip install -r requirements-dev.txt`) rebuilds `assets/icons.css`, `assets/fonts.css` and `assets/fonts/`, keeping only the Phosphor icons the page uses. Run it after adding an icon; the browser check fails on an icon class without CSS.
+
 A class put together at runtime (for example `text-${align}`) is invisible to the build: add it to `safelist` in `tailwind.config.js`. The browser check below fails on any class without CSS, so a miss can't reach the site unnoticed.
 
 ## Tests
@@ -234,7 +236,7 @@ npm ci; npm run test:browser   # needs Playwright's Chromium (npx playwright ins
   - every inline dashboard script is valid JavaScript;
   - the element ids and functions listed in `data/changelog.json` still exist in `index.html` or `js/`;
   - `index.html` loads every `js/*.js` file, and every local script and stylesheet URL carries `?v=<changelog version>` (v4.16).
-- `tests/browser_smoke.mjs` (v4.15) opens the real page with the committed `data/` in Chromium, at desktop and phone size, and clicks every tab. It fails on a JavaScript error, a local file that fails to load, a missing or empty tab, a page that scrolls sideways, a Value row whose detail card doesn't open, or a class with no CSS. Outside sites (TradingView, fonts, icons) are blocked, so it doesn't depend on them. CI also rebuilds `assets/app.css` and fails if the committed file is out of date.
+- `tests/browser_smoke.mjs` (v4.15) opens the real page with the committed `data/` in Chromium, at desktop and phone size, and clicks every tab. It fails on a JavaScript error, a local file that fails to load, a missing or empty tab, a page that scrolls sideways, a Value row whose detail card doesn't open, or a class with no CSS. Outside sites (TradingView, fonts, icons) are blocked, so it doesn't depend on them. CI also rebuilds `assets/app.css` and fails if the committed file is out of date. Since v4.17 it also fails if the page loads any file from another site before a tab is opened.
 
 ## Files
 
@@ -252,9 +254,10 @@ npm ci; npm run test:browser   # needs Playwright's Chromium (npx playwright ins
 | `scripts/valuation.py` → `data/fundamentals.json`, `data/valuation.json` | Value-investor view: DCF on owner earnings, reverse DCF, EPV, Graham, quality, margin of safety (weekly workflow `protrade_value.yml`; re-priced daily) |
 | `scripts/value_backtest.py` → `data/value_backtest.json` | Point-in-time test of the value method on SEC filings, 2010–2025 (run by hand) |
 | `scripts/long_research.py` → `data/research.json` | Long-history pattern tests with a 2005 holdout (monthly workflow `protrade_research.yml`) |
-| `scripts/alert.py` | Opens / comments on / closes the `bot-alert` GitHub Issue after each run |
+| `scripts/alert.py` | Opens / comments on / closes the `bot-alert` GitHub Issue after each run, also when an ok run reports failed parts (v4.17) |
 | `tests/` | Offline tests and dashboard checks (see *Tests*) |
 | `assets/app.css` ← `assets/tailwind.in.css`, `tailwind.config.js` | Prebuilt dashboard styles (`npm run build:css`; CI fails if stale) |
+| `scripts/vendor_assets.py` → `assets/icons.css`, `assets/fonts.css`, `assets/fonts/` | Phosphor icons cut down to the ones the page uses, and the Inter / JetBrains Mono fonts, served by the site (v4.17; run by hand) |
 | `assets/icon*.{svg,png}`, `assets/og.png`, `manifest.webmanifest` | Home-screen icon, app manifest, link-preview card |
 | `package.json`, `package-lock.json` | Node tools for the build and browser check only (Tailwind CLI, Playwright); the pipeline doesn't use node |
 | `data/watchlist.json` | Tickers, benchmarks, sectors, `tv_exchange` (TradingView exchange per ticker: add one when you add a ticker, or the dashboard's Technical Analysis gauge can't load it), and any one-off market closures. **Must be strict JSON — no trailing commas**, or the daily run crashes. |
@@ -263,7 +266,7 @@ npm ci; npm run test:browser   # needs Playwright's Chromium (npx playwright ins
 | `data/analysis.json` | Latest per-ticker analysis + market review |
 | `data/history/`, `data/prices/` | Monthly history and price snapshots (last 24 months; older months in `data/archive/`) |
 | `data/data_index.json` | Which month files exist (read by the dashboard) |
-| `data/heartbeat.json` | Last run status (ok / skipped / failed) |
+| `data/heartbeat.json` | Last run status (ok / skipped / failed) and `warnings`: parts of the run that failed while the rest went on (v4.17). They also go into `analysis.json` meta, open a `bot-alert` issue, and show as a notice on the dashboard, which also flags any data file older than the analysis |
 | `data/lessons.json` | Learned rules and failed-run log |
 | `data/changelog.json` | Version history and backlog |
 

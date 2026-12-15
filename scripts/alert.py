@@ -40,6 +40,11 @@ def decide(job_status, heartbeat, now=None):
         return "open", f"workflow job {job_status} (heartbeat: {status or 'n/a'}, note: {hb.get('note', '')})"
     if status in ("failed", "partial"):
         return "open", f"run finished with status '{status}': {hb.get('note', '')}"
+    warnings = hb.get("warnings") or []
+    if status == "ok" and warnings:  # v4.17: the run finished but a part of it failed
+        return "open", f"run ok for {hb.get('expected_asof', '?')} but part of it failed: " + "; ".join(warnings)[:300]
+    if status == "skipped" and warnings:  # hourly no-op runs leave that issue open without commenting
+        return "none", "skipped; the last run's failed parts are still open"
     if status in ("ok", "skipped"):
         return "close", f"run {status} for {hb.get('expected_asof', '?')}"
     return "none", f"unknown status {status!r}"
