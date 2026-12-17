@@ -56,10 +56,10 @@ def test_features_downtrend_and_short_history():
     [
         ("up", 55, 0.6, "bull"),
         ("up", 80, 0.9, "neutral"),   # stretched
-        ("down", 45, 0.3, "bear"),
+        ("down", 45, 0.3, "neutral"),  # long/flat: never bear
         ("down", 25, 0.0, "neutral"),  # oversold
         ("mixed", 30, 0.2, "bull"),
-        ("mixed", 70, 0.8, "bear"),
+        ("mixed", 70, 0.8, "neutral"),  # overbought: stand aside
         ("mixed", 50, 0.5, "neutral"),
     ],
 )
@@ -131,3 +131,11 @@ def test_track_record_directional_and_fair():
 )
 def test_confidence_cap(n, rate, expected):
     assert confidence_cap({"directional": {"n": n, "ai_rate": rate}}) == expected
+
+
+def test_bear_cap_only_touches_bear_calls():
+    from quant_features import apply_bear_cap, BEAR_CONF_CAP, LONG_RUN
+    assert apply_bear_cap(80, "bear") == BEAR_CONF_CAP and apply_bear_cap(50, "bear") == 50
+    assert apply_bear_cap(80, "bull") == 80 and apply_bear_cap(80, "neutral") == 80
+    # the cap is justified only while long-run bear hit rates stay at or below it
+    assert max(LONG_RUN["rules_bear_hit"]) * 100 <= BEAR_CONF_CAP

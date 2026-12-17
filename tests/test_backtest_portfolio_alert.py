@@ -37,9 +37,10 @@ def test_backtest_summary_and_trades():
     s, trades = backtest_rules(FRAMES, horizon=3)
     assert s["horizon_days"] == 3 and s["signals"] > 0
     assert set(s["by_ticker"]) <= {"UPP", "DWN", "FLT"}  # benchmark excluded
-    assert s["by_bias"]["bull"]["n"] > 0 and s["by_bias"]["bear"]["n"] > 0
-    # a steady uptrend is called bull and that pays; a steady downtrend is called bear and that pays too
-    assert s["by_ticker"]["UPP"]["avg_ret_pct"] > 0 and s["by_ticker"]["DWN"]["avg_ret_pct"] > 0
+    assert s["by_bias"]["bull"]["n"] > 0 and "bear" not in s["by_bias"]  # long/flat rules never call bear
+    # a steady uptrend is called bull and that pays; a steady downtrend is sat out, not shorted
+    assert s["by_ticker"]["UPP"]["avg_ret_pct"] > 0
+    assert s["by_ticker"].get("DWN", {}).get("n", 0) < s["by_ticker"]["UPP"]["n"]
     rb = s["robustness"]
     assert len(rb["top2_by_rules_excess"]) == 2 and rb["tickers"] == len(s["by_ticker"])
     assert rb["rules_excl_top2"]["n"] == sum(v["n"] for k, v in s["by_ticker"].items() if k not in rb["top2_by_rules_excess"])

@@ -6,6 +6,7 @@ ProTrade deterministic analytics (no network, no AI).
 - compute_track_record(): how past AI calls actually performed, vs. naive baselines.
 - confidence_cap():   upper bound on AI confidence derived from that track record.
 - calibrated_confidence(): what past calls at the same confidence level actually hit.
+- LONG_RUN / apply_bear_cap(): the outside view (long-run base rates) and the cap it implies for bear calls.
 """
 
 import math
@@ -17,6 +18,27 @@ CONF_BUCKETS = [(0, 59, "<60"), (60, 69, "60-69"), (70, 79, "70-79"), (80, 100, 
 CALIBRATION_PRIOR_DAYS = 10  # shrink a level's hit rate toward the overall rate as if it had 10 more days of calls
 CALIBRATION_MIN_N = 20       # no calibrated figure before this many directional calls are resolved
 TICKER_MIN_N = 20            # a per-ticker record below this is too small to lean on
+
+# Outside view, from scripts/base_rate_study.py (49 large US names + the watchlist ETFs, daily, 3-day
+# close-to-close, split 2012-2020 / 2021-2026, run 2026-12-17). Both halves agree:
+#  - stocks rose over 3 days ~54% of the time, ETFs ~58% (the market drifts up);
+#  - "bear" rule calls were right only 43-47% and lost money even below the 200-day average,
+#    while "bull" rule calls were right 53-56% and beat SPY slightly.
+# A bear call therefore starts below a coin flip; confidence above BEAR_CONF_CAP is not supported.
+LONG_RUN = {
+    "source": "scripts/base_rate_study.py, 2012-2026, 49 tickers, 3-day horizon",
+    "p_up_3d_stocks": 0.544,
+    "p_up_3d_etfs": 0.584,
+    "rules_bull_hit": [0.531, 0.555],
+    "rules_bear_hit": [0.427, 0.461],
+    "bear_below_sma200_hit": [0.43, 0.473],
+}
+BEAR_CONF_CAP = 55
+
+
+def apply_bear_cap(conf, bias, cap=BEAR_CONF_CAP):
+    """Bear calls start below 50% in the long run, so their confidence is held at or under the cap."""
+    return min(conf, cap) if bias == "bear" else conf
 
 
 def conf_bucket(conf):
@@ -110,8 +132,9 @@ def compute_features(df, atr14=None):
 
 
 def quant_signal(features, rsi14):
-    """Transparent rules baseline: follow the 20/50 trend, stand aside at stretched extremes,
-    fade extremes when there is no trend. Not advice; it exists so the AI has a yardstick."""
+    """Transparent long/flat rules baseline: bull in an uptrend unless stretched, bull when oversold
+    with no trend, otherwise neutral. It never calls bear: over 2012-2026 bear calls were right
+    less than half the time (LONG_RUN). Not advice; it exists so the AI has a yardstick."""
     regime = features.get("trend_regime", "unknown")
     pctb = features.get("bb_pctb")
     if rsi14 is None:
@@ -121,13 +144,12 @@ def quant_signal(features, rsi14):
             return {"bias": "neutral", "rule": f"uptrend but stretched (RSI {rsi14:.0f})"}
         return {"bias": "bull", "rule": f"uptrend: close & SMA20 above SMA50, RSI {rsi14:.0f}"}
     if regime == "down":
-        if rsi14 <= 30 or (pctb is not None and pctb < -0.05):
-            return {"bias": "neutral", "rule": f"downtrend but oversold (RSI {rsi14:.0f})"}
-        return {"bias": "bear", "rule": f"downtrend: close & SMA20 below SMA50, RSI {rsi14:.0f}"}
+        # Long-run evidence: shorting downtrends over 3 days lost money (see LONG_RUN), so stand aside.
+        return {"bias": "neutral", "rule": f"downtrend: stand aside, bear calls lost over 15y (RSI {rsi14:.0f})"}
     if rsi14 <= 35:
         return {"bias": "bull", "rule": f"no trend, oversold (RSI {rsi14:.0f})"}
     if rsi14 >= 65:
-        return {"bias": "bear", "rule": f"no trend, overbought (RSI {rsi14:.0f})"}
+        return {"bias": "neutral", "rule": f"no trend, overbought: stand aside (RSI {rsi14:.0f})"}
     return {"bias": "neutral", "rule": f"no trend, RSI {rsi14:.0f} mid-range"}
 
 

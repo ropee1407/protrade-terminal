@@ -1,5 +1,5 @@
 {
-  "version": "v4.17.1",
+  "version": "v4.18.0",
   "flags": {
     "disclaimer_footer": true
   },
@@ -56,9 +56,22 @@
     "renderValueBacktest",
     "valueHistory",
     "loadTvLib",
-    "partsBehind"
+    "partsBehind",
+    "baseRateBox"
   ],
   "entries": [
+    {
+      "date": "2026-12-17",
+      "version": "v4.18.0",
+      "changed": [
+        "scripts/quant_features.py (rules baseline is now long/flat: a downtrend or an overbought no-trend day is neutral, never bear; new LONG_RUN base rates and BEAR_CONF_CAP=55 with apply_bear_cap)",
+        "scripts/run_protrade.py (bear confidence capped at 55; track_record.base_rates = long-run figures + the 2-year universe up-rate; prompt rule 9 'outside view first'; PROMPT_VERSION v4.12)",
+        "scripts/base_rate_study.py (new, run by hand: 15 years, 49 tickers, fixed set of 3-day signals, two periods)",
+        "js/core.js + js/score.js (Track Record tab: long-run base rates next to the AI's recent bull/bear hit rates)",
+        "tests (rules never bear, bear cap, base_rates in meta)"
+      ],
+      "why": "Over 2012-2026 stocks rose over 3 days ~54% of the time (ETFs ~58%). Downtrend bear calls were right only 43-46% and lost money in both 2012-2020 and 2021-2026; the long/flat rules beat SPY by +0.05%/call in both halves vs +0.01-0.03% before. The AI's 71% bear hit rate came from one falling month and was feeding back into its confidence. Literature: base rates / outside view (Tetlock), drift-adjusted direction tests (Breen-Glosten-Jagannathan), data-mining bias (Aronson): a small fixed signal set, two periods."
+    },
     {
       "date": "2026-12-15",
       "version": "v4.17.1",

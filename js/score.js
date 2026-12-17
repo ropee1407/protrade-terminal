@@ -228,6 +228,7 @@ function renderScore() {
             return `<div><div class="flex justify-between text-xs font-mono mb-1"><span class="text-slate-400">มั่นใจ ${lbl}%</span><span class="${v ? rateCls(v.rate) : 'text-slate-600'}">${v ? `${pctTxt(v.rate)} (${v.hits}/${v.n})` : '—'}</span></div>${bar(v ? v.rate : null, v && v.rate >= 0.5 ? 'bg-emerald-500' : 'bg-red-500')}</div>`;
         }).join('')}</div>
         ${(appData.analysis && appData.analysis.meta && appData.analysis.meta.track_record && appData.analysis.meta.track_record.confidence_cap) ? `<p class="text-[10px] text-amber-400 mt-4"><i class="ph-fill ph-lock mr-1"></i>เพดาน confidence รอบล่าสุด: ${appData.analysis.meta.track_record.confidence_cap}% (ปรับอัตโนมัติตามผลงานจริง)</p>` : ''}
+        ${baseRateBox()}
         ${calibrationTable()}`;
 
     const tick = Object.entries(tr.byTicker).sort((a, b) => (b[1].rate - a[1].rate) || (b[1].n - a[1].n));

@@ -47,7 +47,7 @@ from google import genai
 from google.genai import types
 
 from quant_features import (compute_features, quant_signal, compute_track_record, confidence_cap, score_call,
-                            calibrated_confidence, ticker_record)
+                            calibrated_confidence, ticker_record, LONG_RUN, BEAR_CONF_CAP, apply_bear_cap)
 from market_calendar import build_calendar
 from schedule_gate import expected_asof as gate_expected_asof, decide as gate_decide, next_attempt
 from events import fetch_events, earnings_in_window, apply_event_cap, EARNINGS_CONF_CAP
@@ -60,8 +60,8 @@ from desk import (daily_returns as desk_returns, book as desk_book, concentratio
 ET = ZoneInfo("America/New_York")
 BKK = ZoneInfo("Asia/Bangkok")
 DATA_DIR = "data"
-PROMPT_VERSION = "v4.11"
-SYSTEM_VERSION = "v4.17.1-Value"
+PROMPT_VERSION = "v4.12"
+SYSTEM_VERSION = "v4.18.0-BaseRate"
 PRICE_HISTORY_PERIOD = "2y"  # SMA200 + 52-week range, and ~1.7 years of rules backtest after warm-up
 
 TRACK_WINDOW_MONTHS = 12   # track record / confidence cap look back this far
@@ -852,6 +852,7 @@ def main():
         "fair_vs_spy": track["fair"],
         "follows_last_day_move_rate": track["follows_last_day_move_rate"],
         "confidence_cap": conf_cap,
+        "base_rates": {"long_run": LONG_RUN, "bear_conf_cap": BEAR_CONF_CAP},
     }
     print(f"[Track] resolved={track['resolved']} hit_rate={track['hit_rate']} directional={track['directional']} "
           f"follows_last_day={track['follows_last_day_move_rate']} confidence_cap={conf_cap}")
@@ -904,6 +905,11 @@ def main():
             u_sum, u_trades = backtest_rules(frames_uni, horizon=3) if len(frames_uni) > 20 else (None, [])
             if u_sum:
                 universe = {"frames": frames_uni, "summary": u_sum, "trades": u_trades, "sectors": universe_cfg}
+                track_summary["base_rates"]["recent_universe"] = {
+                    "period": u_sum["period"],
+                    "p_up_3d": u_sum["always_bull_all_days"]["dir_rate"],
+                    "rules_bull": u_sum["by_bias"].get("bull"),
+                }
                 print(f"[Backtest-Universe] {len(frames_uni) - 1} tickers: rules {u_sum['rules']} vs always-bull {u_sum['always_bull_same_days']}")
         except Exception as e:
             step_warning("Universe backtest", e)
@@ -1114,7 +1120,12 @@ def main():
    ถ้า open_book.beta_net_pct เกิน ±50 อยู่แล้ว call ทิศเดียวกันกับหุ้น beta_60d สูงคือการเพิ่มเดิมพันทิศตลาดเดิม
    ต้องมีหลักฐานเฉพาะตัวหุ้น (เช่น rs_20d_vs_spy, ผลเกิน SPY ใน rules_backtest_3d) ไม่ใช่แค่ทิศตลาด ถ้าไม่มีให้ลด confidence หรือเลือก neutral
    tickers[SYM].moves_with = หุ้นที่เคลื่อนไหวแทบเหมือนกัน (correlation ≥ 0.8) ถ้าให้ทิศเดียวกันทั้งกลุ่ม ถือเป็นเดิมพันเดียว อย่านับเป็นหลักฐานซ้ำ
-9. ตอบเป็น JSON ล้วน โดยมี key เป็นชื่อหุ้นทุกตัวใน {batch_syms} (horizon ต้องเป็น 1d, 3d, หรือ 5d):
+9. มองจากภายนอกก่อน (outside view, Tetlock/Kahneman): เริ่มจาก track_record.base_rates ก่อนดูรายละเอียดหุ้น
+   ระยะยาว 2012-2026 หุ้นขึ้นใน 3 วันราว 54% ETF ราว 58% และ call bear ของกฎทายถูกแค่ 43-47% แม้หุ้นอยู่ใต้ SMA200
+   ดังนั้น bear ต้องมีเหตุเฉพาะตัวที่ชัด (งบ/แนวทางแย่, ข่าวลบจริงใน events.headlines, หลุดแนวรับพร้อมวอลุ่ม) ไม่ใช่แค่เทรนด์ลงหรือตลาดลง
+   ถ้าไม่มีให้เลือก neutral ระบบจำกัด confidence ของ bear ไว้ไม่เกิน {BEAR_CONF_CAP}
+   track_record.by_bias มาจากช่วงสั้น ถ้าช่วงนั้นตลาดลง bear จะดูแม่นเกินจริง ห้ามสรุปว่า bear ได้ผลจากตัวเลขนี้
+10. ตอบเป็น JSON ล้วน โดยมี key เป็นชื่อหุ้นทุกตัวใน {batch_syms} (horizon ต้องเป็น 1d, 3d, หรือ 5d):
 {{
   "TICKER": {{
     "bias": "bull/bear/neutral",
@@ -1164,6 +1175,7 @@ def main():
                 dte = ev.get("trading_days_to_earnings")
                 in_window = earnings_in_window(dte, h_days)
                 conf = apply_event_cap(conf, dte, h_days)
+                conf = apply_bear_cap(conf, bias)
                 conf_cal = calibrated_confidence(conf, track) if bias in ("bull", "bear") else None
 
                 close_px = m["close"]

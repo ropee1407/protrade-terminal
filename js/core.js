@@ -91,6 +91,27 @@ function hoursSinceClose(dStr) {
     return (nowEt - Date.UTC(y, m - 1, d, 16, 30)) / 36e5;
 }
 
+// v4.18 outside view: long-run base rates next to the short live record, so a bear-heavy month
+// that happened to fall does not read as skill.
+function baseRateBox() {
+    const tr = appData.analysis && appData.analysis.meta && appData.analysis.meta.track_record;
+    const br = tr && tr.base_rates, lr = br && br.long_run;
+    if (!lr) return '';
+    const bb = tr.by_bias || {}, ru = br.recent_universe;
+    const range = a => Array.isArray(a) ? `${Math.round(a[0] * 100)}–${Math.round(a[1] * 100)}%` : '—';
+    return `<div class="mt-5 pt-4 border-t border-slate-800">
+        <p class="text-[11px] text-slate-300 font-bold mb-1">มองจากภายนอก: ฐานระยะยาว (3 วัน)</p>
+        <table class="w-full text-[11px] font-mono"><tbody>
+        <tr><td class="py-1 text-slate-400">หุ้นขึ้นใน 3 วัน (2012–2026)</td><td class="text-right text-white">${pctTxt(lr.p_up_3d_stocks)} · ETF ${pctTxt(lr.p_up_3d_etfs)}</td></tr>
+        ${ru && ru.p_up_3d != null ? `<tr class="border-t border-slate-800/60"><td class="py-1 text-slate-400">หุ้นใหญ่ 49 ตัว ช่วง ${esc((ru.period || {}).from || '')}–${esc((ru.period || {}).to || '')}</td><td class="text-right text-white">${pctTxt(ru.p_up_3d)}</td></tr>` : ''}
+        <tr class="border-t border-slate-800/60"><td class="py-1 text-slate-400">กฎทาย bear ระยะยาว ถูก</td><td class="text-right text-red-400">${range(lr.rules_bear_hit)}</td></tr>
+        <tr class="border-t border-slate-800/60"><td class="py-1 text-slate-400">AI ทาย bear ช่วงนี้ ถูก</td><td class="text-right text-amber-400">${bb.bear ? `${pctTxt(bb.bear.rate)} (${bb.bear.n})` : '—'}</td></tr>
+        <tr class="border-t border-slate-800/60"><td class="py-1 text-slate-400">AI ทาย bull ช่วงนี้ ถูก</td><td class="text-right text-amber-400">${bb.bull ? `${pctTxt(bb.bull.rate)} (${bb.bull.n})` : '—'}</td></tr>
+        </tbody></table>
+        <p class="text-[10px] text-slate-500 mt-2">ระยะยาวตลาดมีแนวโน้มขึ้น การทาย bear จึงเริ่มต้นแพ้เหรียญหัวก้อย ถ้า bear ช่วงนี้ถูกมาก ส่วนใหญ่มาจากตลาดลงทั้งกระดาน ไม่ใช่ฝีมือ ระบบจำกัดความมั่นใจของ bear ไว้ไม่เกิน ${esc(br.bear_conf_cap)}% และกฎพื้นฐานไม่ทาย bear แล้ว (ดู scripts/base_rate_study.py)</p>
+    </div>`;
+}
+
 // Direction-only calibration from the pipeline (bull/bear calls, close to close), each level's rate
 // shrunk toward the overall rate by how many separate days it rests on.
 function calibrationTable() {

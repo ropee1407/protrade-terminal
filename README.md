@@ -1,4 +1,4 @@
-# ProTrade | 6-in-1 Self-Evolving Quant Terminal (GitHub Edition v4.17.1)
+# ProTrade | 6-in-1 Self-Evolving Quant Terminal (GitHub Edition v4.18.0)
 
 [![Tests](https://github.com/ropee1407/protrade-terminal/actions/workflows/tests.yml/badge.svg)](https://github.com/ropee1407/protrade-terminal/actions/workflows/tests.yml)
 
@@ -17,6 +17,11 @@
 
 - **Indicators beyond one day:** 1/5/20/60-day returns, relative strength vs SPY, distance from SMA20/50/200 in ATR, Bollinger %B, MACD histogram, 20-day volatility, distance from the 1-year high/low.
 - **Rules baseline:** a fixed SMA20/50 trend + RSI rule (`quant_signal`). Its call is stored next to every AI call (`quant_bias`), and the AI must explain itself when it disagrees.
+- **Outside view (v4.18):** `scripts/base_rate_study.py` (run by hand) tests a small fixed set of 3-day signals on ~15 years of the watchlist and the 49-name universe, split 2012-2020 / 2021-2026 so a result must hold twice. Stocks rose over 3 days ~54% of the time (ETFs ~58%). Downtrend bear calls were right only 43-46% and lost money in both periods, even below the 200-day average. So:
+  - the rules baseline is now long/flat: an uptrend (not stretched) or an oversold no-trend day is bull, everything else is neutral, never bear. In the study the long/flat rules beat SPY by about +0.05% per call in both periods, against +0.01-0.03% for the old rules;
+  - AI bear calls are capped at confidence 55 (`BEAR_CONF_CAP`), because the long-run bear base rate is below 50%;
+  - `meta.track_record.base_rates` (long-run figures plus the 2-year universe up-rate) goes to the AI with prompt rule 9, "outside view first". It also warns that a high bear hit rate in a short falling window is the market, not skill;
+  - the Track Record tab shows those base rates next to the AI's recent bull/bear hit rates.
 - **Track record feedback:** before each run the pipeline scores past calls. It compares AI directional accuracy with always-bull and with the rules baseline, checks hit rate by confidence bucket, and measures how often the AI just followed the last daily candle. All of that goes into the prompts.
 - **Confidence cap:** after 20 or more resolved directional calls, AI confidence is capped at its real directional hit rate + 15pp (between 55 and 90). The uncapped value is kept in `confidence_raw`.
 - **Calibrated confidence (v4.9):** for each confidence level (<60, 60–69, 70–79, 80+), `meta.track_record.calibration` shows how often past bull/bear calls at that level got the direction right. Calls made on the same day move together, so each level's rate is pulled toward the overall rate in proportion to how few separate days back it. Each new bull/bear call stores `confidence_calibrated`, the dashboard shows it next to the AI's confidence, and the prompt tells the AI not to give high confidence when high levels have not been more accurate. In December 2026, calls at 70–79% were right 44% of the time, against 64% at 60–69%.
@@ -247,6 +252,7 @@ npm ci; npm run test:browser   # needs Playwright's Chromium (npx playwright ins
 | `scripts/quant_features.py` | Indicators, rules baseline, fair scoring vs SPY, track record, confidence cap and calibration (pure functions, no network/AI) |
 | `scripts/events.py` | Next earnings date, recent headlines, earnings-in-horizon confidence cap |
 | `scripts/backtest.py` | Historical test of the rules baseline (3-day horizon, vs SPY and always-bull, robustness) |
+| `scripts/base_rate_study.py` | Run by hand: 15-year outside-view study behind `LONG_RUN` and the long/flat rules (v4.18) |
 | `scripts/portfolio.py` → `data/portfolio.json` | Paper portfolio simulation (ATR sizing, 3 daily tranches, ticker/sector/gross caps, costs) and its risk table |
 | `scripts/desk.py` | The same desk math for the pipeline's prompts and `meta.book_risk` |
 | `index.html`, `js/*.js` | Dashboard. Markup in `index.html`; code in `js/` (v4.16): `core.js` data loading, dates, banners · `shell.js` watchlist, tabs, TradingView · `stats.js` track-record maths · `overview.js`, `value.js`, `research.js`, `score.js` one per tab · `main.js` settings and start-up. Plain scripts sharing one global scope, run in the order `index.html` lists them |
