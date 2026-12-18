@@ -1,9 +1,9 @@
 {
-  "last_checked": "2026-12-17T04:50:56+07:00",
-  "expected_asof": "2026-12-16",
+  "last_checked": "2026-12-18T08:35:17+07:00",
+  "expected_asof": "2026-12-17",
   "last_ok_asof": "2026-12-16",
-  "status": "ok",
-  "note": "Macro 1/1 + Micro 4/4 (13 tickers, models=gemini-3.8-flash)",
+  "status": "failed",
+  "note": "Error: CRITICAL ERROR: ประมวลผลหุ้นสำเร็จเพียง 0/13 ตัว ข้อมูลไม่ครบ บังคับหยุดระบบ",
   "attempts": 1,
   "warnings": []
 }
