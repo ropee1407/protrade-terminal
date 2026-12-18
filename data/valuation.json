@@ -1,6 +1,6 @@
 {
-  "asof": "2026-12-16",
-  "generated_at": "2026-12-16T21:56:30+00:00",
+  "asof": "2026-12-17",
+  "generated_at": "2026-12-18T08:43:59+00:00",
   "fundamentals_fetched_at": "2026-12-14T03:17:40+00:00",
   "risk_free_pct": 4.88,
   "erp_pct": 5.0,
@@ -34,23 +34,23 @@
     },
     "MSFT": {
       "kind": "stock",
-      "price": 422.29,
+      "price": 439.2,
       "currency": "USD",
       "fair_value": {
         "bear": 190.66,
         "base": 249.82,
         "bull": 325.77
       },
-      "margin_of_safety_pct": -69.0,
+      "margin_of_safety_pct": -75.8,
       "verdict": "overvalued",
-      "implied_growth_pct": 26.1,
+      "implied_growth_pct": 26.9,
       "implied_growth_edge": null,
       "epv": 91.22,
       "graham": 155.37,
-      "pe": 23.4,
-      "p_owner_earnings": 57.5,
+      "pe": 24.4,
+      "p_owner_earnings": 59.8,
       "owner_earnings_yield_pct": 1.7,
-      "pb": 7.09,
+      "pb": 7.37,
       "cyclical": false,
       "sensitivity": {
         "discount_pct": [
@@ -139,23 +139,23 @@
     },
     "NVDA": {
       "kind": "stock",
-      "price": 123.28,
+      "price": 137.77,
       "currency": "USD",
       "fair_value": {
         "bear": 121.16,
         "base": 157.94,
         "bull": 204.89
       },
-      "margin_of_safety_pct": 21.9,
+      "margin_of_safety_pct": 12.8,
       "verdict": "slightly_undervalued",
-      "implied_growth_pct": 15.3,
+      "implied_growth_pct": 17.4,
       "implied_growth_edge": null,
       "epv": 28.36,
       "graham": 27.16,
-      "pe": 24.6,
-      "p_owner_earnings": 32.8,
-      "owner_earnings_yield_pct": 3.1,
-      "pb": 18.81,
+      "pe": 27.5,
+      "p_owner_earnings": 36.6,
+      "owner_earnings_yield_pct": 2.7,
+      "pb": 21.02,
       "cyclical": false,
       "sensitivity": {
         "discount_pct": [
@@ -244,23 +244,23 @@
     },
     "SKHY": {
       "kind": "stock",
-      "price": 128.35,
+      "price": 136.82,
       "currency": "USD",
       "fair_value": {
         "bear": 83.91,
         "base": 109.49,
         "bull": 142.16
       },
-      "margin_of_safety_pct": -17.2,
+      "margin_of_safety_pct": -25.0,
       "verdict": "overvalued",
-      "implied_growth_pct": 23.0,
+      "implied_growth_pct": 24.3,
       "implied_growth_edge": null,
       "epv": 14.2,
       "graham": 36.62,
-      "pe": 27.9,
-      "p_owner_earnings": 49.0,
-      "owner_earnings_yield_pct": 2.0,
-      "pb": 9.92,
+      "pe": 29.7,
+      "p_owner_earnings": 52.3,
+      "owner_earnings_yield_pct": 1.9,
+      "pb": 10.58,
       "cyclical": true,
       "sensitivity": {
         "discount_pct": [
@@ -349,11 +349,11 @@
     },
     "OKLO": {
       "kind": "na",
-      "price": 18.6,
-      "owner_earnings_yield_pct": -4.3,
+      "price": 20.22,
+      "owner_earnings_yield_pct": -4.0,
       "reason": "กระแสเงินสดของเจ้าของติดลบ ประเมินด้วย DCF ไม่ได้ (ยังเผาเงินสด)",
       "cash_runway_years": 7.8,
-      "pb": 2.46,
+      "pb": 2.67,
       "owner_earnings": [
         -0.8,
         -0.26,
@@ -364,23 +364,23 @@
     },
     "LLY": {
       "kind": "stock",
-      "price": 1331.11,
+      "price": 1325.0,
       "currency": "USD",
       "fair_value": {
         "bear": 150.02,
         "base": 208.61,
         "bull": 283.39
       },
-      "margin_of_safety_pct": -538.1,
+      "margin_of_safety_pct": -535.2,
       "verdict": "overvalued",
-      "implied_growth_pct": 54.8,
+      "implied_growth_pct": 54.7,
       "implied_growth_edge": null,
       "epv": -34.05,
       "graham": 124.62,
-      "pe": 57.4,
-      "p_owner_earnings": 222.1,
+      "pe": 57.2,
+      "p_owner_earnings": 221.1,
       "owner_earnings_yield_pct": 0.5,
-      "pb": 44.68,
+      "pb": 44.48,
       "cyclical": true,
       "sensitivity": {
         "discount_pct": [
@@ -485,23 +485,23 @@
     },
     "BSX": {
       "kind": "stock",
-      "price": 45.71,
+      "price": 45.34,
       "currency": "USD",
       "fair_value": {
         "bear": 49.53,
         "base": 67.15,
         "bull": 89.74
       },
-      "margin_of_safety_pct": 31.9,
+      "margin_of_safety_pct": 32.5,
       "verdict": "undervalued",
-      "implied_growth_pct": 10.3,
+      "implied_growth_pct": 10.1,
       "implied_growth_edge": null,
       "epv": 10.52,
       "graham": 27.42,
-      "pe": 22.9,
-      "p_owner_earnings": 21.3,
+      "pe": 22.7,
+      "p_owner_earnings": 21.2,
       "owner_earnings_yield_pct": 4.7,
-      "pb": 2.73,
+      "pb": 2.71,
       "cyclical": false,
       "sensitivity": {
         "discount_pct": [
@@ -590,23 +590,23 @@
     },
     "WDC": {
       "kind": "stock",
-      "price": 347.8,
+      "price": 380.03,
       "currency": "USD",
       "fair_value": {
         "bear": 280.89,
         "base": 367.26,
         "bull": 477.51
       },
-      "margin_of_safety_pct": 5.3,
+      "margin_of_safety_pct": -3.5,
       "verdict": "fair",
-      "implied_growth_pct": 19.0,
+      "implied_growth_pct": 20.6,
       "implied_growth_edge": null,
       "epv": 33.52,
       "graham": 115.04,
-      "pe": 14.0,
-      "p_owner_earnings": 39.4,
-      "owner_earnings_yield_pct": 2.5,
-      "pb": 14.69,
+      "pe": 15.3,
+      "p_owner_earnings": 43.0,
+      "owner_earnings_yield_pct": 2.3,
+      "pb": 16.05,
       "cyclical": true,
       "sensitivity": {
         "discount_pct": [
@@ -695,23 +695,23 @@
     },
     "CCJ": {
       "kind": "stock",
-      "price": 64.29,
+      "price": 67.82,
       "currency": "USD",
       "fair_value": {
         "bear": 54.16,
         "base": 70.79,
         "bull": 92.02
       },
-      "margin_of_safety_pct": 9.2,
+      "margin_of_safety_pct": 4.2,
       "verdict": "fair",
-      "implied_growth_pct": 18.2,
+      "implied_growth_pct": 19.2,
       "implied_growth_edge": null,
       "epv": 13.85,
       "graham": 15.27,
-      "pe": 68.3,
-      "p_owner_earnings": 37.8,
-      "owner_earnings_yield_pct": 2.6,
-      "pb": 5.83,
+      "pe": 72.1,
+      "p_owner_earnings": 39.9,
+      "owner_earnings_yield_pct": 2.5,
+      "pb": 6.15,
       "cyclical": false,
       "sensitivity": {
         "discount_pct": [
