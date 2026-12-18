@@ -1,5 +1,5 @@
 {
-  "version": "v4.21.0",
+  "version": "v4.22.0",
   "flags": {
     "disclaimer_footer": true
   },
@@ -27,7 +27,8 @@
     "value-detail",
     "value-method",
     "value-backtest",
-    "forward-output"
+    "forward-output",
+    "score-brief"
   ],
   "required_functions": [
     "loadData",
@@ -61,9 +62,23 @@
     "baseRateBox",
     "renderForward",
     "dcaSection",
-    "stateBaseChip"
+    "stateBaseChip",
+    "dailyBrief",
+    "scoreBrief",
+    "kpiTile"
   ],
   "entries": [
+    {
+      "date": "2026-12-18",
+      "version": "v4.22.0",
+      "changed": [
+        "js/brief.js (new: 'สรุปวันนี้' at the top of Overview: one-line AI stance with the reason, 4 headline numbers (SPY, breadth, AI hit vs guessing up, AI paper book vs SPY), upcoming earnings, the AI verdict and forward-test status; 'สรุปผลงาน' at the top of Track Record with a verdict, 4 numbers with 95% ranges and jump links to each section)",
+        "index.html (Thai tab names, header shows the sector instead of a slogan, the 'Data Source' block removed, brief containers)",
+        "js/overview.js (Thai column names with a tooltip that explains each one, ticker column stays visible when the table scrolls sideways; the 4 small cards are replaced by the brief)",
+        "assets/tailwind.in.css (rounder cards, summary-block components, smallest text sizes raised by 1-1.5px, dim grey text made lighter for contrast, tabular numbers)"
+      ],
+      "why": "The dashboard had grown to many dense tables with 10-px text and English labels, and no place that says what today's data means. A visitor now gets the point from the first screen, and the details are one click away."
+    },
     {
       "date": "2026-12-18",
       "version": "v4.21.0",

@@ -121,6 +121,8 @@ $('#add').onsubmit = e => {
 
 function head() {
     $('#h1').textContent = cur; $('#it').textContent = cur;
+    const sec = ((appData.watchlist && appData.watchlist.sectors) || {})[cur];
+    $('#h1-sub').textContent = (sec ? sec + ' · ' : '') + 'AI วิเคราะห์หุ้นสหรัฐ ทุกวันทำการ';
     const meta = appData.analysis ? appData.analysis.meta : null;
     const f = $('#fresh');
 

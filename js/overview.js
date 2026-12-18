@@ -35,6 +35,8 @@ function renderDesk() {
     const head = `<div class="flex items-center justify-between gap-2 flex-wrap mb-3"><h3 class="text-sm font-bold text-white flex items-center gap-2"><i class="ph-fill ph-briefcase text-purple-400"></i> Desk View: ถ้าเปิดสถานะตาม call วันนี้ทั้งหมด</h3><span class="text-[10px] text-slate-500">ขนาดตามความผันผวนแบบเดียวกับพอร์ตจำลอง · ความเสี่ยงจากราคา 60 วันล่าสุด</span></div>`;
     const r = deskBook();
     const b = r && r.book, c = r && r.conc;
+    // v4.22: with no bull/bear call there is no book to show, so the card steps aside instead of saying so
+    o.classList.toggle('hidden', !b);
     if (!b) { o.innerHTML = head + '<p class="text-xs text-slate-500">วันนี้ไม่มี call bull/bear หรือยังโหลดราคาไม่ครบ</p>'; return; }
     const pc = (x, d = 0) => isNum(x) ? `${x > 0 ? '+' : ''}${(x * 100).toFixed(d)}%` : '—';
     const stat = (label, value, sub, cls = 'text-white') => `<div class="bg-slate-950 border border-slate-800 rounded p-2.5"><div class="text-[10px] text-slate-500 mb-0.5">${label}</div><div class="text-base font-mono font-bold ${cls}">${value}</div><div class="text-[10px] text-slate-500 mt-0.5">${sub}</div></div>`;
@@ -61,9 +63,13 @@ function renderDesk() {
 // ---------- Overview ----------
 let ovSort = { key: null, dir: 1 };
 const OV_COLS = [
-    ['ticker', 'Ticker', 'left'], ['sector', 'Sector', 'left'], ['close', 'Close', 'right'],
-    ['ret_1d', '1D', 'right'], ['ret_5d', '5D', 'right'], ['ret_20d', '20D', 'right'], ['rs', 'RS vs SPY', 'right'],
-    ['rsi', 'RSI', 'right'], ['regime', 'Trend', 'left'], ['ai', 'AI', 'left'], ['quant', 'Rules', 'left'], ['earn', 'งบอีก', 'right'], ['mos', 'MoS (VI)', 'right'], ['tr', 'Hit rate', 'right']
+    ['ticker', 'หุ้น', 'left', 'ชื่อย่อหุ้น'], ['sector', 'กลุ่ม', 'left', 'อุตสาหกรรม'], ['close', 'ราคาปิด', 'right', 'ราคาปิดล่าสุด (USD)'],
+    ['ret_1d', '1 วัน', 'right', 'ผลตอบแทน 1 วันทำการ'], ['ret_5d', '5 วัน', 'right', 'ผลตอบแทน 5 วันทำการ'], ['ret_20d', '20 วัน', 'right', 'ผลตอบแทน 20 วันทำการ (ราว 1 เดือน)'],
+    ['rs', 'เทียบ SPY', 'right', 'ผลตอบแทน 20 วันเทียบกับ SPY (จุดเปอร์เซ็นต์) บวก = แข็งกว่าตลาด'],
+    ['rsi', 'RSI', 'right', 'RSI 14 วัน: ≤30 ขายมากเกิน (เขียว) ≥70 ซื้อมากเกิน (แดง)'], ['regime', 'เทรนด์', 'left', 'เทรนด์จากเส้นค่าเฉลี่ย 20/50 วัน'],
+    ['ai', 'AI', 'left', 'มุมมอง AI รอบล่าสุด และความมั่นใจ'], ['quant', 'กฎพื้นฐาน', 'left', 'กฎตายตัว (เทรนด์ + RSI) ใช้เป็นตัวเทียบ ✓ = AI เห็นตรงกัน'],
+    ['earn', 'งบอีก', 'right', 'อีกกี่วันทำการจะประกาศงบ'], ['mos', 'ส่วนลด VI', 'right', 'Margin of safety: ราคาต่ำกว่ามูลค่าที่ประเมินกี่ % (แท็บมูลค่า)'],
+    ['tr', 'AI ทายถูก', 'right', 'AI เคยทายหุ้นตัวนี้ถูกกี่ % (จำนวนครั้ง)']
 ];
 
 function overviewRows() {
@@ -89,20 +95,7 @@ function overviewRows() {
 
 function renderOverview() {
     const rows = overviewRows();
-    const tr = trackRecord();
-    const cnt = (k, v) => rows.filter(r => r[k] === v).length;
-    const both = rows.filter(r => r.ai && r.quant);
-    const agree = both.filter(r => r.ai === r.quant).length;
-    const breadthUp = rows.filter(r => isNum(r.ret_1d) && r.ret_1d > 0).length;
-    const withRet = rows.filter(r => isNum(r.ret_1d)).length;
-    const card = (title, body, sub, icon) => `<div class="card p-4 shadow-lg"><div class="text-[10px] uppercase tracking-wider text-slate-500 mb-2 flex items-center gap-1"><i class="ph-fill ${icon}"></i> ${title}</div><div class="text-sm text-white font-mono">${body}</div><div class="text-[10px] text-slate-500 mt-1">${sub}</div></div>`;
-    const dirTxt = tr.dir.n ? `<span class="${tr.dir.ai >= tr.dir.bull ? 'text-emerald-400' : 'text-red-400'} font-bold text-lg">${pctTxt(tr.dir.ai)}</span> <span class="text-slate-500 text-xs">vs ซื้อตลอด ${pctTxt(tr.dir.bull)}</span>` : '<span class="text-slate-500">รอข้อมูล</span>';
-    $('#ov-summary').innerHTML = [
-        card('มุมมอง AI', `<span class="text-emerald-400">${cnt('ai', 'bull')} Bull</span> · <span class="text-red-400">${cnt('ai', 'bear')} Bear</span> · <span class="text-amber-400">${cnt('ai', 'neutral')} Neutral</span>`, 'จาก analysis.json รอบล่าสุด', 'ph-robot'),
-        card('Rules Baseline', both.length ? `<span class="text-emerald-400">${cnt('quant', 'bull')} Bull</span> · <span class="text-red-400">${cnt('quant', 'bear')} Bear</span> · <span class="text-amber-400">${cnt('quant', 'neutral')} Neutral</span>` : '<span class="text-slate-500">เริ่มบันทึกตั้งแต่ v4.3</span>', both.length ? `AI เห็นตรงกับกฎ ${agree}/${both.length} ตัว` : 'กฎตายตัว: เทรนด์ SMA20/50 + RSI', 'ph-ruler'),
-        card('Breadth วันล่าสุด', withRet ? `<span class="text-lg font-bold ${breadthUp * 2 >= withRet ? 'text-emerald-400' : 'text-red-400'}">${breadthUp}/${withRet}</span> <span class="text-xs text-slate-500">ตัวปิดบวก</span>` : '—', 'จากราคาปิดใน data/prices', 'ph-chart-bar'),
-        card('ความแม่นยำทิศทาง AI', dirTxt, tr.dir.n ? `${tr.dir.n} calls ที่ปิดผลแล้ว · ดูแท็บ Track Record` : 'ยังไม่มีผลที่ครบกำหนด', 'ph-target')
-    ].join('');
+    $('#ov-summary').innerHTML = dailyBrief();
     renderDesk();
 
     if (ovSort.key) {
@@ -113,12 +106,12 @@ function renderOverview() {
             return (typeof x === 'number' ? x - y : String(x).localeCompare(String(y))) * dir;
         });
     }
-    const th = OV_COLS.map(([k, l, al]) => `<th data-k="${k}" class="px-3 py-2 text-${al} font-semibold text-slate-400 cursor-pointer select-none hover:text-white">${l}${ovSort.key === k ? (ovSort.dir > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('');
+    const th = OV_COLS.map(([k, l, al, hint]) => `<th data-k="${k}" title="${esc(hint || '')}" class="px-3 py-2.5 text-${al} font-semibold text-slate-400 cursor-pointer select-none hover:text-white font-sans${k === 'ticker' ? ' sticky left-0 z-10 bg-slate-950' : ''}">${l}${ovSort.key === k ? (ovSort.dir > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('');
     const body = rows.map(r => {
         const [rg, rgc] = REGIME[r.regime] || REGIME.unknown;
         const agreeIcon = r.ai && r.quant ? (r.ai === r.quant ? '<i class="ph-bold ph-check text-emerald-500 ml-1" title="ตรงกับ Rules"></i>' : '<i class="ph-bold ph-x text-amber-500 ml-1" title="ต่างจาก Rules"></i>') : '';
         return `<tr data-t="${esc(r.ticker)}" class="border-t border-slate-800/70 hover:bg-slate-800/40 cursor-pointer ${r.ticker === cur ? 'bg-blue-600/10' : ''}">
-            <td class="px-3 py-2 font-bold text-white">${esc(r.ticker)}</td>
+            <td class="px-3 py-2.5 font-bold text-white sticky left-0 z-10 bg-slate-900">${esc(r.ticker)}</td>
             <td class="px-3 py-2 text-slate-400 font-sans">${esc(r.sector || '—')}</td>
             <td class="px-3 py-2 text-right text-slate-200">${num(r.close)}</td>
             <td class="px-3 py-2 text-right" style="${heat(r.ret_1d, 3)}">${sgn(r.ret_1d)}</td>

@@ -1,4 +1,4 @@
-# ProTrade | 6-in-1 Self-Evolving Quant Terminal (GitHub Edition v4.21.0)
+# ProTrade | 6-in-1 Self-Evolving Quant Terminal (GitHub Edition v4.22.0)
 
 [![Tests](https://github.com/ropee1407/protrade-terminal/actions/workflows/tests.yml/badge.svg)](https://github.com/ropee1407/protrade-terminal/actions/workflows/tests.yml)
 
@@ -263,7 +263,7 @@ npm ci; npm run test:browser   # needs Playwright's Chromium (npx playwright ins
 | `scripts/base_rate_study.py` | Run by hand: 15-year outside-view study behind `LONG_RUN`, the long/flat rules (v4.18) and `STATE_BASE_RATES` (`--states`, v4.21) |
 | `scripts/portfolio.py` → `data/portfolio.json` | Paper portfolio simulation (ATR sizing, 3 daily tranches, ticker/sector/gross caps, costs) and its risk table |
 | `scripts/desk.py` | The same desk math for the pipeline's prompts and `meta.book_risk` |
-| `index.html`, `js/*.js` | Dashboard. Markup in `index.html`; code in `js/` (v4.16): `core.js` data loading, dates, banners · `shell.js` watchlist, tabs, TradingView · `stats.js` track-record maths · `overview.js`, `value.js`, `research.js`, `score.js` one per tab · `main.js` settings and start-up. Plain scripts sharing one global scope, run in the order `index.html` lists them |
+| `index.html`, `js/*.js` | Dashboard. Markup in `index.html`; code in `js/` (v4.16): `core.js` data loading, dates, banners · `shell.js` watchlist, tabs, TradingView · `stats.js` track-record maths · `overview.js`, `value.js`, `research.js`, `score.js` one per tab · `brief.js` the plain-language summaries at the top of Overview and Track Record (v4.22) · `main.js` settings and start-up. Plain scripts sharing one global scope, run in the order `index.html` lists them |
 | `desk.js` | Desk View math for the dashboard: returns, correlation, beta, today's book, VaR, independent bets (no DOM; tested with node) |
 | `scripts/valuation.py` → `data/fundamentals.json`, `data/valuation.json` | Value-investor view: DCF on owner earnings, reverse DCF, EPV, Graham, quality, margin of safety (weekly workflow `protrade_value.yml`; re-priced daily) |
 | `scripts/value_backtest.py` → `data/value_backtest.json` | Point-in-time test of the value method on SEC filings, 2010–2025 (run by hand) |

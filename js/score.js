@@ -191,6 +191,8 @@ function attributionPanel(fa, ex) {
 }
 
 function renderScore() {
+    const sb = $('#score-brief');
+    if (sb) { sb.innerHTML = scoreBrief(); bindJumps(sb); }
     renderForward();
     renderPortfolio();
     initTrackFilters();

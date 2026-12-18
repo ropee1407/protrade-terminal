@@ -5,7 +5,17 @@
 @tailwind utilities;
 
 @layer components {
-    .card { @apply bg-slate-900 border border-slate-800 rounded-lg }
+    .card { @apply bg-slate-900 border border-slate-800 rounded-xl }
+    /* v4.22 summary blocks (js/brief.js) */
+    .brief { @apply bg-gradient-to-br from-slate-900 to-slate-950 border-slate-700/70 }
+    .eyebrow { @apply text-xs font-semibold tracking-wide text-blue-400 }
+    .kpi { @apply bg-slate-950/70 border border-slate-800 rounded-lg p-3 min-w-0 }
+    .kpi-label { @apply text-xs text-slate-400 mb-1 truncate }
+    .kpi-value { @apply text-2xl font-bold font-mono leading-tight }
+    .kpi-sub { @apply text-xs text-slate-400 mt-1 }
+    .brief-item { @apply flex items-start gap-2 text-sm leading-relaxed }
+    .brief-item > i { @apply mt-1 shrink-0 }
+    .jump { @apply text-xs px-3 py-1.5 rounded-full border border-slate-700 bg-slate-900 text-slate-300 hover:border-blue-500 hover:text-white transition-colors }
     .btn { @apply bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white px-4 py-2 rounded font-bold text-sm flex items-center gap-2 transition-all }
     .btn2 { @apply bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 px-3 py-1.5 rounded text-xs transition-colors }
     .tab { @apply py-3 text-sm font-medium text-slate-400 border-b-2 border-transparent hover:text-slate-200 flex items-center gap-2 whitespace-nowrap transition-colors }
@@ -24,3 +34,13 @@ html { scroll-behavior: smooth; }
 /* tab fade-in (v4.16: moved here from an inline <style> in index.html) */
 @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
 .animate-fade-in { animation: fadeIn 0.3s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+
+/* v4.22 readability: the smallest type and the dimmest greys were hard to read on the dark theme.
+   These follow the utilities above in the built file, so they win at equal specificity. */
+.text-\[9px\] { font-size: 10.5px; }
+.text-\[10px\] { font-size: 11.5px; }
+.text-\[11px\] { font-size: 12.5px; }
+.text-slate-500 { color: #8b9bb4; }
+.text-slate-600 { color: #6f7f97; }
+.font-mono { font-variant-numeric: tabular-nums; }
+#p-score [id] { scroll-margin-top: 12px; }
