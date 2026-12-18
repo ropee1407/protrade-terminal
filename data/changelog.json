@@ -1,5 +1,5 @@
 {
-  "version": "v4.22.0",
+  "version": "v4.23.0",
   "flags": {
     "disclaimer_footer": true
   },
@@ -65,9 +65,22 @@
     "stateBaseChip",
     "dailyBrief",
     "scoreBrief",
-    "kpiTile"
+    "kpiTile",
+    "insightBrief",
+    "priceLevels"
   ],
   "entries": [
+    {
+      "date": "2026-12-18",
+      "version": "v4.23.0",
+      "changed": [
+        "js/brief.js (insightBrief: the per-stock page opens with the AI stance in plain Thai, its first reason, 4 numbers (close, AI confidence and what that level has really hit, the 15-year base rate for the same state, the AI's record on this name) and pills for the rules baseline, trend and earnings; priceLevels: support, resistance and give-up level with distance from the close and a bar showing where the price sits between support and resistance)",
+        "js/overview.js (renderInsight rebuilt as cards: summary, price levels, both sides' reasons + catalyst, technical numbers with a tooltip that explains each, long-term view and news, then a small footer with last call, mode, model and price source)",
+        "index.html (lighter page title for the per-stock tab)",
+        "assets/tailwind.in.css (pill and section-heading components)"
+      ],
+      "why": "The per-stock page was one long card of chips, English labels and unexplained numbers. It now reads top-down like the Overview and Track Record pages: what the AI thinks and why, then where the price stands, then the evidence."
+    },
     {
       "date": "2026-12-18",
       "version": "v4.22.0",

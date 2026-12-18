@@ -124,3 +124,83 @@ function bindJumps(root) {
         if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
 }
+
+// v4.23: the per-stock page gets the same treatment: verdict first, four numbers, then the details.
+const HORIZON_TH = { '1d': '1 วันทำการ', '3d': '3 วันทำการ', '5d': '5 วันทำการ' };
+
+function insightHeadline(data) {
+    const h = HORIZON_TH[data.horizon] || 'ช่วงสั้น';
+    if (data.bias === 'bull') return [`AI มองขึ้นใน ${h}ข้างหน้า`, 'good'];
+    if (data.bias === 'bear') return [`AI ระวังขาลงใน ${h}ข้างหน้า`, 'bad'];
+    return ['AI ยังไม่ฟันธงทิศ: ยืนดู', 'warn'];
+}
+
+function insightBrief(data, f, tt) {
+    const meta = (appData.analysis && appData.analysis.meta) || {};
+    const sec = ((appData.watchlist && appData.watchlist.sectors) || {})[cur];
+    const [head, tone] = insightHeadline(data);
+    const first = (data.reasons || [])[0];
+    const capped = isNum(data.confidence_raw) && data.confidence_raw !== data.confidence;
+    const sb = data.state_base, q = data.quant, ev = data.events || {};
+    const [rg, rgc] = REGIME[f.trend_regime] || REGIME.unknown;
+    let sbVal = '—', sbTone = 'neutral';
+    let sbSub = isNum(f.dist_sma200_atr) ? 'จะแสดงหลังระบบรันรอบถัดไป' : 'ต้องมีราคาย้อนหลัง 200 วัน';
+    if (sb && Array.isArray(sb.p_up_3d)) {
+        const lo = Math.round(Math.min(...sb.p_up_3d) * 100), hi = Math.round(Math.max(...sb.p_up_3d) * 100);
+        const [t, z] = String(sb.state || '').split('/');
+        sbVal = lo === hi ? `${lo}%` : `${lo}–${hi}%`;
+        sbSub = `ขึ้นใน 3 วัน · ${STATE_TH[t] || t}, ${STATE_TH[z] || z}${sb.thin ? ' · ตัวอย่างน้อย' : ''}`;
+        sbTone = sb.thin ? 'neutral' : lo >= 55 ? 'good' : hi < 50 ? 'bad' : 'neutral';
+    }
+    const tiles = [
+        kpiTile('ราคาปิด', num(data.close), `วันนี้ ${sgn(data.pct_change)} · 20 วัน ${sgn(f.ret_20d)}`,
+            isNum(data.pct_change) ? (data.pct_change >= 0 ? 'good' : 'bad') : 'neutral'),
+        kpiTile('ความมั่นใจของ AI', `${data.confidence || 0}%`,
+            capped ? `AI ให้ ${data.confidence_raw}% แต่ระบบจำกัดตามผลงานจริง`
+                : isNum(data.confidence_calibrated) ? `ในอดีต ระดับนี้ทายถูกจริง ≈ ${data.confidence_calibrated}%`
+                : data.bias === 'neutral' ? 'มุมมองเป็นกลาง ไม่นับในสถิติทายทิศ' : '',
+            'neutral', 'ความมั่นใจที่ AI ให้ หลังระบบปรับเพดานตามผลงานจริงและช่วงประกาศงบ'),
+        kpiTile('ฐานสถิติ 15 ปี', sbVal, sbSub, sbTone,
+            'หุ้นใหญ่ 49 ตัวที่อยู่ในสภาพเดียวกัน (เหนือ/ใต้เส้น 200 วัน และระดับ RSI) ราคาขึ้นใน 3 วันข้างหน้ากี่ % ช่วง 2012–2020 และ 2021–2026'),
+        kpiTile(`AI เคยทาย ${esc(cur)} ถูก`, tt ? `${tt.hits}/${tt.n}` : '—', tt ? `${pctTxt(tt.rate)}${tt.n < 10 ? ' · ตัวอย่างยังน้อย' : ''}` : 'ยังไม่มีผลที่ครบกำหนด',
+            tt ? (tt.rate >= 0.5 ? 'good' : 'bad') : 'neutral')
+    ].join('');
+    const pill = (html, cls = 'text-slate-300', title = '') => `<span class="pill ${cls}"${title ? ` title="${esc(title)}"` : ''}>${html}</span>`;
+    const pills = [
+        q ? pill(`กฎพื้นฐาน: ${chip(q.bias)} ${q.bias === data.bias ? '<span class="text-emerald-400">AI เห็นตรงกัน</span>' : '<span class="text-amber-400">AI เห็นต่าง</span>'}`, 'text-slate-300', q.rule || '') : '',
+        pill(`เทรนด์: <span class="${rgc}">${rg}</span>`),
+        ev.earnings_date ? pill(`<i class="ph-fill ph-calendar-star"></i> งบ ${esc(thaiDate(ev.earnings_date))}${isNum(ev.trading_days_to_earnings) ? ` (อีก ${ev.trading_days_to_earnings} วันทำการ)` : ''}`,
+            data.earnings_in_window ? 'text-amber-300 !border-amber-500/50' : 'text-slate-300') : ''
+    ].join('');
+    return `<div class="card brief p-5 lg:p-6">
+        <div class="eyebrow">สรุป ${esc(cur)}${sec ? ` · ${esc(sec)}` : ''} · ข้อมูลปิดตลาด ${thaiDate(meta.asof)}</div>
+        <h2 class="text-xl lg:text-2xl font-bold mt-1 ${TONE[tone]}">${head}</h2>
+        ${first ? `<p class="text-sm text-slate-300 mt-1 max-w-4xl">${formatArg(esc(first))}</p>` : ''}
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-4">${tiles}</div>
+        <div class="flex flex-wrap gap-2 mt-4">${pills}</div>
+        ${data.earnings_in_window ? '<p class="text-xs text-amber-300 mt-3"><i class="ph-fill ph-warning mr-1"></i>งบออกภายในช่วงของมุมมองนี้ ราคาอาจกระโดดแรง ระบบจึงจำกัดความมั่นใจไว้</p>' : ''}
+    </div>`;
+}
+
+function priceLevels(data) {
+    const L = data.levels || {}, c = data.close, s = L.support, r = L.resistance, inv = L.invalidation;
+    const away = v => isNum(v) && isNum(c) && c ? `ห่างจากราคาปิด ${sgn((v / c - 1) * 100, 1)}` : '';
+    const box = (label, v, cls, hint, none) => kpiTile(label, isNum(v) ? num(v) : '—', isNum(v) ? away(v) : none, 'neutral', hint)
+        .replace('kpi-value text-white', `kpi-value !text-lg sm:!text-2xl ${cls}`).replace('class="kpi"', 'class="kpi !p-2.5 sm:!p-3"');
+    let bar = '';
+    if (isNum(s) && isNum(r) && r > s && isNum(c)) {
+        const pos = Math.max(0, Math.min(100, (c - s) / (r - s) * 100));
+        bar = `<div class="mt-5"><div class="relative h-2 rounded-full bg-gradient-to-r from-emerald-500/50 via-slate-700 to-red-500/50">
+            <div class="absolute -top-1 w-1.5 h-4 bg-white rounded shadow" style="left:calc(${pos.toFixed(1)}% - 3px)"></div></div>
+            <div class="flex justify-between text-xs font-mono mt-2"><span class="text-emerald-400">แนวรับ ${num(s)}</span><span class="text-slate-200">ราคาปิดอยู่ ${pos.toFixed(0)}% ของกรอบ</span><span class="text-red-400">แนวต้าน ${num(r)}</span></div></div>`;
+    }
+    return `<div class="card p-5 lg:p-6">
+        <h3 class="section-h"><i class="ph-fill ph-chart-bar text-blue-400"></i> ระดับราคาที่ต้องดู</h3>
+        <p class="text-xs text-slate-400 mb-4">แนวรับ = ระดับที่มักมีแรงซื้อ · แนวต้าน = ระดับที่มักมีแรงขาย · จุดยอมแพ้ = ถ้าราคาไปถึง ถือว่ามุมมองนี้ผิด</p>
+        <div class="grid grid-cols-3 gap-3">
+            ${box('แนวรับ', s, 'text-emerald-400', 'ระดับที่ราคาเคยหยุดลงและมีแรงซื้อ', '—')}
+            ${box('แนวต้าน', r, 'text-red-400', 'ระดับที่ราคาเคยหยุดขึ้นและมีแรงขาย', '—')}
+            ${box('จุดยอมแพ้', inv, 'text-amber-400', 'ถ้าราคาไปถึงระดับนี้ มุมมองของ AI ถือว่าผิด', data.bias === 'neutral' ? 'ไม่มี (มุมมองเป็นกลาง)' : '—')}
+        </div>${bar}
+    </div>`;
+}

@@ -21,10 +21,10 @@
     <!-- v4.17: everything the page needs to draw comes from this site: styles built by npm run build:css, icon and text
          fonts from scripts/vendor_assets.py (icons cut down to the ones the page uses). TradingView loads when its tab opens.
          app.css comes last: the icon rule .ph { line-height: 1 } must lose to text-xl etc. -->
-    <link rel="stylesheet" href="assets/fonts.css?v=4.22.0">
-    <link rel="stylesheet" href="assets/icons.css?v=4.22.0">
-    <link rel="stylesheet" href="assets/app.css?v=4.22.0">
-    <script src="desk.js?v=4.22.0"></script>
+    <link rel="stylesheet" href="assets/fonts.css?v=4.23.0">
+    <link rel="stylesheet" href="assets/icons.css?v=4.23.0">
+    <link rel="stylesheet" href="assets/app.css?v=4.23.0">
+    <script src="desk.js?v=4.23.0"></script>
 </head>
 <body class="bg-term text-slate-200 font-sans h-dvh w-full overflow-hidden flex flex-col md:flex-row antialiased selection:bg-blue-500/30 relative">
 
@@ -136,9 +136,9 @@
             <section id="p-fundamental" role="tabpanel" class="pn hidden flex-col animate-fade-in pb-8"><div class="flex flex-col xl:grid xl:grid-cols-2 gap-6"><div class="card h-[600px] p-1 shadow-lg"><div id="tv-pf" class="h-full w-full flex items-center justify-center bg-slate-900"><div class="text-slate-500 text-sm flex flex-col items-center"><i class="ph-duotone ph-spinner-gap animate-spin text-2xl mb-2"></i>Loading Profile...</div></div></div><div class="card h-[600px] p-1 shadow-lg"><div id="tv-fn" class="h-full w-full flex items-center justify-center bg-slate-900"><div class="text-slate-500 text-sm flex flex-col items-center"><i class="ph-duotone ph-spinner-gap animate-spin text-2xl mb-2"></i>Loading Financials...</div></div></div></div></section>
 
             <section id="p-insight" role="tabpanel" class="pn hidden flex-col gap-4 animate-fade-in pb-8">
-                <div class="card p-5 border-emerald-500/30 bg-slate-800/40">
-                    <h3 class="text-lg font-bold text-emerald-400 flex items-center gap-2 mb-1"><i class="ph-fill ph-target text-2xl"></i> <span id="it">---</span> Dual-Persona Insight</h3>
-                    <p class="text-xs text-slate-400">มุมมองจากการถกเถียงของ AI ฝั่งกระทิง (Bull) และฝั่งจับผิด (Skeptic)</p>
+                <div class="flex items-center justify-between gap-2 flex-wrap px-1">
+                    <h3 class="text-lg font-bold text-white flex items-center gap-2"><i class="ph-fill ph-target text-emerald-400"></i> บทวิเคราะห์รายตัว: <span id="it">---</span></h3>
+                    <span class="text-xs text-slate-400">เลือกหุ้นจากรายการที่ติดตาม หรือคลิกแถวในหน้าภาพรวม</span>
                 </div>
                 <div id="ins" class="min-h-[300px]"></div>
             </section>
@@ -264,14 +264,14 @@
 
     <!-- v4.16: the dashboard code, one file per area: plain scripts sharing one global scope, run in this order; main.js starts the app.
          Every local ?v= must equal "version" in data/changelog.json (tests/check_web.js), so a release never pairs new markup with old cached code. -->
-    <script src="js/core.js?v=4.22.0"></script>
-    <script src="js/shell.js?v=4.22.0"></script>
-    <script src="js/stats.js?v=4.22.0"></script>
-    <script src="js/overview.js?v=4.22.0"></script>
-    <script src="js/value.js?v=4.22.0"></script>
-    <script src="js/research.js?v=4.22.0"></script>
-    <script src="js/score.js?v=4.22.0"></script>
-    <script src="js/brief.js?v=4.22.0"></script>
-    <script src="js/main.js?v=4.22.0"></script>
+    <script src="js/core.js?v=4.23.0"></script>
+    <script src="js/shell.js?v=4.23.0"></script>
+    <script src="js/stats.js?v=4.23.0"></script>
+    <script src="js/overview.js?v=4.23.0"></script>
+    <script src="js/value.js?v=4.23.0"></script>
+    <script src="js/research.js?v=4.23.0"></script>
+    <script src="js/score.js?v=4.23.0"></script>
+    <script src="js/brief.js?v=4.23.0"></script>
+    <script src="js/main.js?v=4.23.0"></script>
 </body>
 </html>

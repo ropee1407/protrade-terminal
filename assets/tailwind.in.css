@@ -15,6 +15,8 @@
     .kpi-sub { @apply text-xs text-slate-400 mt-1 }
     .brief-item { @apply flex items-start gap-2 text-sm leading-relaxed }
     .brief-item > i { @apply mt-1 shrink-0 }
+    .pill { @apply inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full border border-slate-700 bg-slate-900 }
+    .section-h { @apply text-base font-bold text-white flex items-center gap-2 mb-1 }
     .jump { @apply text-xs px-3 py-1.5 rounded-full border border-slate-700 bg-slate-900 text-slate-300 hover:border-blue-500 hover:text-white transition-colors }
     .btn { @apply bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white px-4 py-2 rounded font-bold text-sm flex items-center gap-2 transition-all }
     .btn2 { @apply bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 px-3 py-1.5 rounded text-xs transition-colors }
