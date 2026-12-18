@@ -48,6 +48,36 @@ function riskTable(rows) {
         ${short ? `<p class="text-[10px] text-amber-400/80 mt-1">Sharpe/Sortino จากข้อมูลแค่ ${short[2].risk.days} วัน (ต่ำกว่า 60 วัน) — ตัวเลขยังแกว่งมาก อย่าใช้ตัดสิน</p>` : ''}`;
 }
 
+// v4.19 forward test: fixed rule plans recorded each month and valued only on later real closes
+// (scripts/forward_test.py). Nothing here is a backtest; the record starts on the day it went live.
+function renderForward() {
+    const o = $('#forward-output');
+    if (!o) return;
+    const fw = appData.forward;
+    const head = '<h3 class="text-lg font-bold text-white flex items-center gap-2 mb-1"><i class="ph-fill ph-target text-amber-400"></i> ทดสอบกับอนาคตจริง: แผนไหนชนะ SPY</h3>';
+    if (!fw || !fw.plans || !fw.summary) { o.innerHTML = head + '<p class="text-sm text-slate-500 py-4">เริ่มบันทึกในรอบที่บอทรันครั้งถัดไป (v4.19)</p>'; return; }
+    const COL = ['#94a3b8', '#fbbf24', '#34d399', '#60a5fa', '#c084fc', '#f472b6', '#f87171'];
+    const keys = Object.keys(fw.plans);
+    const sm = fw.summary;
+    const sign = v => v == null ? '—' : `${v > 0 ? '+' : ''}${Number(v).toFixed(2)}%`;
+    const cls = v => v == null ? 'text-slate-500' : v > 0 ? 'text-emerald-400' : v < 0 ? 'text-red-400' : 'text-slate-300';
+    const prior = p => p ? `${p.design != null ? p.design.toFixed(1) + '%' : '—'} / ${p.holdout != null ? p.holdout.toFixed(1) + '%' : '—'}` : '—';
+    const hold = p => Object.entries(p.holdings || {}).slice(0, 10).map(([s, w]) => `${esc(s)} ${Math.round(w * 100)}%`).join(' · ');
+    const rows = keys.map((k, i) => {
+        const p = fw.plans[k], s = sm[k] || {};
+        return `<tr class="border-t border-slate-800/60 align-top">
+            <td class="py-2 pr-2"><span class="inline-block w-2 h-2 rounded-full mr-1" style="background:${COL[i % COL.length]}"></span><span class="text-white">${esc(k)}</span><div class="text-[10px] text-slate-500">${esc(p.desc || '')}</div><div class="text-[10px] text-slate-400 font-mono">${hold(p)}</div></td>
+            <td class="text-right font-mono ${cls(s.return_pct)}">${sign(s.return_pct)}</td>
+            <td class="text-right font-mono ${cls(s.vs_spy_pct)}">${k === 'SPY' ? '—' : sign(s.vs_spy_pct)}</td>
+            <td class="text-right font-mono text-slate-500 text-[10px]">${prior(p.prior_cagr_pct)}</td></tr>`;
+    }).join('');
+    const days = (sm.SPY && sm.SPY.days) || 0;
+    o.innerHTML = head + `<p class="text-[10px] text-slate-500 mb-3">เริ่ม ${esc(fw.started)} · ถึง ${esc(fw.asof)} · ${days} วันทำการ · จัดพอร์ตใหม่ต้นเดือนจากราคาถึงสิ้นเดือนก่อน ค่าซื้อขาย ${esc(fw.cost_bps)} bps ต่อข้าง · ประวัติไม่ถูกเขียนทับ</p>
+        ${equityChart(keys.map((k, i) => ({ name: k, color: COL[i % COL.length], points: fw.plans[k].curve, dash: k === 'SPY', width: k === 'SPY' ? 2.4 : 1.6 })))}
+        <div class="overflow-x-auto mt-3"><table class="w-full text-xs"><thead><tr class="text-slate-500 text-[10px]"><th class="text-left font-normal">แผน / ถืออยู่ตอนนี้</th><th class="text-right font-normal">ผลตั้งแต่เริ่ม</th><th class="text-right font-normal">เทียบ SPY</th><th class="text-right font-normal">ย้อนหลัง/ปี<br>2006–17 / 2018–26</th></tr></thead><tbody>${rows}</tbody></table></div>
+        <p class="text-[10px] ${days < 250 ? 'text-amber-400' : 'text-slate-500'} mt-3"><i class="ph ph-info mr-1"></i>${days < 250 ? `ยังไม่ถึง 1 ปี (${days}/250 วัน) ผลช่วงสั้นเป็นดวงได้มาก อย่าเพิ่งสรุปว่าแผนไหนชนะ` : 'ดูผลรวมหลายปีประกอบ ช่วงสั้นยังเป็นดวงได้'} · ตัวเลขย้อนหลังมาจากการทดสอบก่อนเริ่ม: ช่วง 2018–26 ไม่มีแผนไหนชนะ SPY · บันทึกจำลอง ไม่ใช่คำแนะนำการลงทุน</p>`;
+}
+
 function renderPortfolio() {
     const o = $('#portfolio-output');
     if (!o) return;
@@ -137,6 +167,7 @@ function attributionPanel(fa, ex) {
 }
 
 function renderScore() {
+    renderForward();
     renderPortfolio();
     initTrackFilters();
     const rev = appData.analysis && appData.analysis.market_review ? appData.analysis.market_review : {};

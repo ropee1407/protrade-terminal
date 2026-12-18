@@ -1,0 +1,314 @@
+{
+  "started": "2026-12-17",
+  "plans": {
+    "SPY": {
+      "started": "2026-12-17",
+      "rebalances": [
+        {
+          "date": "2026-12-17",
+          "weights": {
+            "SPY": 1.0
+          },
+          "equity": 99.9,
+          "turnover": 1.0,
+          "cost_pct": 0.1
+        }
+      ],
+      "curve": [
+        [
+          "2026-12-17",
+          99.9
+        ]
+      ],
+      "desc": "ถือ SPY อย่างเดียว (ตัวเทียบ)",
+      "prior_cagr_pct": {
+        "design": 8.75,
+        "holdout": 13.66
+      },
+      "holdings": {
+        "SPY": 1.0
+      }
+    },
+    "EW_SECTORS": {
+      "started": "2026-12-17",
+      "rebalances": [
+        {
+          "date": "2026-12-17",
+          "weights": {
+            "XLK": 0.1111111111111111,
+            "XLF": 0.1111111111111111,
+            "XLE": 0.1111111111111111,
+            "XLV": 0.1111111111111111,
+            "XLY": 0.1111111111111111,
+            "XLP": 0.1111111111111111,
+            "XLI": 0.1111111111111111,
+            "XLB": 0.1111111111111111,
+            "XLU": 0.1111111111111111
+          },
+          "equity": 99.9,
+          "turnover": 1.0,
+          "cost_pct": 0.1
+        }
+      ],
+      "curve": [
+        [
+          "2026-12-17",
+          99.9
+        ]
+      ],
+      "desc": "9 กลุ่มอุตสาหกรรม (SPDR) ถือเท่ากัน",
+      "prior_cagr_pct": {
+        "design": 9.19,
+        "holdout": null
+      },
+      "holdings": {
+        "XLK": 0.1111,
+        "XLF": 0.1111,
+        "XLE": 0.1111,
+        "XLV": 0.1111,
+        "XLY": 0.1111,
+        "XLP": 0.1111,
+        "XLI": 0.1111,
+        "XLB": 0.1111,
+        "XLU": 0.1111
+      }
+    },
+    "LOWVOL_SECTORS": {
+      "started": "2026-12-17",
+      "rebalances": [
+        {
+          "date": "2026-12-17",
+          "weights": {
+            "XLU": 0.3333333333333333,
+            "XLF": 0.3333333333333333,
+            "XLP": 0.3333333333333333
+          },
+          "equity": 99.9,
+          "turnover": 1.0,
+          "cost_pct": 0.1
+        }
+      ],
+      "curve": [
+        [
+          "2026-12-17",
+          99.9
+        ]
+      ],
+      "desc": "3 กลุ่มอุตสาหกรรมที่ผันผวนต่ำสุด 6 เดือน",
+      "prior_cagr_pct": {
+        "design": 10.58,
+        "holdout": 10.41
+      },
+      "holdings": {
+        "XLU": 0.3333,
+        "XLF": 0.3333,
+        "XLP": 0.3333
+      }
+    },
+    "LOWVOL_SECTORS_TREND": {
+      "started": "2026-12-17",
+      "rebalances": [
+        {
+          "date": "2026-12-17",
+          "weights": {
+            "XLU": 0.3333333333333333,
+            "XLF": 0.3333333333333333,
+            "XLP": 0.3333333333333333
+          },
+          "equity": 99.9,
+          "turnover": 1.0,
+          "cost_pct": 0.1
+        }
+      ],
+      "curve": [
+        [
+          "2026-12-17",
+          99.9
+        ]
+      ],
+      "desc": "3 กลุ่มผันผวนต่ำ แต่ถือพันธบัตร IEF เมื่อ SPY ต่ำกว่าเส้นเฉลี่ย 10 เดือน",
+      "prior_cagr_pct": {
+        "design": 11.7,
+        "holdout": 6.29
+      },
+      "holdings": {
+        "XLU": 0.3333,
+        "XLF": 0.3333,
+        "XLP": 0.3333
+      }
+    },
+    "SECTOR_MOM_TREND": {
+      "started": "2026-12-17",
+      "rebalances": [
+        {
+          "date": "2026-12-17",
+          "weights": {
+            "XLE": 0.3333333333333333,
+            "XLK": 0.3333333333333333,
+            "XLB": 0.3333333333333333
+          },
+          "equity": 99.9,
+          "turnover": 1.0,
+          "cost_pct": 0.1
+        }
+      ],
+      "curve": [
+        [
+          "2026-12-17",
+          99.9
+        ]
+      ],
+      "desc": "3 กลุ่มที่วิ่งแรงสุด 12 เดือน (ไม่นับเดือนล่าสุด) + ตัวกรองแนวโน้มเดียวกัน",
+      "prior_cagr_pct": {
+        "design": 8.94,
+        "holdout": 7.14
+      },
+      "holdings": {
+        "XLE": 0.3333,
+        "XLK": 0.3333,
+        "XLB": 0.3333
+      }
+    },
+    "DUAL_MOMENTUM": {
+      "started": "2026-12-17",
+      "rebalances": [
+        {
+          "date": "2026-12-17",
+          "weights": {
+            "EFA": 1.0
+          },
+          "equity": 99.9,
+          "turnover": 1.0,
+          "cost_pct": 0.1
+        }
+      ],
+      "curve": [
+        [
+          "2026-12-17",
+          99.9
+        ]
+      ],
+      "desc": "SPY หรือหุ้นต่างประเทศ EFA ตัวที่แรงกว่าใน 12 เดือน ถ้าแพ้เงินสด (SHY) ถือ IEF",
+      "prior_cagr_pct": {
+        "design": 7.59,
+        "holdout": null
+      },
+      "holdings": {
+        "EFA": 1.0
+      }
+    },
+    "STOCK_MOM_TREND": {
+      "started": "2026-12-17",
+      "rebalances": [
+        {
+          "date": "2026-12-17",
+          "weights": {
+            "XOM": 0.1,
+            "CVX": 0.1,
+            "MRK": 0.1,
+            "CSCO": 0.1,
+            "JNJ": 0.1,
+            "ABBV": 0.1,
+            "LLY": 0.1,
+            "KO": 0.1,
+            "UNH": 0.1,
+            "PFE": 0.1
+          },
+          "equity": 99.9,
+          "turnover": 1.0,
+          "cost_pct": 0.1
+        }
+      ],
+      "curve": [
+        [
+          "2026-12-17",
+          99.9
+        ]
+      ],
+      "desc": "หุ้นใหญ่ 10 ตัวที่วิ่งแรงสุด 12 เดือน (ตัดตัวผันผวนเกิน 45%/ปี) + ตัวกรองแนวโน้ม",
+      "prior_cagr_pct": {
+        "design": null,
+        "holdout": null
+      },
+      "holdings": {
+        "XOM": 0.1,
+        "CVX": 0.1,
+        "MRK": 0.1,
+        "CSCO": 0.1,
+        "JNJ": 0.1,
+        "ABBV": 0.1,
+        "LLY": 0.1,
+        "KO": 0.1,
+        "UNH": 0.1,
+        "PFE": 0.1
+      }
+    }
+  },
+  "cost_bps": 10.0,
+  "asof": "2026-12-17",
+  "summary": {
+    "SPY": {
+      "from": "2026-12-17",
+      "to": "2026-12-17",
+      "days": 1,
+      "return_pct": -0.1,
+      "spy_return_pct": -0.1,
+      "vs_spy_pct": 0.0,
+      "rebalances": 1
+    },
+    "EW_SECTORS": {
+      "from": "2026-12-17",
+      "to": "2026-12-17",
+      "days": 1,
+      "return_pct": -0.1,
+      "spy_return_pct": -0.1,
+      "vs_spy_pct": 0.0,
+      "rebalances": 1
+    },
+    "LOWVOL_SECTORS": {
+      "from": "2026-12-17",
+      "to": "2026-12-17",
+      "days": 1,
+      "return_pct": -0.1,
+      "spy_return_pct": -0.1,
+      "vs_spy_pct": 0.0,
+      "rebalances": 1
+    },
+    "LOWVOL_SECTORS_TREND": {
+      "from": "2026-12-17",
+      "to": "2026-12-17",
+      "days": 1,
+      "return_pct": -0.1,
+      "spy_return_pct": -0.1,
+      "vs_spy_pct": 0.0,
+      "rebalances": 1
+    },
+    "SECTOR_MOM_TREND": {
+      "from": "2026-12-17",
+      "to": "2026-12-17",
+      "days": 1,
+      "return_pct": -0.1,
+      "spy_return_pct": -0.1,
+      "vs_spy_pct": 0.0,
+      "rebalances": 1
+    },
+    "DUAL_MOMENTUM": {
+      "from": "2026-12-17",
+      "to": "2026-12-17",
+      "days": 1,
+      "return_pct": -0.1,
+      "spy_return_pct": -0.1,
+      "vs_spy_pct": 0.0,
+      "rebalances": 1
+    },
+    "STOCK_MOM_TREND": {
+      "from": "2026-12-17",
+      "to": "2026-12-17",
+      "days": 1,
+      "return_pct": -0.1,
+      "spy_return_pct": -0.1,
+      "vs_spy_pct": 0.0,
+      "rebalances": 1
+    }
+  }
+}

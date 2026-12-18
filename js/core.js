@@ -258,7 +258,7 @@ function partsBehind(meta) {
 
 async function loadData() {
     try {
-        const [analysis, watchlist, heartbeat, lessons, calendar, portfolio, research, valuation, valueBacktest] = await Promise.all([
+        const [analysis, watchlist, heartbeat, lessons, calendar, portfolio, research, valuation, valueBacktest, forward] = await Promise.all([
             fetchJsonSafe('data/analysis.json', true),
             fetchJsonSafe('data/watchlist.json', false),
             fetchJsonSafe('data/heartbeat.json', false),
@@ -267,8 +267,10 @@ async function loadData() {
             fetchJsonSafe('data/portfolio.json', false),
             fetchJsonSafe('data/research.json', false),
             fetchJsonSafe('data/valuation.json', false),
-            fetchJsonSafe('data/value_backtest.json', false)
+            fetchJsonSafe('data/value_backtest.json', false),
+            fetchJsonSafe('data/forward_test.json', false)
         ]);
+        appData.forward = forward;
         appData.research = research;
         appData.valuation = valuation;
         appData.valueBacktest = valueBacktest;

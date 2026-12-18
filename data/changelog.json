@@ -1,5 +1,5 @@
 {
-  "version": "v4.18.0",
+  "version": "v4.19.0",
   "flags": {
     "disclaimer_footer": true
   },
@@ -26,7 +26,8 @@
     "value-output",
     "value-detail",
     "value-method",
-    "value-backtest"
+    "value-backtest",
+    "forward-output"
   ],
   "required_functions": [
     "loadData",
@@ -57,9 +58,21 @@
     "valueHistory",
     "loadTvLib",
     "partsBehind",
-    "baseRateBox"
+    "baseRateBox",
+    "renderForward"
   ],
   "entries": [
+    {
+      "date": "2026-12-18",
+      "version": "v4.19.0",
+      "changed": [
+        "scripts/forward_test.py (new: 7 fixed monthly rule plans incl. SPY; holdings recorded at the first run of each month from prices up to the previous month-end; valued only on later real closes; past rebalances and curve points never rewritten)",
+        "scripts/run_protrade.py (new 'Forward test' step after Valuation: one batch of dividend-adjusted closes for SPY, 9 SPDR sectors, EFA, IEF, SHY and the large-cap universe; writes data/forward_test.json; a failure is a recorded warning)",
+        "js/score.js + js/core.js + index.html (Track Record tab: 'ทดสอบกับอนาคตจริง' card with curves, current holdings, result vs SPY and each plan's backtest before it was frozen)",
+        "tests/test_forward_test.py (start, same-month, new-month, no rewrite of the past, no look-ahead, meme-like volatility skipped) + pipeline test"
+      ],
+      "why": "A 15-candidate search (design 2006-2017, one holdout look 2018-2026) found no rule plan that beat SPY out of sample. More backtest searching would only find luck, so plans are now judged on the future: a record nobody could have fitted."
+    },
     {
       "date": "2026-12-17",
       "version": "v4.18.0",

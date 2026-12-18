@@ -209,6 +209,9 @@ def test_happy_path(sandbox):
     uni = pf["backtest_universe"]
     assert uni and uni["summary"]["rules"]["n"] > 0 and uni["rules"]["curve"]
     assert len(uni["summary"]["by_ticker"]) > 10  # long/flat rules: names that only fell get no calls
+    fw = load("data/forward_test.json")  # v4.19 forward test: starts on the first run, one point per day
+    assert fw["started"] <= sandbox.asof and fw["plans"]["SPY"]["curve"][-1][0] == sandbox.asof
+    assert fw["summary"]["SPY"]["vs_spy_pct"] == 0
     br = meta["track_record"]["base_rates"]  # v4.18: outside view travels with the track record
     assert br["long_run"]["p_up_3d_stocks"] > 0.5 and br["bear_conf_cap"] == 55
     assert br["recent_universe"]["p_up_3d"] is not None
