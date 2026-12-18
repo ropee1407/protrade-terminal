@@ -1,5 +1,5 @@
 {
-  "version": "v4.19.0",
+  "version": "v4.20.0",
   "flags": {
     "disclaimer_footer": true
   },
@@ -59,9 +59,22 @@
     "loadTvLib",
     "partsBehind",
     "baseRateBox",
-    "renderForward"
+    "renderForward",
+    "dcaSection"
   ],
   "entries": [
+    {
+      "date": "2026-12-18",
+      "version": "v4.20.0",
+      "changed": [
+        "scripts/dca_plans.py (new: 6 monthly-savings plans in baht on top of the forward-test plans: SPY, 60/40, SPY 85% + one of 3 satellites 15%, SPY 85% + 5 satellites 3% each; contribution at the first run of each month, USD/THB of that day, annual rebalance in January with 10 bps; money-weighted return (IRR); never rewritten)",
+        "scripts/forward_test.py (new plan SPY_60_IEF_40, monthly back to 60/40)",
+        "scripts/run_protrade.py (forward step also downloads THB=X and updates the savings plans)",
+        "js/score.js (forward-test card: 'ออมรายเดือน (DCA) คิดเป็นเงินบาท' section with value vs money paid in, IRR and gap vs saving into SPY)",
+        "tests/test_dca_plans.py (initial amount, once-a-month contributions, FX, no rewrite, January rebalance, IRR, skips) + pipeline test"
+      ],
+      "why": "The forward test compared lump-sum strategies in USD. A Thai saver adds baht every month, so the long-run comparison that matters is the same savings into different mixes, in baht. Amounts are a generic example (10,000 then 1,000 a month), not anyone's real savings: scaling all contributions does not change the ranking."
+    },
     {
       "date": "2026-12-18",
       "version": "v4.19.0",

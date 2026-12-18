@@ -1,4 +1,4 @@
-# ProTrade | 6-in-1 Self-Evolving Quant Terminal (GitHub Edition v4.19.0)
+# ProTrade | 6-in-1 Self-Evolving Quant Terminal (GitHub Edition v4.20.0)
 
 [![Tests](https://github.com/ropee1407/protrade-terminal/actions/workflows/tests.yml/badge.svg)](https://github.com/ropee1407/protrade-terminal/actions/workflows/tests.yml)
 
@@ -21,6 +21,7 @@
   - at the first daily run of each month a plan's holdings are set from month-end prices up to the previous month (no look-ahead) and written to `data/forward_test.json`; 10 bps per side on turnover;
   - every later run values them with real dividend-adjusted closes; past rebalances and curve points are never rewritten, and a plan added later starts its own record that day;
   - the Track Record tab shows the curves, current holdings, each plan vs SPY since the start and its backtest before it was frozen, and warns until there is a year of data. The record started on 2026-12-17.
+- **Monthly-savings plans in baht (v4.20):** `scripts/dca_plans.py` runs 6 savings plans on top of the forward-test plans (all 100% SPY; 60/40; SPY 85% + low-vol sectors, sector momentum or large-cap momentum 15%; SPY 85% + 5 satellites 3% each). Each starts with 10,000 baht and adds 1,000 baht at the first run of every month at that day's USD/THB, rebalances to target every January (10 bps), and reports money paid in, value, gain, money-weighted return (IRR) and the gap to saving into SPY. The amounts are a generic example; scaling all of them changes no ranking. Same forward-only rules: a plan starts the day it is added and its record is never rewritten.
 - **Outside view (v4.18):** `scripts/base_rate_study.py` (run by hand) tests a small fixed set of 3-day signals on ~15 years of the watchlist and the 49-name universe, split 2012-2020 / 2021-2026 so a result must hold twice. Stocks rose over 3 days ~54% of the time (ETFs ~58%). Downtrend bear calls were right only 43-46% and lost money in both periods, even below the 200-day average. So:
   - the rules baseline is now long/flat: an uptrend (not stretched) or an oversold no-trend day is bull, everything else is neutral, never bear. In the study the long/flat rules beat SPY by about +0.05% per call in both periods, against +0.01-0.03% for the old rules;
   - AI bear calls are capped at confidence 55 (`BEAR_CONF_CAP`), because the long-run bear base rate is below 50%;
@@ -257,6 +258,7 @@ npm ci; npm run test:browser   # needs Playwright's Chromium (npx playwright ins
 | `scripts/events.py` | Next earnings date, recent headlines, earnings-in-horizon confidence cap |
 | `scripts/backtest.py` | Historical test of the rules baseline (3-day horizon, vs SPY and always-bull, robustness) |
 | `scripts/forward_test.py` | Forward (live) paper test of fixed monthly rule plans vs SPY, `data/forward_test.json` (v4.19) |
+| `scripts/dca_plans.py` | Monthly-savings (DCA) plans in baht built on the forward-test plans (v4.20) |
 | `scripts/base_rate_study.py` | Run by hand: 15-year outside-view study behind `LONG_RUN` and the long/flat rules (v4.18) |
 | `scripts/portfolio.py` → `data/portfolio.json` | Paper portfolio simulation (ATR sizing, 3 daily tranches, ticker/sector/gross caps, costs) and its risk table |
 | `scripts/desk.py` | The same desk math for the pipeline's prompts and `meta.book_risk` |

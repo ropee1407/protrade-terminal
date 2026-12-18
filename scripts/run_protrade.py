@@ -52,6 +52,7 @@ from market_calendar import build_calendar
 from schedule_gate import expected_asof as gate_expected_asof, decide as gate_decide, next_attempt
 from events import fetch_events, earnings_in_window, apply_event_cap, EARNINGS_CONF_CAP
 from forward_test import ETF_SYMBOLS as FORWARD_ETFS, update as forward_update
+from dca_plans import FX_SYMBOL, update as dca_update
 from backtest import backtest_rules, all_days_long_trades
 from portfolio import simulate, thin, DEFAULTS as PORTFOLIO_DEFAULTS
 from valuation import build_valuation
@@ -62,7 +63,7 @@ ET = ZoneInfo("America/New_York")
 BKK = ZoneInfo("Asia/Bangkok")
 DATA_DIR = "data"
 PROMPT_VERSION = "v4.12"
-SYSTEM_VERSION = "v4.19.0-Forward"
+SYSTEM_VERSION = "v4.20.0-DCA"
 PRICE_HISTORY_PERIOD = "2y"  # SMA200 + 52-week range, and ~1.7 years of rules backtest after warm-up
 
 TRACK_WINDOW_MONTHS = 12   # track record / confidence cap look back this far
@@ -1337,10 +1338,11 @@ def main():
     # Forward test (v4.19): fixed rule plans recorded monthly and valued only on later real closes.
     try:
         fw_stocks = sorted(s for s in (watchlist_cfg.get("backtest_universe") or {}) if s not in FORWARD_ETFS)
-        fw_closes = download_adjusted_closes(sorted(set(FORWARD_ETFS) | set(fw_stocks)))
+        fw_closes = download_adjusted_closes(sorted(set(FORWARD_ETFS) | set(fw_stocks) | {FX_SYMBOL}))
         if "SPY" not in fw_closes:
             raise RuntimeError("no SPY prices for the forward test")
         fw_doc = forward_update(load_json(f"{DATA_DIR}/forward_test.json", None), expected_asof, fw_closes, stocks=fw_stocks)
+        fw_doc = dca_update(fw_doc, expected_asof, fw_closes.get(FX_SYMBOL))  # v4.20 monthly-savings plans in baht
         save_json(f"{DATA_DIR}/forward_test.json", fw_doc)
         print("[Forward] " + ", ".join(f"{k} {v['return_pct']}% (vs SPY {v['vs_spy_pct']})" for k, v in fw_doc["summary"].items()))
     except Exception as e:

@@ -242,6 +242,36 @@
         "UNH": 0.1,
         "PFE": 0.1
       }
+    },
+    "SPY_60_IEF_40": {
+      "started": "2026-12-17",
+      "rebalances": [
+        {
+          "date": "2026-12-17",
+          "weights": {
+            "SPY": 0.6,
+            "IEF": 0.4
+          },
+          "equity": 99.9,
+          "turnover": 1.0,
+          "cost_pct": 0.1
+        }
+      ],
+      "curve": [
+        [
+          "2026-12-17",
+          99.9
+        ]
+      ],
+      "desc": "SPY 60% + พันธบัตร IEF 40% ปรับกลับทุกเดือน (พอร์ตคลาสสิก)",
+      "prior_cagr_pct": {
+        "design": 7.52,
+        "holdout": 8.69
+      },
+      "holdings": {
+        "SPY": 0.6,
+        "IEF": 0.4
+      }
     }
   },
   "cost_bps": 10.0,
@@ -309,6 +339,266 @@
       "spy_return_pct": -0.1,
       "vs_spy_pct": 0.0,
       "rebalances": 1
+    },
+    "SPY_60_IEF_40": {
+      "from": "2026-12-17",
+      "to": "2026-12-17",
+      "days": 1,
+      "return_pct": -0.1,
+      "spy_return_pct": -0.1,
+      "vs_spy_pct": 0.0,
+      "rebalances": 1
+    }
+  },
+  "dca": {
+    "initial_thb": 10000.0,
+    "monthly_thb": 1000.0,
+    "plans": {
+      "DCA_SPY": {
+        "started": "2026-12-17",
+        "units": {
+          "SPY": 2.94672053291225
+        },
+        "flows": [
+          [
+            "2026-12-17",
+            10000.0
+          ]
+        ],
+        "curve": [
+          [
+            "2026-12-17",
+            10000.0
+          ]
+        ],
+        "ratio_curve": [
+          [
+            "2026-12-17",
+            100.0
+          ]
+        ],
+        "desc": "ออมเข้า SPY 100% ทุกเดือน (ตัวเทียบ)",
+        "target": {
+          "SPY": 1.0
+        }
+      },
+      "DCA_60_40": {
+        "started": "2026-12-17",
+        "units": {
+          "SPY_60_IEF_40": 2.94672053291225
+        },
+        "flows": [
+          [
+            "2026-12-17",
+            10000.0
+          ]
+        ],
+        "curve": [
+          [
+            "2026-12-17",
+            10000.0
+          ]
+        ],
+        "ratio_curve": [
+          [
+            "2026-12-17",
+            100.0
+          ]
+        ],
+        "desc": "ออมเข้า SPY 60% + พันธบัตร 40%",
+        "target": {
+          "SPY_60_IEF_40": 1.0
+        }
+      },
+      "DCA_CORE85_LOWVOL15": {
+        "started": "2026-12-17",
+        "units": {
+          "SPY": 2.5047124529754123,
+          "LOWVOL_SECTORS": 0.44200807993683744
+        },
+        "flows": [
+          [
+            "2026-12-17",
+            10000.0
+          ]
+        ],
+        "curve": [
+          [
+            "2026-12-17",
+            10000.0
+          ]
+        ],
+        "ratio_curve": [
+          [
+            "2026-12-17",
+            100.0
+          ]
+        ],
+        "desc": "แกน SPY 85% + ส่วนเสริมกลุ่มผันผวนต่ำ 15%",
+        "target": {
+          "SPY": 0.85,
+          "LOWVOL_SECTORS": 0.15
+        }
+      },
+      "DCA_CORE85_SECTMOM15": {
+        "started": "2026-12-17",
+        "units": {
+          "SPY": 2.5047124529754123,
+          "SECTOR_MOM_TREND": 0.44200807993683744
+        },
+        "flows": [
+          [
+            "2026-12-17",
+            10000.0
+          ]
+        ],
+        "curve": [
+          [
+            "2026-12-17",
+            10000.0
+          ]
+        ],
+        "ratio_curve": [
+          [
+            "2026-12-17",
+            100.0
+          ]
+        ],
+        "desc": "แกน SPY 85% + ส่วนเสริมกลุ่มวิ่งแรง 15%",
+        "target": {
+          "SPY": 0.85,
+          "SECTOR_MOM_TREND": 0.15
+        }
+      },
+      "DCA_CORE85_STOCKMOM15": {
+        "started": "2026-12-17",
+        "units": {
+          "SPY": 2.5047124529754123,
+          "STOCK_MOM_TREND": 0.44200807993683744
+        },
+        "flows": [
+          [
+            "2026-12-17",
+            10000.0
+          ]
+        ],
+        "curve": [
+          [
+            "2026-12-17",
+            10000.0
+          ]
+        ],
+        "ratio_curve": [
+          [
+            "2026-12-17",
+            100.0
+          ]
+        ],
+        "desc": "แกน SPY 85% + ส่วนเสริมหุ้นใหญ่วิ่งแรง 15%",
+        "target": {
+          "SPY": 0.85,
+          "STOCK_MOM_TREND": 0.15
+        }
+      },
+      "DCA_CORE85_MIX15": {
+        "started": "2026-12-17",
+        "units": {
+          "SPY": 2.5047124529754123,
+          "LOWVOL_SECTORS": 0.0884016159873675,
+          "SECTOR_MOM_TREND": 0.0884016159873675,
+          "STOCK_MOM_TREND": 0.0884016159873675,
+          "DUAL_MOMENTUM": 0.0884016159873675,
+          "LOWVOL_SECTORS_TREND": 0.0884016159873675
+        },
+        "flows": [
+          [
+            "2026-12-17",
+            10000.0
+          ]
+        ],
+        "curve": [
+          [
+            "2026-12-17",
+            10000.0
+          ]
+        ],
+        "ratio_curve": [
+          [
+            "2026-12-17",
+            100.0
+          ]
+        ],
+        "desc": "แกน SPY 85% + ส่วนเสริม 5 แผนรวมกัน (แผนละ 3%)",
+        "target": {
+          "SPY": 0.85,
+          "LOWVOL_SECTORS": 0.03,
+          "SECTOR_MOM_TREND": 0.03,
+          "STOCK_MOM_TREND": 0.03,
+          "DUAL_MOMENTUM": 0.03,
+          "LOWVOL_SECTORS_TREND": 0.03
+        }
+      }
+    },
+    "fx_symbol": "THB=X",
+    "fx": [
+      "2026-12-17",
+      33.97
+    ],
+    "summary": {
+      "DCA_SPY": {
+        "from": "2026-12-17",
+        "to": "2026-12-17",
+        "paid_thb": 10000.0,
+        "value_thb": 10000.0,
+        "gain_pct": 0.0,
+        "irr_pct": null,
+        "vs_dca_spy_thb": 0.0
+      },
+      "DCA_60_40": {
+        "from": "2026-12-17",
+        "to": "2026-12-17",
+        "paid_thb": 10000.0,
+        "value_thb": 10000.0,
+        "gain_pct": 0.0,
+        "irr_pct": null,
+        "vs_dca_spy_thb": 0.0
+      },
+      "DCA_CORE85_LOWVOL15": {
+        "from": "2026-12-17",
+        "to": "2026-12-17",
+        "paid_thb": 10000.0,
+        "value_thb": 10000.0,
+        "gain_pct": 0.0,
+        "irr_pct": null,
+        "vs_dca_spy_thb": 0.0
+      },
+      "DCA_CORE85_SECTMOM15": {
+        "from": "2026-12-17",
+        "to": "2026-12-17",
+        "paid_thb": 10000.0,
+        "value_thb": 10000.0,
+        "gain_pct": 0.0,
+        "irr_pct": null,
+        "vs_dca_spy_thb": 0.0
+      },
+      "DCA_CORE85_STOCKMOM15": {
+        "from": "2026-12-17",
+        "to": "2026-12-17",
+        "paid_thb": 10000.0,
+        "value_thb": 10000.0,
+        "gain_pct": 0.0,
+        "irr_pct": null,
+        "vs_dca_spy_thb": 0.0
+      },
+      "DCA_CORE85_MIX15": {
+        "from": "2026-12-17",
+        "to": "2026-12-17",
+        "paid_thb": 10000.0,
+        "value_thb": 10000.0,
+        "gain_pct": 0.0,
+        "irr_pct": null,
+        "vs_dca_spy_thb": 0.0
+      }
     }
   }
 }

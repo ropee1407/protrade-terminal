@@ -212,6 +212,7 @@ def test_happy_path(sandbox):
     fw = load("data/forward_test.json")  # v4.19 forward test: starts on the first run, one point per day
     assert fw["started"] <= sandbox.asof and fw["plans"]["SPY"]["curve"][-1][0] == sandbox.asof
     assert fw["summary"]["SPY"]["vs_spy_pct"] == 0
+    assert fw["dca"]["summary"]["DCA_SPY"]["paid_thb"] >= 10000  # v4.20 savings plans in baht
     br = meta["track_record"]["base_rates"]  # v4.18: outside view travels with the track record
     assert br["long_run"]["p_up_3d_stocks"] > 0.5 and br["bear_conf_cap"] == 55
     assert br["recent_universe"]["p_up_3d"] is not None

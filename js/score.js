@@ -75,7 +75,31 @@ function renderForward() {
     o.innerHTML = head + `<p class="text-[10px] text-slate-500 mb-3">เริ่ม ${esc(fw.started)} · ถึง ${esc(fw.asof)} · ${days} วันทำการ · จัดพอร์ตใหม่ต้นเดือนจากราคาถึงสิ้นเดือนก่อน ค่าซื้อขาย ${esc(fw.cost_bps)} bps ต่อข้าง · ประวัติไม่ถูกเขียนทับ</p>
         ${equityChart(keys.map((k, i) => ({ name: k, color: COL[i % COL.length], points: fw.plans[k].curve, dash: k === 'SPY', width: k === 'SPY' ? 2.4 : 1.6 })))}
         <div class="overflow-x-auto mt-3"><table class="w-full text-xs"><thead><tr class="text-slate-500 text-[10px]"><th class="text-left font-normal">แผน / ถืออยู่ตอนนี้</th><th class="text-right font-normal">ผลตั้งแต่เริ่ม</th><th class="text-right font-normal">เทียบ SPY</th><th class="text-right font-normal">ย้อนหลัง/ปี<br>2006–17 / 2018–26</th></tr></thead><tbody>${rows}</tbody></table></div>
-        <p class="text-[10px] ${days < 250 ? 'text-amber-400' : 'text-slate-500'} mt-3"><i class="ph ph-info mr-1"></i>${days < 250 ? `ยังไม่ถึง 1 ปี (${days}/250 วัน) ผลช่วงสั้นเป็นดวงได้มาก อย่าเพิ่งสรุปว่าแผนไหนชนะ` : 'ดูผลรวมหลายปีประกอบ ช่วงสั้นยังเป็นดวงได้'} · ตัวเลขย้อนหลังมาจากการทดสอบก่อนเริ่ม: ช่วง 2018–26 ไม่มีแผนไหนชนะ SPY · บันทึกจำลอง ไม่ใช่คำแนะนำการลงทุน</p>`;
+        <p class="text-[10px] ${days < 250 ? 'text-amber-400' : 'text-slate-500'} mt-3"><i class="ph ph-info mr-1"></i>${days < 250 ? `ยังไม่ถึง 1 ปี (${days}/250 วัน) ผลช่วงสั้นเป็นดวงได้มาก อย่าเพิ่งสรุปว่าแผนไหนชนะ` : 'ดูผลรวมหลายปีประกอบ ช่วงสั้นยังเป็นดวงได้'} · ตัวเลขย้อนหลังมาจากการทดสอบก่อนเริ่ม: ช่วง 2018–26 ไม่มีแผนไหนชนะ SPY · บันทึกจำลอง ไม่ใช่คำแนะนำการลงทุน</p>` + dcaSection(fw);
+}
+
+// v4.20 monthly-savings plans in baht (scripts/dca_plans.py): generic amounts, same forward-only rules
+function dcaSection(fw) {
+    const d = fw && fw.dca;
+    const head = '<h4 class="text-sm font-bold text-white mt-6 pt-4 border-t border-slate-800 flex items-center gap-2"><i class="ph ph-wallet text-emerald-400"></i> ออมรายเดือน (DCA) คิดเป็นเงินบาท</h4>';
+    if (!d || !d.summary || !Object.keys(d.summary).length) return head + '<p class="text-xs text-slate-500 py-2">เริ่มบันทึกในรอบที่บอทรันครั้งถัดไป (v4.20)</p>';
+    const COL = ['#94a3b8', '#60a5fa', '#34d399', '#c084fc', '#f472b6', '#fbbf24'];
+    const keys = Object.keys(d.plans);
+    const baht = v => v == null ? '—' : Math.round(v).toLocaleString('en-US');
+    const sign = (v, suf = '%') => v == null ? '—' : `${v > 0 ? '+' : ''}${Number(v).toFixed(2)}${suf}`;
+    const cls = v => v == null ? 'text-slate-500' : v > 0 ? 'text-emerald-400' : v < 0 ? 'text-red-400' : 'text-slate-300';
+    const rows = keys.map((k, i) => {
+        const p = d.plans[k], s = d.summary[k] || {};
+        return `<tr class="border-t border-slate-800/60 align-top"><td class="py-2 pr-2"><span class="inline-block w-2 h-2 rounded-full mr-1" style="background:${COL[i % COL.length]}"></span><span class="text-white">${esc(k)}</span><div class="text-[10px] text-slate-500">${esc(p.desc || '')}</div></td>
+            <td class="text-right font-mono text-slate-300">${baht(s.paid_thb)}</td><td class="text-right font-mono text-white">${baht(s.value_thb)}</td>
+            <td class="text-right font-mono ${cls(s.gain_pct)}">${sign(s.gain_pct)}</td><td class="text-right font-mono ${cls(s.irr_pct)}">${sign(s.irr_pct)}</td>
+            <td class="text-right font-mono ${cls(s.vs_dca_spy_thb)}">${k === 'DCA_SPY' ? '—' : (s.vs_dca_spy_thb == null ? '—' : `${s.vs_dca_spy_thb > 0 ? '+' : ''}${baht(s.vs_dca_spy_thb)}`)}</td></tr>`;
+    }).join('');
+    return head + `<p class="text-[10px] text-slate-500 mb-2">ตัวอย่าง: เริ่ม ${baht(d.initial_thb)} บาท แล้วออมเดือนละ ${baht(d.monthly_thb)} บาท (ต้นเดือน) ซื้อตามสัดส่วนเป้าหมาย ปรับกลับเป้าหมายทุกมกราคม · แลกเงินด้วย USD/THB วันนั้น ${d.fx ? `(ล่าสุด ${Number(d.fx[1]).toFixed(2)})` : ''} · จำนวนเงินไม่ใช่ของใคร ขยายเท่าไรอันดับก็ไม่เปลี่ยน</p>
+        ${equityChart(keys.map((k, i) => ({ name: k, color: COL[i % COL.length], points: d.plans[k].ratio_curve, dash: k === 'DCA_SPY', width: k === 'DCA_SPY' ? 2.4 : 1.6 })), 160)}
+        <p class="text-[10px] text-slate-500 mt-1">กราฟ = มูลค่าเทียบเงินที่ใส่ไปทั้งหมด (กำไร/ขาดทุนสะสม %)</p>
+        <div class="overflow-x-auto mt-2"><table class="w-full text-xs"><thead><tr class="text-slate-500 text-[10px]"><th class="text-left font-normal">แผนออม</th><th class="text-right font-normal">ใส่ไป (฿)</th><th class="text-right font-normal">มูลค่า (฿)</th><th class="text-right font-normal">กำไร</th><th class="text-right font-normal">ต่อปี (IRR)</th><th class="text-right font-normal">เทียบออม SPY (฿)</th></tr></thead><tbody>${rows}</tbody></table></div>
+        <p class="text-[10px] text-slate-500 mt-2"><i class="ph ph-info mr-1"></i>ผลต่อปีจะแสดงเมื่อครบ 1 เดือน · ไม่รวมค่าธรรมเนียมกองทุนและค่าแลกเงิน · บันทึกจำลอง ไม่ใช่คำแนะนำการลงทุน</p>`;
 }
 
 function renderPortfolio() {

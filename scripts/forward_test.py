@@ -28,6 +28,7 @@ PRIOR = {
     "SECTOR_MOM_TREND": {"design": 8.94, "holdout": 7.14},
     "DUAL_MOMENTUM": {"design": 7.59, "holdout": None},
     "STOCK_MOM_TREND": {"design": None, "holdout": None},
+    "SPY_60_IEF_40": {"design": 7.52, "holdout": 8.69},
 }
 
 
@@ -104,6 +105,8 @@ def plan_weights(key, md, stocks=()):
             return {}
         best = "SPY" if m["SPY"] >= m["EFA"] else "EFA"
         return {best: 1.0} if m[best] > (m["SHY"] or 0.0) else {"IEF": 1.0}
+    if key == "SPY_60_IEF_40":
+        return {"SPY": 0.6, "IEF": 0.4}
     if key == "STOCK_MOM_TREND":
         calm = {s: md.mom(s, 12, 1) for s in stocks if (md.vol(s, 252) or 9) <= VOL_CAP}
         return _trend_or_bonds(md, _ew(_ranked(calm, 10, reverse=True)))
@@ -118,6 +121,7 @@ PLANS = {
     "SECTOR_MOM_TREND": "3 กลุ่มที่วิ่งแรงสุด 12 เดือน (ไม่นับเดือนล่าสุด) + ตัวกรองแนวโน้มเดียวกัน",
     "DUAL_MOMENTUM": "SPY หรือหุ้นต่างประเทศ EFA ตัวที่แรงกว่าใน 12 เดือน ถ้าแพ้เงินสด (SHY) ถือ IEF",
     "STOCK_MOM_TREND": "หุ้นใหญ่ 10 ตัวที่วิ่งแรงสุด 12 เดือน (ตัดตัวผันผวนเกิน 45%/ปี) + ตัวกรองแนวโน้ม",
+    "SPY_60_IEF_40": "SPY 60% + พันธบัตร IEF 40% ปรับกลับทุกเดือน (พอร์ตคลาสสิก)",
 }
 
 
