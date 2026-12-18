@@ -93,6 +93,18 @@ function hoursSinceClose(dStr) {
 
 // v4.18 outside view: long-run base rates next to the short live record, so a bear-heavy month
 // that happened to fall does not read as skill.
+// v4.21: the long-run 3-day base rate of the ticker's state (200-day trend x RSI zone), as a small chip.
+const STATE_TH = { above200: 'เหนือ SMA200', below200: 'ใต้ SMA200', oversold: 'RSI ต่ำ (≤30)', mid: 'RSI กลาง', overbought: 'RSI สูง (≥70)' };
+function stateBaseChip(sb) {
+    if (!sb || !Array.isArray(sb.p_up_3d)) return '';
+    const [t, z] = String(sb.state || '').split('/');
+    const lo = Math.round(Math.min(...sb.p_up_3d) * 100), hi = Math.round(Math.max(...sb.p_up_3d) * 100);
+    const cls = sb.thin ? 'text-slate-500' : lo >= 55 ? 'text-emerald-400' : hi < 50 ? 'text-red-400' : 'text-slate-300';
+    const exc = Array.isArray(sb.excess_vs_spy_pct) ? sb.excess_vs_spy_pct.map(v => (v >= 0 ? '+' : '') + v.toFixed(2) + '%').join(' / ') : '—';
+    const tip = `หุ้นใหญ่ที่อยู่ในสภาพเดียวกัน (${STATE_TH[t] || t} · ${STATE_TH[z] || z}) ราคาขึ้นใน 3 วันกี่ % ช่วง 2012–2020 / 2021–2026 · เฉลี่ยเกิน SPY ${exc} ต่อครั้ง${sb.thin ? ' · ตัวอย่างน้อย อย่าพึ่งมาก' : ''} — เป็นฐานเริ่มต้น ไม่ใช่คำแนะนำ`;
+    return `<span class="text-xs px-2 py-1 bg-slate-950 rounded border border-slate-800 text-slate-400" title="${esc(tip)}">ฐาน 15 ปี: ขึ้น <span class="${cls} font-mono">${lo === hi ? lo : lo + '–' + hi}%</span>${sb.thin ? ' <span class="text-slate-600">(น้อย)</span>' : ''}</span>`;
+}
+
 function baseRateBox() {
     const tr = appData.analysis && appData.analysis.meta && appData.analysis.meta.track_record;
     const br = tr && tr.base_rates, lr = br && br.long_run;
@@ -104,11 +116,13 @@ function baseRateBox() {
         <table class="w-full text-[11px] font-mono"><tbody>
         <tr><td class="py-1 text-slate-400">หุ้นขึ้นใน 3 วัน (2012–2026)</td><td class="text-right text-white">${pctTxt(lr.p_up_3d_stocks)} · ETF ${pctTxt(lr.p_up_3d_etfs)}</td></tr>
         ${ru && ru.p_up_3d != null ? `<tr class="border-t border-slate-800/60"><td class="py-1 text-slate-400">หุ้นใหญ่ 49 ตัว ช่วง ${esc((ru.period || {}).from || '')}–${esc((ru.period || {}).to || '')}</td><td class="text-right text-white">${pctTxt(ru.p_up_3d)}</td></tr>` : ''}
+        ${Array.isArray(lr.last_day_follow_hit) ? `<tr class="border-t border-slate-800/60"><td class="py-1 text-slate-400">ทายตามทิศแท่งล่าสุด ระยะยาว ถูก</td><td class="text-right text-slate-300">${range(lr.last_day_follow_hit)}</td></tr>` : ''}
+        ${isNum(tr.follows_last_day_move_rate) ? `<tr class="border-t border-slate-800/60"><td class="py-1 text-slate-400">AI ทายตามแท่งล่าสุด (ช่วงนี้)</td><td class="text-right text-amber-400">${pctTxt(tr.follows_last_day_move_rate)}</td></tr>` : ''}
         <tr class="border-t border-slate-800/60"><td class="py-1 text-slate-400">กฎทาย bear ระยะยาว ถูก</td><td class="text-right text-red-400">${range(lr.rules_bear_hit)}</td></tr>
         <tr class="border-t border-slate-800/60"><td class="py-1 text-slate-400">AI ทาย bear ช่วงนี้ ถูก</td><td class="text-right text-amber-400">${bb.bear ? `${pctTxt(bb.bear.rate)} (${bb.bear.n})` : '—'}</td></tr>
         <tr class="border-t border-slate-800/60"><td class="py-1 text-slate-400">AI ทาย bull ช่วงนี้ ถูก</td><td class="text-right text-amber-400">${bb.bull ? `${pctTxt(bb.bull.rate)} (${bb.bull.n})` : '—'}</td></tr>
         </tbody></table>
-        <p class="text-[10px] text-slate-500 mt-2">ระยะยาวตลาดมีแนวโน้มขึ้น การทาย bear จึงเริ่มต้นแพ้เหรียญหัวก้อย ถ้า bear ช่วงนี้ถูกมาก ส่วนใหญ่มาจากตลาดลงทั้งกระดาน ไม่ใช่ฝีมือ ระบบจำกัดความมั่นใจของ bear ไว้ไม่เกิน ${esc(br.bear_conf_cap)}% และกฎพื้นฐานไม่ทาย bear แล้ว (ดู scripts/base_rate_study.py)</p>
+        <p class="text-[10px] text-slate-500 mt-2">ระยะยาวตลาดมีแนวโน้มขึ้น การทาย bear จึงเริ่มต้นแพ้เหรียญหัวก้อย ถ้า bear ช่วงนี้ถูกมาก ส่วนใหญ่มาจากตลาดลงทั้งกระดาน ไม่ใช่ฝีมือ ระบบจำกัดความมั่นใจของ bear ไว้ไม่เกิน ${esc(br.bear_conf_cap)}% และกฎพื้นฐานไม่ทาย bear แล้ว ทิศของแท่งวันล่าสุดไม่ได้บอกอะไรเรื่อง 3 วันข้างหน้า (ถูกราวครึ่งเดียว) ส่วนการ์ดหุ้นแต่ละตัวมีชิป "ฐาน 15 ปี" ของสภาพเดียวกัน (ดู scripts/base_rate_study.py)</p>
     </div>`;
 }
 

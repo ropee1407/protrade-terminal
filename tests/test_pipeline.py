@@ -216,6 +216,7 @@ def test_happy_path(sandbox):
     br = meta["track_record"]["base_rates"]  # v4.18: outside view travels with the track record
     assert br["long_run"]["p_up_3d_stocks"] > 0.5 and br["bear_conf_cap"] == 55
     assert br["recent_universe"]["p_up_3d"] is not None
+    assert any((v.get("state_base") or {}).get("state") for v in load("data/analysis.json")["tickers"].values())  # v4.21
     assert all(v["confidence"] <= 55 for v in load("data/analysis.json")["tickers"].values() if v["bias"] == "bear")
     assert "rules_minus_always_bull" in pf["backtest"]["summary"]["uncertainty"]
     assert "uncertainty" in meta["track_record"] and "by_earnings" in meta["track_record"]
@@ -264,7 +265,7 @@ def test_desk_view_reaches_the_prompts(sandbox):
     assert t["SPY"]["beta_60d"] == 1.0
     assert all(isinstance(v["moves_with"], list) for v in t.values())
     meta = load("data/analysis.json")["meta"]
-    assert "today_book" in meta["book_risk"] and meta["prompt_version"] == "v4.12"
+    assert "today_book" in meta["book_risk"] and meta["prompt_version"] == "v4.13"
 
 
 def test_valuation_is_repriced_with_todays_close(sandbox):

@@ -47,7 +47,8 @@ from google import genai
 from google.genai import types
 
 from quant_features import (compute_features, quant_signal, compute_track_record, confidence_cap, score_call,
-                            calibrated_confidence, ticker_record, LONG_RUN, BEAR_CONF_CAP, apply_bear_cap)
+                            calibrated_confidence, ticker_record, LONG_RUN, BEAR_CONF_CAP, apply_bear_cap,
+                            state_base_rate)
 from market_calendar import build_calendar
 from schedule_gate import expected_asof as gate_expected_asof, decide as gate_decide, next_attempt
 from events import fetch_events, earnings_in_window, apply_event_cap, EARNINGS_CONF_CAP
@@ -62,8 +63,8 @@ from desk import (daily_returns as desk_returns, book as desk_book, concentratio
 ET = ZoneInfo("America/New_York")
 BKK = ZoneInfo("Asia/Bangkok")
 DATA_DIR = "data"
-PROMPT_VERSION = "v4.12"
-SYSTEM_VERSION = "v4.20.0-DCA"
+PROMPT_VERSION = "v4.13"
+SYSTEM_VERSION = "v4.21.0-States"
 PRICE_HISTORY_PERIOD = "2y"  # SMA200 + 52-week range, and ~1.7 years of rules backtest after warm-up
 
 TRACK_WINDOW_MONTHS = 12   # track record / confidence cap look back this far
@@ -736,6 +737,7 @@ def main():
             metrics_by_ticker[sym] = {
                 "features": features,
                 "quant": quant,
+                "state_base": state_base_rate(features, rsi14),
                 "status": "ok",
                 "close": round(close_now, 2),
                 "prev_close": round(prev_close, 2),
@@ -1090,6 +1092,7 @@ def main():
                     "yesterday": yesterday_summary.get(sym),
                     "features": m.get("features"),
                     "quant_signal": m.get("quant"),
+                    "state_base_rate": m.get("state_base"),
                     "ticker_track_record": ticker_record(track["by_ticker"].get(sym)),
                     "events": events_by_ticker.get(sym),
                     "rules_backtest_3d": (bt_summary or {}).get("by_ticker", {}).get(sym),
@@ -1143,6 +1146,11 @@ def main():
    ดังนั้น bear ต้องมีเหตุเฉพาะตัวที่ชัด (งบ/แนวทางแย่, ข่าวลบจริงใน events.headlines, หลุดแนวรับพร้อมวอลุ่ม) ไม่ใช่แค่เทรนด์ลงหรือตลาดลง
    ถ้าไม่มีให้เลือก neutral ระบบจำกัด confidence ของ bear ไว้ไม่เกิน {BEAR_CONF_CAP}
    track_record.by_bias มาจากช่วงสั้น ถ้าช่วงนั้นตลาดลง bear จะดูแม่นเกินจริง ห้ามสรุปว่า bear ได้ผลจากตัวเลขนี้
+   tickers[SYM].state_base_rate = ฐานระยะยาวของหุ้นในสภาพเดียวกัน (เหนือ/ใต้ SMA200 x RSI14 ต่ำ ≤30 / กลาง / สูง ≥70)
+   p_up_3d = [2012-2020, 2021-2026] ใช้เป็นจุดเริ่มของความน่าจะเป็น ถ้าทั้งสองช่วง ≥ 0.5 แล้วเลือก bear เหตุผลข้อแรกต้องบอกว่าอะไรต่างจากปกติ
+   ใต้ SMA200 + RSI ≤ 30 ระยะยาวขึ้นใน 3 วัน 58-62% (ทายทิศขึ้นมีฐานดี แต่ไม่ชนะ SPY อย่างมั่นใจ) ส่วน RSI ≥ 70 ไม่ใช่สัญญาณขาย (ยังขึ้นราว 52%)
+   ถ้า thin = true แปลว่าตัวอย่างน้อย อย่าพึ่งตัวเลขนี้มาก
+   ทายตามทิศแท่งวันล่าสุดถูกแค่ 49.9% ทั้งสองช่วง (base_rates.long_run.last_day_follow_hit) ห้ามใช้ทิศแท่งล่าสุดเป็นเหตุผลหลัก
 10. ตอบเป็น JSON ล้วน โดยมี key เป็นชื่อหุ้นทุกตัวใน {batch_syms} (horizon ต้องเป็น 1d, 3d, หรือ 5d):
 {{
   "TICKER": {{
@@ -1229,6 +1237,7 @@ def main():
                     "horizon": horizon,
                     "features": m.get("features"),
                     "quant": m.get("quant"),
+                    "state_base": m.get("state_base"),
                     "rsi14": m["rsi14"],
                     "pct_change": m["pct_change"],
                     "vol_ratio_20d": m["vol_ratio_20d"],

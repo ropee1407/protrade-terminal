@@ -139,3 +139,17 @@ def test_bear_cap_only_touches_bear_calls():
     assert apply_bear_cap(80, "bull") == 80 and apply_bear_cap(80, "neutral") == 80
     # the cap is justified only while long-run bear hit rates stay at or below it
     assert max(LONG_RUN["rules_bear_hit"]) * 100 <= BEAR_CONF_CAP
+
+
+def test_state_base_rate_lookup():
+    from quant_features import market_state, state_base_rate, STATE_BASE_RATES, LONG_RUN
+    assert market_state(-3.0, 25) == "below200/oversold"
+    assert market_state(2.0, 50) == "above200/mid" and market_state(2.0, 70) == "above200/overbought"
+    assert market_state(None, 50) is None and state_base_rate({}, 50) is None
+    sb = state_base_rate({"dist_sma200_atr": -6.4}, 28.0)
+    assert sb["state"] == "below200/oversold" and sb["thin"] is False and min(sb["p_up_3d"]) > 0.55
+    assert state_base_rate({"dist_sma200_atr": 1.0}, 75)["thin"] is False
+    assert state_base_rate({"dist_sma200_atr": -1.0}, 75)["thin"] is True  # tiny sample is flagged
+    for row in STATE_BASE_RATES.values():  # every row carries both halves
+        assert len(row["p_up_3d"]) == len(row["excess_vs_spy_pct"]) == len(row["n"]) == 2
+    assert LONG_RUN["last_day_follow_hit"] == [0.499, 0.499]

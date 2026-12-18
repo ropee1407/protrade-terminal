@@ -1,5 +1,5 @@
 {
-  "version": "v4.20.0",
+  "version": "v4.21.0",
   "flags": {
     "disclaimer_footer": true
   },
@@ -60,9 +60,22 @@
     "partsBehind",
     "baseRateBox",
     "renderForward",
-    "dcaSection"
+    "dcaSection",
+    "stateBaseChip"
   ],
   "entries": [
+    {
+      "date": "2026-12-18",
+      "version": "v4.21.0",
+      "changed": [
+        "scripts/quant_features.py (STATE_BASE_RATES: long-run 3-day up-rate and excess vs SPY for 6 states, 200-day trend x RSI14 zone, both halves; state_base_rate(); LONG_RUN.last_day_follow_hit)",
+        "scripts/run_protrade.py (each ticker carries state_base, sent to the AI as state_base_rate; prompt v4.13: start from the state rate, explain any bear call against a >50% base, never use the last day's direction as the main reason)",
+        "scripts/base_rate_study.py (--states prints the per-state table; follow-the-last-day signal added)",
+        "js/core.js + js/overview.js (ticker card chip 'ฐาน 15 ปี'; outside-view box shows the long-run hit of following the last day vs how often the AI does it)",
+        "tests (state lookup, thin flag, pipeline carries state_base, prompt v4.13)"
+      ],
+      "why": "On 2026-12-17 the AI was neutral on all 13 names, and over the record it followed the last day's move 62% of the time. A pre-registered test of 8 short rules on 49 large US stocks (2012-2020 vs 2021-2026) found none that beat SPY in both halves, and following the last day was right 49.9% in both. What did hold in both halves is the per-state base rate (e.g. oversold below the 200-day average rose over 3 days 58-62% of the time, overbought still rose ~52%), so the AI now starts each name from that outside view instead of from yesterday's candle. Better calibrated direction calls, not a claim to beat SPY."
+    },
     {
       "date": "2026-12-18",
       "version": "v4.20.0",

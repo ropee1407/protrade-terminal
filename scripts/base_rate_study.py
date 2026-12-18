@@ -7,10 +7,15 @@ Two periods are reported separately so a result has to hold in both.
 
     python scripts/base_rate_study.py            # prints the tables
     python scripts/base_rate_study.py --years 10
+    python scripts/base_rate_study.py --states   # also the per-state table behind STATE_BASE_RATES (v4.21)
 
 Findings on 2026-12-17 (49 tickers): stocks rose over 3 days 54% of the time, ETFs 58%; rule bear calls
 were right 43-47% and lost money in both periods, even below the 200-day average; rule bull calls were
 right 53-56%. Close-to-close, no costs, today's survivors only. Indicative, not advice.
+
+v4.21 (2026-12-18): following the last day's move was right 49.9% in both halves. A pre-registered set of 8
+short rules (fade/follow big moves, oversold bounces, RSI2) found none that beat SPY in both halves; the
+per-state table (200-day trend x RSI14 zone) became quant_features.STATE_BASE_RATES.
 """
 import argparse
 import json
@@ -56,12 +61,19 @@ def signals(frames):
             "rules": rules,
             "sma200": np.sign(c - c.rolling(200).mean()),
             "rev5": -np.sign(c / c.shift(5) - 1),
+            "follow1": np.sign(c.diff()),
             "rev5_vs_spy": -np.sign((c / c.shift(5) - 1) - spy_r5.reindex(c.index)),
         }).iloc[200:].dropna()
         d["bear_below_sma200"] = np.where(d["sma200"] < 0, -1, 0)
         s20, s50 = c.rolling(20).mean().reindex(d.index), c.rolling(50).mean().reindex(d.index)
         d["downtrend_bear"] = np.where((c.reindex(d.index) < s50) & (s20 < s50), -1, 0)  # the pre-v4.18 bear rule
         d["ticker"] = s
+        delta = c.diff()
+        up = delta.clip(lower=0).ewm(alpha=1 / 14, adjust=False).mean()
+        dn = (-delta.clip(upper=0)).ewm(alpha=1 / 14, adjust=False).mean()
+        r14 = (100 - 100 / (1 + up / dn)).reindex(d.index)
+        d["state"] = np.where(d["sma200"] > 0, "above200", "below200")
+        d["state"] = d["state"] + "/" + np.where(r14 <= 30, "oversold", np.where(r14 >= 70, "overbought", "mid"))
         rows.append(d)
     out = pd.concat(rows)
     out["excess"] = out["fwd"] - out["spy_fwd"]
@@ -81,6 +93,7 @@ def score(P, sig, only=None):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--years", type=int, default=15)
+    ap.add_argument("--states", action="store_true")
     a = ap.parse_args()
     D = signals(load(a.years))
     split = 2021
@@ -88,10 +101,15 @@ def main():
         print(f"\n== {name}: {P.index.min().date()} .. {P.index.max().date()}, {P.ticker.nunique()} tickers")
         print("  P(up 3d) stocks", round(float((P[~P.ticker.isin(ETFS)].fwd > 0).mean()), 3),
               "ETFs", round(float((P[P.ticker.isin(ETFS)].fwd > 0).mean()), 3))
-        for sig in ("always_bull", "rules", "sma200", "rev5", "rev5_vs_spy", "bear_below_sma200", "downtrend_bear"):
+        for sig in ("always_bull", "rules", "sma200", "rev5", "rev5_vs_spy", "follow1", "bear_below_sma200", "downtrend_bear"):
             print(f"  {sig:<18}", score(P, sig))
         print(f"  {'rules bull only':<18}", score(P, "rules", 1))
         print(f"  {'rules bear only':<18}", score(P, "rules", -1))
+        if a.states:
+            st = P[~P.ticker.isin(ETFS)].groupby("state").agg(
+                n=("fwd", "size"), p_up=("fwd", lambda x: round(float((x > 0).mean()), 3)),
+                excess_pct=("excess", lambda x: round(float(x.mean() * 100), 3)))
+            print(st.to_string())
 
 
 if __name__ == "__main__":

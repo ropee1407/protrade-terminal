@@ -32,8 +32,41 @@ LONG_RUN = {
     "rules_bull_hit": [0.531, 0.555],
     "rules_bear_hit": [0.427, 0.461],
     "bear_below_sma200_hit": [0.43, 0.473],
+    # v4.21: calling the next 3 days in the direction of the last day's move was a coin flip in both halves.
+    "last_day_follow_hit": [0.499, 0.499],
 }
 BEAR_CONF_CAP = 55
+
+# v4.21 per-state outside view (stocks only, base_rate_study.py --states, Wilder RSI14, 3-day close-to-close,
+# [2012-2020, 2021-2026]). Read: "stocks in this state rose over the next 3 days this often". Oversold below
+# the 200-day average rose most often (58-62%) but did not beat SPY reliably; overbought was not a sell signal.
+STATE_BASE_RATES = {
+    "above200/oversold":   {"p_up_3d": [0.630, 0.584], "excess_vs_spy_pct": [0.494, -0.004], "n": [265, 267]},
+    "above200/mid":        {"p_up_3d": [0.556, 0.535], "excess_vs_spy_pct": [0.067, 0.050], "n": [59507, 37670]},
+    "above200/overbought": {"p_up_3d": [0.515, 0.527], "excess_vs_spy_pct": [-0.012, 0.140], "n": [7645, 5226]},
+    "below200/oversold":   {"p_up_3d": [0.621, 0.579], "excess_vs_spy_pct": [0.334, 0.105], "n": [1619, 1772]},
+    "below200/mid":        {"p_up_3d": [0.559, 0.518], "excess_vs_spy_pct": [0.072, -0.004], "n": [19268, 20320]},
+    "below200/overbought": {"p_up_3d": [0.482, 0.406], "excess_vs_spy_pct": [-0.371, -0.281], "n": [85, 143]},
+}
+STATE_MIN_N = 500  # below this in either half the state rate is shown but flagged thin
+
+
+def market_state(dist_sma200_atr, rsi14):
+    """'above200|below200' / 'oversold|mid|overbought' (RSI14 <=30 / >=70), or None without 200 days."""
+    if dist_sma200_atr is None or rsi14 is None:
+        return None
+    trend = "above200" if dist_sma200_atr > 0 else "below200"
+    zone = "oversold" if rsi14 <= 30 else "overbought" if rsi14 >= 70 else "mid"
+    return f"{trend}/{zone}"
+
+
+def state_base_rate(features, rsi14):
+    """The long-run 3-day base rate for the ticker's current state, for the AI and the ticker card."""
+    key = market_state((features or {}).get("dist_sma200_atr"), rsi14)
+    if key not in STATE_BASE_RATES:
+        return None
+    row = STATE_BASE_RATES[key]
+    return {"state": key, **row, "thin": min(row["n"]) < STATE_MIN_N}
 
 
 def apply_bear_cap(conf, bias, cap=BEAR_CONF_CAP):
