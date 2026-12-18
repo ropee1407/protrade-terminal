@@ -1,5 +1,5 @@
 {
-  "version": "v4.23.0",
+  "version": "v4.24.0",
   "flags": {
     "disclaimer_footer": true
   },
@@ -28,7 +28,8 @@
     "value-method",
     "value-backtest",
     "forward-output",
-    "score-brief"
+    "score-brief",
+    "value-brief"
   ],
   "required_functions": [
     "loadData",
@@ -67,9 +68,21 @@
     "scoreBrief",
     "kpiTile",
     "insightBrief",
-    "priceLevels"
+    "priceLevels",
+    "valueBrief",
+    "valueStockTiles"
   ],
   "entries": [
+    {
+      "date": "2026-12-18",
+      "version": "v4.24.0",
+      "changed": [
+        "js/brief.js (valueBrief: the Value tab opens with what the screen found today, e.g. which names trade more than 30% below fair value and whether they pass the quality checks, 4 numbers (how many pass the bar, how many trade below value, the biggest discount, SPY earnings yield vs the 10-year bond) and jump links; valueStockTiles: price, fair value with its bad-good range, discount and the buy-below price at the top of one stock's detail)",
+        "js/value.js (table card renamed 'ตารางมูลค่าทุกตัว', its green 'cheap' box moved into the brief, sticky ticker column, clearer column names; detail opens with the 4 numbers and a heading over the range bar)",
+        "index.html (value-brief container)"
+      ],
+      "why": "The Value tab opened straight into a 12-column table of DCF numbers. Like the other tabs it now says the result first in plain Thai, with the warning that cheap is not enough without quality, and keeps the full table and method one click away."
+    },
     {
       "date": "2026-12-18",
       "version": "v4.23.0",

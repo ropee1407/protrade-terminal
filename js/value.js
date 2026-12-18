@@ -33,14 +33,20 @@ function renderValue() {
     const o = $('#value-output'), dt = $('#value-detail');
     if (!o) return;
     const V = appData.valuation;
-    const head = '<h3 class="text-lg font-bold text-white flex items-center gap-2 mb-1"><i class="ph-fill ph-scales text-emerald-400"></i> มูลค่าที่แท้จริง (Value Investor)</h3>';
+    const head = '<h3 class="section-h"><i class="ph-fill ph-scales text-emerald-400"></i> ตารางมูลค่าทุกตัว</h3>';
     renderValueBacktest();
+    const vb = $('#value-brief');
+    if (vb) {
+        vb.innerHTML = V && V.tickers ? valueBrief(V) : '';
+        bindJumps(vb);
+        const mj = vb.querySelector('[data-jump="value-method"]');
+        if (mj) mj.onclick = () => { const d = $('#value-method details'); d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+    }
     if (!V || !V.tickers) { o.innerHTML = head + '<p class="text-sm text-slate-500 py-4">จะมีข้อมูลหลัง workflow รายสัปดาห์ (ProTrade Weekly Fundamentals) รันครั้งแรก</p>'; dt.innerHTML = ''; return; }
     const bar = V.mos_bar_pct || 30;
     const T = Object.entries(V.tickers);
     const stocks = T.filter(([, x]) => x.kind === 'stock').sort((a, b) => (b[1].margin_of_safety_pct ?? -1e9) - (a[1].margin_of_safety_pct ?? -1e9));
     const na = T.filter(([, x]) => x.kind === 'na'), etfs = T.filter(([, x]) => x.kind === 'etf');
-    const cheap = stocks.filter(([, x]) => x.margin_of_safety_pct >= bar).map(([s]) => s);
     const mosCls = m => !isNum(m) ? 'text-slate-500' : m >= bar ? 'text-emerald-400 font-bold' : m >= 0 ? 'text-emerald-300' : m >= -10 ? 'text-amber-300' : 'text-red-400';
     const checks = x => { const c = x.checks || {}; const n = ['roe_15', 'debt_3y', 'always_positive', 'no_dilution'].filter(k => c[k]).length; return `<span class="${n >= 3 ? 'text-emerald-400' : n === 2 ? 'text-amber-300' : 'text-red-400'}">${n}/4</span>`; };
     const yCls = y => !isNum(y) ? 'text-slate-500' : y >= 8 ? 'text-emerald-400 font-bold' : y >= 5 ? 'text-emerald-300' : y >= 3 ? 'text-slate-300' : y >= 0 ? 'text-amber-300' : 'text-red-400 font-bold';
@@ -52,7 +58,7 @@ function renderValue() {
         return `<td class="text-right ${cls}">${txt}</td><td class="text-right text-slate-400">${isNum(h) ? h.toFixed(1) + '%' : '—'}</td>`;
     };
     const rows = stocks.map(([s, x]) => `<tr data-v="${esc(s)}" class="border-t border-slate-800 hover:bg-slate-800/40 cursor-pointer ${s === cur ? 'bg-emerald-600/10' : ''}">
-            <td class="py-2 pr-3 font-bold text-white">${esc(s)}${x.cyclical ? ' <i class="ph-fill ph-arrows-clockwise text-amber-400" title="กำไรเจ้าของเคยติดลบ: ธุรกิจวัฏจักร"></i>' : ''}</td>
+            <td class="py-2.5 pr-3 font-bold text-white sticky left-0 z-10 bg-slate-900">${esc(s)}${x.cyclical ? ' <i class="ph-fill ph-arrows-clockwise text-amber-400" title="กำไรเจ้าของเคยติดลบ: ธุรกิจวัฏจักร"></i>' : ''}</td>
             <td class="text-right text-slate-200">${money(x.price)}</td>
             ${yCell(x)}
             <td class="text-right text-slate-400">${money(x.fair_value.bear)} / <span class="text-emerald-300 font-bold">${money(x.fair_value.base)}</span> / ${money(x.fair_value.bull)}</td>
@@ -63,13 +69,13 @@ function renderValue() {
             <td class="text-right text-slate-300">${money(x.graham)}</td>
             <td class="text-right text-slate-400">${isNum(x.pe) ? x.pe.toFixed(1) : '—'}</td>
             <td class="text-right">${checks(x)}</td></tr>`).join('');
-    const naRows = na.map(([s, x]) => `<tr data-v="${esc(s)}" class="border-t border-slate-800 hover:bg-slate-800/40 cursor-pointer"><td class="py-2 pr-3 font-bold text-white">${esc(s)}</td><td class="text-right text-slate-200">${money(x.price)}</td>${yCell(x)}<td colspan="9" class="pl-3 text-amber-300/90 font-sans">${esc(x.reason)}${isNum(x.cash_runway_years) ? ` · เงินสดพอเผาได้อีก ~${x.cash_runway_years} ปี` : ''}${isNum(x.pb) ? ` · P/B ${x.pb}` : ''}</td></tr>`).join('');
+    const naRows = na.map(([s, x]) => `<tr data-v="${esc(s)}" class="border-t border-slate-800 hover:bg-slate-800/40 cursor-pointer"><td class="py-2.5 pr-3 font-bold text-white sticky left-0 z-10 bg-slate-900">${esc(s)}</td><td class="text-right text-slate-200">${money(x.price)}</td>${yCell(x)}<td colspan="9" class="pl-3 text-amber-300/90 font-sans">${esc(x.reason)}${isNum(x.cash_runway_years) ? ` · เงินสดพอเผาได้อีก ~${x.cash_runway_years} ปี` : ''}${isNum(x.pb) ? ` · P/B ${x.pb}` : ''}</td></tr>`).join('');
     const etfRows = etfs.map(([s, x]) => `<tr class="border-t border-slate-800"><td class="py-1.5 pr-3 font-bold text-white">${esc(s)}</td><td class="text-right text-slate-300">${isNum(x.pe) ? x.pe.toFixed(1) : '—'}</td><td class="text-right text-slate-200">${isNum(x.earnings_yield_pct) ? x.earnings_yield_pct.toFixed(2) + '%' : '—'}</td><td class="text-right text-slate-400">${isNum(x.dividend_yield_pct) ? x.dividend_yield_pct.toFixed(2) + '%' : '—'}</td><td class="text-right ${isNum(x.spread_vs_10y_pct) ? (x.spread_vs_10y_pct >= 0 ? 'text-emerald-400' : 'text-red-400') : 'text-slate-500'}">${isNum(x.spread_vs_10y_pct) ? sgn(x.spread_vs_10y_pct) : '—'}</td></tr>`).join('');
     const th = (l, t = '') => `<th class="text-right font-normal pl-3" title="${t}">${l}</th>`;
     o.innerHTML = head + `<p class="text-xs text-slate-500 mb-3">คำนวณจากงบการเงินจริง ไม่ใช่ AI · ราคา ณ ${esc(V.asof || '—')} · งบดึงเมื่อ ${esc((V.fundamentals_fetched_at || '').slice(0, 10) || '—')} · ${isNum(V.discount_pct) ? `อัตราคิดลด ${V.discount_pct}% เท่ากันทุกตัว (ผลตอบแทนที่ต้องการต่อปี)` : `อัตราคิดลด = พันธบัตรสหรัฐ 10 ปี ${isNum(V.risk_free_pct) ? V.risk_free_pct.toFixed(2) : '—'}% + beta × ${V.erp_pct}%`} · <button type="button" id="value-method-link" class="text-emerald-300 underline hover:text-emerald-200">วิธีคำนวณ</button></p>
-        <div class="p-3 rounded border text-xs mb-4 ${cheap.length ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200' : 'border-slate-700 bg-slate-950 text-slate-300'}"><i class="ph-fill ph-magnifying-glass mr-1"></i>${cheap.length ? `ราคาต่ำกว่ามูลค่ากลางเกิน ${bar}% (margin of safety แบบ VI): <b>${cheap.map(esc).join(', ')}</b>` : `ยังไม่มีหุ้นตัวไหนที่ราคาต่ำกว่ามูลค่ากลางเกิน ${bar}%`} · จาก ${stocks.length} ตัวที่ประเมินได้${na.length ? ` (${na.length} ตัวประเมินไม่ได้)` : ''}</div>
-        <div class="overflow-x-auto"><table class="w-full text-xs font-mono whitespace-nowrap"><thead class="text-slate-500"><tr>
-            <th class="text-left font-normal pr-3">หุ้น</th>${th('ราคา')}${th('Yield', 'cash-flow yield = กำไรเจ้าของปีล่าสุด ÷ มูลค่าตลาด (ผลตอบแทนเป็นเงินสดถ้าธุรกิจไม่โตเลย)')}${th('มูลค่า แย่ / กลาง / ดี', 'DCF จากกระแสเงินสดของเจ้าของ 3 กรณีการเติบโต')}${th('MoS', 'margin of safety = (มูลค่ากลาง − ราคา) ÷ มูลค่ากลาง')}${th('ซื้อได้ต่ำกว่า', 'มูลค่ากลาง × (1 − ' + bar + '%)')}${th('ราคาสะท้อนการเติบโต', 'reverse DCF: กำไรเจ้าของต้องโตปีละเท่าไรใน 5 ปีแรก ถ้าซื้อวันนี้แล้วจะได้ผลตอบแทนเท่าอัตราคิดลด')}${th('โตจริง 3 ปี', 'รายได้โตเฉลี่ยต่อปี 3 ปีล่าสุด')}${th('EPV ไม่โต', 'มูลค่าถ้าไม่โตเลย: กำไรเจ้าของเฉลี่ย 3 ปี ÷ อัตราคิดลด + เงินสด − หนี้')}${th('Graham', '√(22.5 × EPS × มูลค่าทางบัญชีต่อหุ้น)')}${th('P/E')}${th('คุณภาพ', 'ROE ≥ 15%, หนี้สุทธิ ≤ 3 ปีของกำไร, กำไรเจ้าของบวกทุกปี, ไม่เพิ่มหุ้นเกิน 2%')}
+        <p class="text-xs text-slate-400 mb-3">เรียงจากส่วนลดมากไปน้อย · ${stocks.length} ตัวที่ประเมินได้${na.length ? ` · ${na.length} ตัวประเมินไม่ได้` : ''} · คลิกแถวเพื่อดูรายละเอียด · ชี้ที่หัวคอลัมน์เพื่อดูความหมาย</p>
+        <div class="overflow-x-auto"><table class="w-full text-xs font-mono whitespace-nowrap"><thead class="text-slate-400 font-sans"><tr>
+            <th class="text-left font-normal pr-3 sticky left-0 z-10 bg-slate-900">หุ้น</th>${th('ราคา')}${th('Yield เงินสด', 'cash-flow yield = กำไรเจ้าของปีล่าสุด ÷ มูลค่าตลาด (ผลตอบแทนเป็นเงินสดถ้าธุรกิจไม่โตเลย)')}${th('มูลค่า แย่ / กลาง / ดี', 'DCF จากกระแสเงินสดของเจ้าของ 3 กรณีการเติบโต')}${th('ส่วนลด (MoS)', 'margin of safety = (มูลค่ากลาง − ราคา) ÷ มูลค่ากลาง')}${th('ซื้อได้ต่ำกว่า', 'มูลค่ากลาง × (1 − ' + bar + '%)')}${th('ราคาสะท้อนการเติบโต', 'reverse DCF: กำไรเจ้าของต้องโตปีละเท่าไรใน 5 ปีแรก ถ้าซื้อวันนี้แล้วจะได้ผลตอบแทนเท่าอัตราคิดลด')}${th('โตจริง 3 ปี', 'รายได้โตเฉลี่ยต่อปี 3 ปีล่าสุด')}${th('EPV ไม่โต', 'มูลค่าถ้าไม่โตเลย: กำไรเจ้าของเฉลี่ย 3 ปี ÷ อัตราคิดลด + เงินสด − หนี้')}${th('Graham', '√(22.5 × EPS × มูลค่าทางบัญชีต่อหุ้น)')}${th('P/E')}${th('คุณภาพ', 'ROE ≥ 15%, หนี้สุทธิ ≤ 3 ปีของกำไร, กำไรเจ้าของบวกทุกปี, ไม่เพิ่มหุ้นเกิน 2%')}
         </tr></thead><tbody>${rows}${naRows}</tbody></table></div>
         <p class="text-[10px] text-slate-500 mt-2">คลิกแถวเพื่อดูรายละเอียด · <i class="ph-fill ph-arrows-clockwise text-amber-400"></i> = ธุรกิจวัฏจักร (กำไรปีล่าสุดอาจเป็นจุดสูงสุด ดู EPV ประกอบ) · ราคาสะท้อนการเติบโตสีแดง = ต้องโตสูงกว่าที่บริษัทเคยทำได้เกิน 5 จุด · Yield = กำไรเจ้าของ ÷ มูลค่าตลาด${(() => { const fb = ((appData.valueBacktest || {}).fcf_bands || {})['5']; return fb && fb.length ? ` (ย้อนหลัง: yield ${esc(fb[0].bucket)} ชนะ SPY ใน 5 ปี ${fb[0].beat_spy_pct}% ของครั้ง · ติดลบ ${fb[fb.length - 1].beat_spy_pct}%)` : ''; })()}</p>
         ${etfRows ? `<h4 class="text-sm font-bold text-slate-200 mt-6 mb-1">ETF / ดัชนี: เทียบผลตอบแทนจากกำไรกับพันธบัตร</h4>
@@ -88,7 +94,7 @@ function renderValue() {
 
 function valueDetail(sym, x, bar) {
     if (!x) return `<p class="text-sm text-slate-500">${esc(sym)} ไม่อยู่ในรายการประเมินมูลค่า (เฉพาะ watchlist หลัก)</p>`;
-    const title = `<h3 class="text-lg font-bold text-white mb-1">${esc(sym)} <span class="text-sm font-normal text-slate-400">${esc(x.name || '')}</span></h3>`;
+    const title = `<div class="eyebrow">รายละเอียดรายตัว · คลิกแถวในตารางด้านบนเพื่อเปลี่ยนหุ้น</div><h3 class="text-xl font-bold text-white mt-1 mb-2">${esc(sym)} <span class="text-sm font-normal text-slate-400">${esc(x.name || '')}</span></h3>`;
     if (x.kind === 'etf') return title + `<p class="text-sm text-slate-300">ETF: P/E ${isNum(x.pe) ? x.pe.toFixed(1) : '—'} · earnings yield ${isNum(x.earnings_yield_pct) ? x.earnings_yield_pct.toFixed(2) : '—'}% เทียบพันธบัตร 10 ปี ${isNum(x.spread_vs_10y_pct) ? sgn(x.spread_vs_10y_pct) : '—'} — ไม่คำนวณมูลค่าที่แท้จริงรายตัวสำหรับ ETF</p>`;
     if (x.kind === 'na') return title + `<p class="text-sm text-amber-300">${esc(x.reason)}</p>${isNum(x.cash_runway_years) ? `<p class="text-xs text-slate-400 mt-1">เงินสดพอเผาได้อีก ~${x.cash_runway_years} ปีที่อัตราเผาปีล่าสุด${isNum(x.pb) ? ` · P/B ${x.pb}` : ''} — นักลงทุน VI มักรอจนกว่าจะมีกระแสเงินสดเป็นบวก</p>` : ''}`;
     const a = x.assumptions, q = x.quality, c = x.checks;
@@ -99,7 +105,9 @@ function valueDetail(sym, x, bar) {
     const grid = `<table class="text-xs font-mono mt-2"><thead><tr><th class="text-left text-slate-500 font-normal pr-3">อัตราคิดลด \\ การเติบโต</th>${sens.growth_pct.map(v => `<th class="text-right text-slate-400 font-normal px-3">${v}%</th>`).join('')}</tr></thead><tbody>${sens.values.map((row, i) => `<tr><td class="text-slate-400 pr-3">${sens.discount_pct[i]}%</td>${row.map((v, j) => `<td class="text-right px-3 py-1 ${isNum(v) && v >= x.price ? 'text-emerald-400' : 'text-red-400'} ${i === 1 && j === 1 ? 'font-bold underline' : ''}">${money(v)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
     const ck = (ok, txt) => `<li class="${ok ? 'text-emerald-300' : 'text-red-300'}"><i class="ph-bold ${ok ? 'ph-check' : 'ph-x'} mr-1"></i>${txt}</li>`;
     const fxNote = a.financial_currency && x.currency && a.financial_currency !== x.currency ? ` · งบเป็น ${esc(a.financial_currency)} แปลงเป็น ${esc(x.currency)} ที่ ${a.fx_to_trading}` : '';
-    return title + `<div class="inline-block px-2 py-1 rounded border text-xs ${vc}">${vl} · MoS ${sgn(x.margin_of_safety_pct, 0)}</div>
+    return title + `<div class="inline-block px-2.5 py-1 rounded-full border text-xs ${vc}">${vl}</div>
+        ${valueStockTiles(x, bar)}
+        <h4 class="section-h mt-6">ราคาอยู่ตรงไหนเทียบกับมูลค่า</h4>
         ${valueRange(x, bar)}
         ${valueHistory(x.margin_of_safety_pct)}
         ${story ? `<p class="text-sm text-slate-200 mt-4">${story}</p>` : ''}

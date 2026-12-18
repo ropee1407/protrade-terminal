@@ -204,3 +204,56 @@ function priceLevels(data) {
         </div>${bar}
     </div>`;
 }
+
+// v4.24: the Value (VI) tab gets the same treatment: what the screen found today, then the table and the detail.
+const VALUE_JUMPS = [['value-output', 'ตารางทุกตัว'], ['value-detail', 'รายละเอียดรายตัว'], ['value-backtest', 'ย้อนหลังได้ผลไหม'], ['value-method', 'วิธีคำนวณ']];
+
+function valueBrief(V) {
+    const bar = V.mos_bar_pct || 30;
+    const T = Object.entries(V.tickers || {});
+    const stocks = T.filter(([, x]) => x.kind === 'stock' && isNum(x.margin_of_safety_pct));
+    const cheap = stocks.filter(([, x]) => x.margin_of_safety_pct >= bar).sort((a, b) => b[1].margin_of_safety_pct - a[1].margin_of_safety_pct);
+    const below = stocks.filter(([, x]) => x.margin_of_safety_pct >= 0);
+    const qn = x => Object.values(x.checks || {}).filter(Boolean).length;
+    const goodQ = stocks.filter(([, x]) => qn(x) >= 3);
+    const best = stocks.slice().sort((a, b) => b[1].margin_of_safety_pct - a[1].margin_of_safety_pct)[0];
+    const spy = (V.tickers || {}).SPY;
+    const head = cheap.length
+        ? [`${cheap.length} ตัวราคาต่ำกว่ามูลค่าเกิน ${bar}%: ${cheap.map(([s]) => esc(s)).join(', ')}`, 'good']
+        : [`ยังไม่มีหุ้นที่ถูกพอตามเกณฑ์ VI (ต่ำกว่ามูลค่าเกิน ${bar}%)`, 'warn'];
+    const cheapQ = cheap.filter(([, x]) => qn(x) < 3).map(([s]) => s);
+    const sub = cheap.length
+        ? `ราคาถูกยังไม่พอ ต้องดูคุณภาพธุรกิจด้วย${cheapQ.length ? ` · ${cheapQ.map(esc).join(', ')} ผ่านเกณฑ์คุณภาพไม่ถึง 3/4 ข้อ ระวังหุ้นที่ถูกเพราะมีเหตุผล` : ''}`
+        : 'นักลงทุนแบบ VI จะรอจนราคาต่ำกว่ามูลค่ามากพอ เพื่อเผื่อความผิดพลาดของการประเมิน';
+    const tiles = [
+        kpiTile('ถูกพอตามเกณฑ์', `${cheap.length}/${stocks.length}`, `ราคาต่ำกว่ามูลค่ากลางเกิน ${bar}%`, cheap.length ? 'good' : 'neutral'),
+        kpiTile('ราคาต่ำกว่ามูลค่า', `${below.length}/${stocks.length}`, 'มีส่วนลดบ้าง แต่ไม่ถึงเกณฑ์ก็นับ', 'neutral'),
+        kpiTile('ส่วนลดมากที่สุด', best ? esc(best[0]) : '—', best ? `ต่ำกว่ามูลค่า ${sgn(best[1].margin_of_safety_pct, 0)} · คุณภาพ ${qn(best[1])}/4` : '—', best && best[1].margin_of_safety_pct >= bar ? 'good' : 'neutral'),
+        spy && isNum(spy.spread_vs_10y_pct)
+            ? kpiTile('SPY เทียบพันธบัตร', sgn(spy.spread_vs_10y_pct), `ผลตอบแทนจากกำไร ${isNum(spy.earnings_yield_pct) ? spy.earnings_yield_pct.toFixed(2) + '%' : '—'} เทียบพันธบัตร 10 ปี`,
+                spy.spread_vs_10y_pct >= 0 ? 'good' : 'bad', 'ติดลบ = กำไรของตลาดให้ผลตอบแทนน้อยกว่าดอกเบี้ยไร้ความเสี่ยง (ตลาดแพงเมื่อเทียบกับดอกเบี้ย)')
+            : kpiTile('คุณภาพผ่าน 3/4 ข้อขึ้นไป', `${goodQ.length}/${stocks.length}`, 'ROE, หนี้, กำไรสม่ำเสมอ, ไม่เพิ่มหุ้น', 'neutral')
+    ].join('');
+    const jumps = VALUE_JUMPS.map(([id, l]) => `<button type="button" class="jump" data-jump="${id}">${l}</button>`).join('');
+    return `<div class="card brief p-5 lg:p-6">
+        <div class="eyebrow">สรุปมูลค่า VI · ราคา ณ ${thaiDate(V.asof)} · คำนวณจากงบการเงินจริง ไม่ใช่ AI</div>
+        <h2 class="text-xl lg:text-2xl font-bold mt-1 ${TONE[head[1]]}">${head[0]}</h2>
+        <p class="text-sm text-slate-300 mt-1 max-w-4xl">${sub}</p>
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-4">${tiles}</div>
+        <div class="flex flex-wrap gap-2 mt-4"><span class="text-xs text-slate-400 self-center mr-1">ไปที่:</span>${jumps}</div>
+    </div>`;
+}
+
+// Four numbers at the top of one stock's valuation: price, fair value range, discount, and the buy-below price.
+function valueStockTiles(x, bar) {
+    const fv = x.fair_value || {}, m = x.margin_of_safety_pct, buy = isNum(fv.base) ? fv.base * (1 - bar / 100) : null;
+    const qn = Object.values(x.checks || {}).filter(Boolean).length;
+    return `<div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-4">
+        ${kpiTile('ราคาวันนี้', money(x.price), `P/E ${isNum(x.pe) ? x.pe.toFixed(1) : '—'} · คุณภาพ ${qn}/4`, 'neutral')}
+        ${kpiTile('มูลค่าที่แท้จริง', money(fv.base), `ช่วง ${money(fv.bear)} – ${money(fv.bull)} (กรณีแย่–ดี)`, 'neutral', 'DCF จากกระแสเงินสดของเจ้าของ 3 กรณีการเติบโต')}
+        ${kpiTile('ส่วนลด (MoS)', isNum(m) ? sgn(m, 0) : '—', isNum(m) ? (m >= bar ? `ผ่านเกณฑ์ ${bar}%` : m >= 0 ? `ยังไม่ถึงเกณฑ์ ${bar}%` : 'ราคาสูงกว่ามูลค่า') : '',
+            !isNum(m) ? 'neutral' : m >= bar ? 'good' : m >= 0 ? 'warn' : 'bad', 'margin of safety = (มูลค่ากลาง − ราคา) ÷ มูลค่ากลาง')}
+        ${kpiTile('ซื้อได้ต่ำกว่า', money(buy), isNum(buy) && isNum(x.price) ? `ราคาต้องลงอีก ${x.price > buy ? sgn((buy / x.price - 1) * 100, 0) : '0% (ถึงแล้ว)'}` : '', isNum(buy) && x.price <= buy ? 'good' : 'neutral',
+            `มูลค่ากลาง × (1 − ${bar}%) เผื่อความผิดพลาดของการประเมิน`)}
+    </div>`;
+}
