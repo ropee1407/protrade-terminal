@@ -1,5 +1,5 @@
 {
-  "version": "v4.31.0",
+  "version": "v4.32.0",
   "flags": {
     "disclaimer_footer": true
   },
@@ -86,6 +86,17 @@
     "leaderboard"
   ],
   "entries": [
+    {
+      "date": "2026-12-19",
+      "version": "v4.32.0",
+      "changed": [
+        "scripts/quant_features.py (bear_guard: max p_up < 0.5 in both halves, thin states judged by direction; BEAR_GUARD_CHECK replay result)",
+        "scripts/run_protrade.py (prompt wording; base_rates.bear_guard_check; SYSTEM_VERSION v4.32.0-BearGuard2)",
+        "js/score.js (payoff table shows the replay result)",
+        "tests (thin-state cases)"
+      ],
+      "why": "Replaying the bear guard on the 90 stored AI bear calls (states rebuilt from yfinance closes) showed it would have turned 89 of them neutral; those were right 61% but returned -0.58% per call. It also showed a hole: v4.29 let any thin state through, which allowed a bear in above200/oversold, a state that rose 58-63% of the time. A bear call now stays bear only when its state fell more often than it rose in both halves of the 15-year study (today only below the 200-day average with RSI >= 70)."
+    },
     {
       "date": "2026-12-19",
       "version": "v4.31.0",

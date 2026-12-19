@@ -173,7 +173,9 @@ def test_bear_guard():
     assert bear_guard("bear", up) == ("neutral", "bear_vs_base_rate")
     assert bear_guard("bear", None) == ("neutral", "bear_vs_base_rate")  # no state: overall base is >50% up
     assert bear_guard("bear", down) == ("bear", None)
-    assert bear_guard("bear", thin) == ("bear", None)
+    assert bear_guard("bear", thin) == ("neutral", "bear_vs_base_rate")  # thin but clearly up-leaning
+    assert bear_guard("bear", dict(down, thin=True)) == ("bear", None)  # thin but down in both halves
+    assert bear_guard("bear", {"p_up_3d": [0.49, 0.52], "thin": False}) == ("neutral", "bear_vs_base_rate")
     assert bear_guard("bull", up) == ("bull", None) and bear_guard("neutral", None) == ("neutral", None)
 
 

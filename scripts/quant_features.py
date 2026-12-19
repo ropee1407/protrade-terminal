@@ -36,6 +36,9 @@ LONG_RUN = {
     "last_day_follow_hit": [0.499, 0.499],
 }
 BEAR_CONF_CAP = 55
+# v4.32: bear_guard replayed on the 90 stored AI bear calls (2026-11-25..12-16), states rebuilt from yfinance closes.
+BEAR_GUARD_CHECK = {"calls": 90, "guarded": 89, "guarded_win_rate": 0.607, "guarded_expectancy_pct": -0.58,
+                    "guarded_avg_win_pct": 3.55, "guarded_avg_loss_pct": 6.96, "asof": "2026-12-19"}
 
 # v4.21 per-state outside view (stocks only, base_rate_study.py --states, Wilder RSI14, 3-day close-to-close,
 # [2012-2020, 2021-2026]). Read: "stocks in this state rose over the next 3 days this often". Oversold below
@@ -75,17 +78,18 @@ def apply_bear_cap(conf, bias, cap=BEAR_CONF_CAP):
 
 
 def bear_guard(bias, state_base):
-    """v4.29: a 3-day bear call is turned into neutral when the 15-year base rate says the stock's state rose
-    in at least half of cases in both halves (STATE_BASE_RATES p_up_3d), or when there is no state (fewer than
-    200 days, or an ETF) since stocks rose 54% and ETFs 58% of 3-day windows overall. A thin state is left
-    to the AI (the bear confidence cap still applies). Live evidence agreed: bear calls were right 60% but
-    lost -0.61% per call. Returns (bias, guard reason or None)."""
+    """A 3-day bear call stays bear only when the stock's state fell more often than it rose in BOTH halves
+    of the 15-year study (STATE_BASE_RATES p_up_3d max < 0.5; today only below200/overbought). Otherwise it
+    becomes neutral, including when there is no state (fewer than 200 days, or an ETF: stocks rose 54% and
+    ETFs 58% of 3-day windows overall). v4.29 let any thin state through, which allowed a bear in
+    above200/oversold (58-63% up); v4.32 judges thin states by their direction too, and the bear confidence
+    cap still applies. Live check (v4.32, yfinance states for the 90 stored AI bear calls): 89 would have
+    been guarded; they were right 61% but returned -0.58% per call. Returns (bias, guard reason or None)."""
     if bias != "bear":
         return bias, None
-    if state_base:
-        p = state_base.get("p_up_3d") or []
-        if state_base.get("thin") or (len(p) == 2 and min(p) < 0.5):
-            return bias, None
+    p = (state_base or {}).get("p_up_3d") or []
+    if len(p) == 2 and max(p) < 0.5:
+        return bias, None
     return "neutral", "bear_vs_base_rate"
 
 

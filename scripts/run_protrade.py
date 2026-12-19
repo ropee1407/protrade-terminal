@@ -47,7 +47,7 @@ from google import genai
 from google.genai import types
 
 from quant_features import (compute_features, quant_signal, compute_track_record, confidence_cap, score_call,
-                            calibrated_confidence, ticker_record, LONG_RUN, BEAR_CONF_CAP, apply_bear_cap, bear_guard,
+                            calibrated_confidence, ticker_record, LONG_RUN, BEAR_CONF_CAP, BEAR_GUARD_CHECK, apply_bear_cap, bear_guard,
                             state_base_rate)
 from market_calendar import build_calendar
 from schedule_gate import expected_asof as gate_expected_asof, decide as gate_decide, next_attempt
@@ -64,7 +64,7 @@ ET = ZoneInfo("America/New_York")
 BKK = ZoneInfo("Asia/Bangkok")
 DATA_DIR = "data"
 PROMPT_VERSION = "v4.15"
-SYSTEM_VERSION = "v4.30.0-FairNeutral"
+SYSTEM_VERSION = "v4.32.0-BearGuard2"
 PRICE_HISTORY_PERIOD = "2y"  # SMA200 + 52-week range, and ~1.7 years of rules backtest after warm-up
 
 TRACK_WINDOW_MONTHS = 12   # track record / confidence cap look back this far
@@ -877,7 +877,7 @@ def main():
         "fair_vs_spy": track["fair"],
         "follows_last_day_move_rate": track["follows_last_day_move_rate"],
         "confidence_cap": conf_cap,
-        "base_rates": {"long_run": LONG_RUN, "bear_conf_cap": BEAR_CONF_CAP},
+        "base_rates": {"long_run": LONG_RUN, "bear_conf_cap": BEAR_CONF_CAP, "bear_guard_check": BEAR_GUARD_CHECK},
     }
     print(f"[Track] resolved={track['resolved']} hit_rate={track['hit_rate']} directional={track['directional']} "
           f"follows_last_day={track['follows_last_day_move_rate']} confidence_cap={conf_cap}")
@@ -1156,7 +1156,7 @@ def main():
    ระยะยาว 2012-2026 หุ้นขึ้นใน 3 วันราว 54% ETF ราว 58% และ call bear ของกฎทายถูกแค่ 43-47% แม้หุ้นอยู่ใต้ SMA200
    ดังนั้น bear ต้องมีเหตุเฉพาะตัวที่ชัด (งบ/แนวทางแย่, ข่าวลบจริงใน events.headlines, หลุดแนวรับพร้อมวอลุ่ม) ไม่ใช่แค่เทรนด์ลงหรือตลาดลง
    ถ้าไม่มีให้เลือก neutral ระบบจำกัด confidence ของ bear ไว้ไม่เกิน {BEAR_CONF_CAP}
-   และระบบจะเปลี่ยน bear เป็น neutral อัตโนมัติเมื่อ state_base_rate.p_up_3d ทั้งสองช่วง ≥ 0.5 หรือไม่มี state_base_rate (ยกเว้น thin)
+   และระบบจะเปลี่ยน bear เป็น neutral อัตโนมัติ เว้นแต่ state_base_rate.p_up_3d ทั้งสองช่วงต่ำกว่า 0.5 (ตอนนี้มีแค่ below200/overbought)
    ดังนั้นถ้าเห็นด้านลบในหุ้นแบบนั้น ให้เขียนเป็น risks และเลือก neutral เอง track_record.guarded_bear บอกผลของ bear ที่ถูกเปลี่ยน
    track_record.by_bias มาจากช่วงสั้น ถ้าช่วงนั้นตลาดลง bear จะดูแม่นเกินจริง ห้ามสรุปว่า bear ได้ผลจากตัวเลขนี้
    ทายถูกบ่อยไม่เท่ากับได้เงิน: track_record.payoff_by_bias[bull|bear] ให้ win_rate, avg_win_pct, avg_loss_pct, expectancy_pct (ผลตอบแทนเฉลี่ยต่อ call ตามทิศที่ทาย)
