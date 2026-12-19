@@ -346,3 +346,37 @@ function trendTable() {
             ${th('RSI', 'RSI 14 วัน: ≤30 ขายมากเกิน, ≥70 ซื้อมากเกิน')}${th('ฐาน 15 ปี', 'หุ้นใหญ่ที่อยู่ในสภาพเดียวกัน (เทรนด์ + RSI) ราคาขึ้นใน 3 วันกี่ % ของครั้ง (เฉลี่ยสองช่วงเวลา) ไม่ใช่คำทำนาย')}
         </tr></thead><tbody>${body}</tbody></table></div>`;
 }
+
+// v4.26: the Long-term Research tab: what ~100 years of data say, in one sentence, before the pattern table.
+function researchBrief(R) {
+    if (!R || !Array.isArray(R.tests)) return '';
+    const c = R.verdict_counts || {}, yr = String(R.split || '').slice(0, 4), n = R.tests_count || R.tests.length;
+    const surv = R.tests.filter(t => t.verdict === 'survived');
+    const mkt = surv.find(t => t.id === 'prem_mkt');
+    const head = !surv.length ? `จาก ${n} รูปแบบที่ทดสอบ ยังไม่มีอันไหนผ่านการทดสอบหลังปี ${yr}`
+        : surv.length === 1 && mkt ? `จาก ${n} รูปแบบที่ทดสอบ มีแค่ 1 อย่างที่ยังได้ผล: หุ้นทั้งตลาดชนะดอกเบี้ยพันธบัตรระยะสั้นในระยะยาว`
+        : `จาก ${n} รูปแบบที่ทดสอบ มี ${surv.length} แบบที่ยังได้ผลหลังปี ${yr}`;
+    const why = mkt ? 'นี่คือเหตุผลที่การถือกองทุนดัชนียาวๆ ชนะเทคนิคจับจังหวะส่วนใหญ่ รูปแบบที่ดังในอดีตหลายตัวอ่อนลงหรือหายไปหลังมีคนรู้'
+        : 'รูปแบบที่ดังในอดีตหลายตัวอ่อนลงหรือหายไปหลังมีคนรู้';
+    const tiles = [
+        kpiTile('ยังได้ผล', `${c.survived || 0}`, `เจอในข้อมูลเก่า และยังได้ผลหลังปี ${yr}`, (c.survived || 0) ? 'good' : 'neutral'),
+        kpiTile('อ่อนลง', `${c.weakened || 0}`, 'ทิศเดิม แต่แยกจากดวงไม่ได้แล้ว', (c.weakened || 0) ? 'warn' : 'neutral'),
+        kpiTile('หายไป', `${c.failed || 0}`, 'เคยได้ผล แต่ตอนนี้กลับทิศ', (c.failed || 0) ? 'bad' : 'neutral'),
+        kpiTile('ไม่เคยได้ผลจริง', `${c.none || 0}`, 'ไม่เด่นพอจะแยกจากดวงตั้งแต่แรก')
+    ].join('');
+    const li = (icon, cls, title, body) => `<li class="brief-item"><i class="ph-fill ${icon} ${cls}"></i><div><span class="text-slate-200 font-semibold">${title}</span> <span class="text-slate-400">${body}</span></div></li>`;
+    const pct = x => isNum(x) ? (x > 0 ? '+' : '') + x.toFixed(2) + '%' : '—';
+    const onNow = R.tests.filter(t => (t.today_on === true || (Array.isArray(t.today_top) && t.today_top.length)) && (t.verdict !== 'none' || t.holdout_only));
+    const bullets = [
+        mkt ? li('ph-check-circle', 'text-emerald-400', 'ที่ยังได้ผล:', `ส่วนเกินของหุ้นทั้งตลาดเหนือดอกเบี้ย เฉลี่ย ${pct((mkt.holdout || {}).diff)} ต่อเดือนหลังปี ${yr} และ ${pct((mkt.last10y || {}).diff)} ใน 10 ปีล่าสุด`) : '',
+        li('ph-lightning', 'text-blue-400', 'สัญญาณที่เปิดวันนี้:', onNow.length ? onNow.map(t => esc(t.name) + (t.holdout_only ? ' (เพิ่งเห็นหลังปี ' + yr + ' ยังนับไม่ได้)' : t.verdict === 'weakened' ? ' (อ่อนลงแล้ว)' : '')).join(' · ') : 'ไม่มีสัญญาณที่ผ่านเกณฑ์เปิดอยู่'),
+        li('ph-info', 'text-amber-400', 'อ่านอย่างไร:', 'ผลนี้เป็นระดับดัชนีและ factor ไม่ใช่สัญญาณซื้อขายรายหุ้น ไม่รวมค่าธรรมเนียมและภาษี')
+    ].join('');
+    return `<div class="card brief p-5 lg:p-6">
+        <div class="eyebrow">วิจัยระยะยาว · ข้อมูลถึง ${thaiDate(R.asof)} · อัปเดตเดือนละครั้ง</div>
+        <h2 class="text-xl lg:text-2xl font-bold mt-1 ${surv.length ? 'text-emerald-400' : 'text-amber-400'}">${head}</h2>
+        <p class="text-sm text-slate-300 mt-1 max-w-3xl">${why}</p>
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-4">${tiles}</div>
+        <ul class="mt-4 space-y-2">${bullets}</ul>
+    </div>`;
+}

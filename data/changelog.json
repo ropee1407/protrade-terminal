@@ -1,5 +1,5 @@
 {
-  "version": "v4.25.0",
+  "version": "v4.26.0",
   "flags": {
     "disclaimer_footer": true
   },
@@ -32,7 +32,8 @@
     "value-brief",
     "review-brief",
     "review-trend",
-    "critic-output"
+    "critic-output",
+    "research-brief"
   ],
   "required_functions": [
     "loadData",
@@ -76,9 +77,20 @@
     "valueStockTiles",
     "reviewBrief",
     "trendTable",
-    "marketRows"
+    "marketRows",
+    "researchBrief"
   ],
   "entries": [
+    {
+      "date": "2026-12-19",
+      "version": "v4.26.0",
+      "changed": [
+        "js/brief.js (researchBrief: headline finding, 4 tiles survived/weakened/failed/never, bullets: surviving result, signals on today, reading note)",
+        "js/research.js (brief at top; count boxes and amber summary moved into the brief; table header 'ผลทดสอบแต่ละรูปแบบ', Thai column names with hints, sticky first column)",
+        "index.html (research-brief container)"
+      ],
+      "why": "The Long-term Research tab opened with an uppercase header, a dense method line and an 18-row table. It now says the one-line finding first (of 18 published patterns tested on ~100 years, only the equity premium still works after 2005), with counts, the surviving result in numbers, which signals are on today, and how to read it; the table gets Thai column names with hints and a sticky pattern column."
+    },
     {
       "date": "2026-12-19",
       "version": "v4.25.0",
