@@ -242,13 +242,25 @@ function valueBrief(V) {
             : kpiTile('คุณภาพผ่าน 3/4 ข้อขึ้นไป', `${goodQ.length}/${stocks.length}`, 'ROE, หนี้, กำไรสม่ำเสมอ, ไม่เพิ่มหุ้น', 'neutral')
     ].join('');
     const jumps = VALUE_JUMPS.map(([id, l]) => `<button type="button" class="jump" data-jump="${id}">${l}</button>`).join('');
+    const watch = buyBelowList(V);
     return `<div class="card brief p-5 lg:p-6">
         <div class="eyebrow">สรุปมูลค่า VI · ราคา ณ ${thaiDate(V.asof)} · คำนวณจากงบการเงินจริง ไม่ใช่ AI</div>
         <h2 class="text-xl lg:text-2xl font-bold mt-1 ${TONE[head[1]]}">${head[0]}</h2>
         <p class="text-sm text-slate-300 mt-1 max-w-4xl">${sub}</p>
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-4">${tiles}</div>
+        ${watch.length ? `<div class="mt-4"><div class="text-xs text-slate-400 mb-2">ราคาที่ต้องลงถึงจึงผ่านเกณฑ์ ${bar}% (เรียงจากใกล้ที่สุด)</div>
+            <div class="flex flex-wrap gap-2">${watch.slice(0, 8).map(w => `<span class="pill">${esc(w.t)} ${money(w.buy)} <span class="${w.fall <= 0 ? 'text-emerald-400' : 'text-slate-400'}">${w.fall <= 0 ? 'ผ่านแล้ว' : `ต้องลง ${w.fall.toFixed(0)}%`}</span></span>`).join('')}</div></div>` : ''}
         <div class="flex flex-wrap gap-2 mt-4"><span class="text-xs text-slate-400 self-center mr-1">ไปที่:</span>${jumps}</div>
     </div>`;
+}
+
+// v4.44: for every valued stock, the price that would pass the margin-of-safety bar and how far it is from today.
+function buyBelowList(V) {
+    const bar = V.mos_bar_pct || 30;
+    return Object.entries(V.tickers || {})
+        .filter(([, x]) => x.kind === 'stock' && isNum(x.price) && x.price > 0 && x.fair_value && isNum(x.fair_value.base) && x.fair_value.base > 0)
+        .map(([t, x]) => { const buy = x.fair_value.base * (1 - bar / 100); return { t, buy, fall: (1 - buy / x.price) * 100 }; })
+        .sort((a, b) => a.fall - b.fall);
 }
 
 // Four numbers at the top of one stock's valuation: price, fair value range, discount, and the buy-below price.

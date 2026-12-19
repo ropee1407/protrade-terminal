@@ -110,6 +110,8 @@ try {
         if (!(Math.abs(d.worst + 50) < 1e-9 && d.s30 === 0.25)) out.push('drawdownStats');
         const fl = biasFlips({ A: { bias: 'neutral', yesterday: { call: 'bear 3d' } }, B: { bias: 'neutral', yesterday: { call: 'bear 3d' } }, C: { bias: 'bull', yesterday: { call: 'bull 3d' } }, D: { bias: 'bull' } });
         if (fl !== 'ลง→กลาง: A, B') out.push('biasFlips ' + fl);
+        const bb = buyBelowList({ mos_bar_pct: 30, tickers: { X: { kind: 'stock', price: 100, fair_value: { base: 100 } }, Y: { kind: 'stock', price: 50, fair_value: { base: 100 } }, Z: { kind: 'etf', price: 1, fair_value: { base: 9 } } } });
+        if (!(bb.length === 2 && bb[0].t === 'Y' && Math.abs(bb[0].fall + 40) < 1e-9 && Math.abs(bb[1].fall - 30) < 1e-9)) out.push('buyBelowList');
         return out;
       });
       if (math.length) fail(name, `math checks failed: ${math.join(', ')}`);

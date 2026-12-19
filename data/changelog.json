@@ -1,5 +1,5 @@
 {
-  "version": "v4.43.0",
+  "version": "v4.44.0",
   "flags": {
     "disclaimer_footer": true
   },
@@ -95,9 +95,19 @@
     "renderFundBrief",
     "drawdownStats",
     "renderDrawdown",
-    "biasFlips"
+    "biasFlips",
+    "buyBelowList"
   ],
   "entries": [
+    {
+      "date": "2026-12-19",
+      "version": "v4.44.0",
+      "changed": [
+        "js/brief.js (buyBelowList, watch row in valueBrief)",
+        "tests/browser_smoke.mjs (buyBelowList known answer)"
+      ],
+      "why": "A value investor keeps a list of prices to wait for. The Value tab summary now lists, for every valued stock, the price that would pass the margin-of-safety bar and how far the stock would have to fall to get there, nearest first."
+    },
     {
       "date": "2026-12-19",
       "version": "v4.43.0",
