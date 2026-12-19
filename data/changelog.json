@@ -1,5 +1,5 @@
 {
-  "version": "v4.50.0",
+  "version": "v4.51.0",
   "flags": {
     "disclaimer_footer": true
   },
@@ -99,9 +99,19 @@
     "biasFlips",
     "buyBelowList",
     "withFee",
-    "fanChart"
+    "fanChart",
+    "viewStability"
   ],
   "entries": [
+    {
+      "date": "2026-12-19",
+      "version": "v4.51.0",
+      "changed": [
+        "js/brief.js (viewStability, line in tickerCalls)",
+        "tests/browser_smoke.mjs (viewStability known answer)"
+      ],
+      "why": "A view that flips from day to day carries little information. The per-stock call history now says how many times the AI changed its view on that stock over its last 20 runs, and warns when it changed more often than it stayed."
+    },
     {
       "date": "2026-12-19",
       "version": "v4.50.0",

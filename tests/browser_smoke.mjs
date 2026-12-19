@@ -111,6 +111,8 @@ try {
         const d2 = drawdownStats([...Array(11).fill(0), 100]);
         const sp = savePath(Array(24).fill(0), 100, 10, 0);
         if (!(sp.yv.length === 2 && sp.yp[1] === 340 && sp.yv[0] === 220)) out.push('savePath yearly');
+        const vs = viewStability(['bull', 'bull', 'bear', 'neutral', 'neutral', 'bull'].map((b, i) => ({ ticker: 'X', date: '2026-01-0' + (i + 1), bias: b })), 'X');
+        if (!(vs && vs.n === 6 && vs.changes === 3 && vs.gaps === 5) || viewStability([], 'X') !== null) out.push('viewStability');
         const wf = withFee([0, 12], 12);
         if (!(Math.abs(wf[0] + 1) < 1e-9 && Math.abs(wf[1] - 10.88) < 1e-9 && withFee([5], 0)[0] === 5)) out.push('withFee');
         if (!(Math.abs(d2.miss10) < 1e-9 && Math.abs(d2.cagr - 100) < 1e-9)) out.push('drawdownStats miss10');

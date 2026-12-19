@@ -460,9 +460,21 @@ function tickerCalls(t, n = 8) {
     }).join('');
     return `<div class="card p-5 lg:p-6"><h3 class="section-h"><i class="ph-fill ph-clock-counter-clockwise text-amber-400"></i> AI เคยทาย ${esc(t)} อย่างไร</h3>
         <p class="text-xs text-slate-400 mb-3">${H.length} ครั้งล่าสุด · ราคาเปลี่ยน = จากวันที่ทายถึงวันครบกำหนด</p>
+        ${(() => { const st = viewStability(appData.history, t); if (!st) return '';
+            const often = st.changes * 2 > st.gaps;
+            return `<p class="text-xs ${often ? 'text-amber-300' : 'text-slate-400'} mb-3">เปลี่ยนมุมมอง ${st.changes} ครั้งใน ${st.n} รอบล่าสุด${often ? ' · เปลี่ยนบ่อย มุมมองรายวันของตัวนี้จึงควรให้น้ำหนักน้อย' : ''}</p>`; })()}
         <div class="overflow-x-auto"><table class="w-full text-sm whitespace-nowrap"><thead class="text-xs text-slate-400"><tr>
             <th class="text-left font-normal pr-3">วันที่</th><th class="text-left font-normal pr-3">ทาย</th><th class="text-right font-normal pr-3">มั่นใจ</th>
             <th class="text-right font-normal pr-3">ราคาเปลี่ยน</th><th class="text-left font-normal">ผล</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+}
+
+// v4.51: how often the daily view on one ticker changed over its last n runs.
+function viewStability(history, t, n = 20) {
+    const H = (Array.isArray(history) ? history : []).filter(r => r.ticker === t && r.bias).sort((a, b) => a.date.localeCompare(b.date)).slice(-n);
+    if (H.length < 5) return null;
+    let changes = 0;
+    for (let i = 1; i < H.length; i++) if (H[i].bias !== H[i - 1].bias) changes++;
+    return { n: H.length, gaps: H.length - 1, changes };
 }
 
 // v4.40: the Financials tab opens with a Thai summary of the company's own statements (data/fundamentals.json,
