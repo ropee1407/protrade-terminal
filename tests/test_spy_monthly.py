@@ -14,6 +14,7 @@ def test_monthly_returns_and_build():
     doc = build(px, today="2024-04")
     assert doc["to"] == "2024-03" and doc["n"] == 2  # April is still in progress
     assert doc["monthly_ret_pct"] == [10.0, -10.0] and doc["usdthb_ret_pct"] == [None, None]
+    assert build(px, today="2024-04", bond_close=px)["ief_ret_pct"] == [10.0, -10.0]
 
 
 def test_fx_monthly_ignores_one_day_spike():

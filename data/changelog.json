@@ -1,5 +1,5 @@
 {
-  "version": "v4.34.0",
+  "version": "v4.35.0",
   "flags": {
     "disclaimer_footer": true
   },
@@ -89,6 +89,16 @@
     "savingsSim"
   ],
   "entries": [
+    {
+      "date": "2026-12-19",
+      "version": "v4.35.0",
+      "changed": [
+        "scripts/spy_monthly.py (ief_ret_pct)",
+        "js/research.js (stock:bond mix buttons; months limited to those with bond data when the mix is not 100%)",
+        "tests/test_spy_monthly.py"
+      ],
+      "why": "The user said they can sit through a 30% fall. The simulator showed that 100% SPY falls more than that from its peak in half of the runs, but gave no way to see what a calmer mix costs. It now offers 100:0, 80:20 and 60:40 stock:bond mixes (bonds = IEF, 7-10 year Treasuries, rebalanced monthly, from 2002), so a visitor can compare the typical and bad-case fall along the way against the end result."
+    },
     {
       "date": "2026-12-19",
       "version": "v4.34.0",
