@@ -1,0 +1,16 @@
+"""v4.33: scripts/spy_monthly.py month-end returns for the savings simulator. No network."""
+import pandas as pd
+
+from spy_monthly import build, monthly_returns
+
+
+def test_monthly_returns_and_build():
+    idx = pd.bdate_range("2024-01-01", "2024-04-15")
+    px = pd.Series(100.0, index=idx)
+    px[idx >= "2024-02-01"] = 110.0   # +10% in February
+    px[idx >= "2024-03-01"] = 99.0    # -10% in March
+    rows = monthly_returns(px)
+    assert rows[0] == ("2024-02", 10.0) and rows[1] == ("2024-03", -10.0)
+    doc = build(px, today="2024-04")
+    assert doc["to"] == "2024-03" and doc["n"] == 2  # April is still in progress
+    assert doc["monthly_ret_pct"] == [10.0, -10.0]

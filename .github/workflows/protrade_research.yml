@@ -39,11 +39,15 @@ jobs:
           PYTHONUNBUFFERED: '1'
         run: python scripts/long_research.py
 
+      - name: Refresh SPY monthly returns (savings simulator)
+        continue-on-error: true
+        run: python scripts/spy_monthly.py
+
       - name: Commit and push research.json
         run: |
           git config user.name "protrade-bot[bot]"
           git config user.email "protrade-bot[bot]@users.noreply.github.com"
-          git add data/research.json
+          git add data/research.json data/spy_monthly.json
           if git diff --staged --quiet; then
             echo "No changes to commit."
             exit 0

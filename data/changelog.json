@@ -1,5 +1,5 @@
 {
-  "version": "v4.32.0",
+  "version": "v4.33.0",
   "flags": {
     "disclaimer_footer": true
   },
@@ -34,7 +34,8 @@
     "review-trend",
     "critic-output",
     "research-brief",
-    "leaderboard"
+    "leaderboard",
+    "savings-sim"
   ],
   "required_functions": [
     "loadData",
@@ -83,9 +84,22 @@
     "payoffStats",
     "payoffBox",
     "sideSplit",
-    "leaderboard"
+    "leaderboard",
+    "renderSavings",
+    "savingsSim"
   ],
   "entries": [
+    {
+      "date": "2026-12-19",
+      "version": "v4.33.0",
+      "changed": [
+        "scripts/spy_monthly.py (new: data/spy_monthly.json from SPY adjusted closes, 406 months 1993-02..2026-11, 10.6%/yr)",
+        "js/research.js (savingsSim, renderSavings; loads data/spy_monthly.json only when the tab opens)",
+        "index.html (savings-sim card)",
+        "tests/test_spy_monthly.py"
+      ],
+      "why": "The user saves monthly for retirement with SPY as the core, and the site had no way to see what that kind of plan can look like, including the bad paths. The Research tab now has a simulator: a visitor types a lump sum, a monthly amount, years and a yearly raise, and it resamples SPY's real monthly total returns (1993 onward, 12-month blocks, 2,000 runs) to show the middle, bad (10%) and good (90%) outcomes, how far the portfolio typically falls from its peak along the way, the worst real historical start, and a 1.5% deposit for comparison. It runs in the browser; nothing typed is stored or sent."
+    },
     {
       "date": "2026-12-19",
       "version": "v4.32.0",
