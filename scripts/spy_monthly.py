@@ -18,15 +18,27 @@ def monthly_returns(adj_close):
     return [(d.strftime("%Y-%m"), round(float(v) * 100, 4)) for d, v in r.items()]
 
 
-def build(adj_close, today=None):
+def fx_monthly(fx_close):
+    """v4.34: USD/THB month-end change (%), from a 5-day rolling median so a single bad Yahoo print
+    (THB=X has a few +-6% one-day spikes) cannot set a month's value. Positive = the dollar gained."""
+    m = fx_close.rolling(5, min_periods=3).median().resample("ME").last().dropna()
+    r = m.pct_change().dropna()
+    return {d.strftime("%Y-%m"): round(float(v) * 100, 4) for d, v in r.items()}
+
+
+def build(adj_close, today=None, fx_close=None):
     rows = monthly_returns(adj_close)
     today = today or datetime.now(timezone.utc).strftime("%Y-%m")
     rows = [x for x in rows if x[0] < today]  # drop the month still in progress
+    fx = fx_monthly(fx_close) if fx_close is not None else {}
     return {
         "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "source": "Yahoo Finance SPY adjusted close (dividends reinvested), month-end to month-end",
         "from": rows[0][0], "to": rows[-1][0], "n": len(rows),
+        "months": [m for m, _ in rows],
         "monthly_ret_pct": [v for _, v in rows],
+        # same months; null where there is no USD/THB rate (Yahoo THB=X starts Dec 2003)
+        "usdthb_ret_pct": [fx.get(m) for m, _ in rows],
     }
 
 
@@ -35,7 +47,9 @@ def main():
     df = yf.download("SPY", period="max", interval="1d", auto_adjust=True, progress=False, threads=False)
     c = df["Close"]
     c = c.iloc[:, 0] if hasattr(c, "columns") else c
-    doc = build(c)
+    fx = yf.download("THB=X", period="max", interval="1d", auto_adjust=True, progress=False, threads=False)["Close"]
+    fx = fx.iloc[:, 0] if hasattr(fx, "columns") else fx
+    doc = build(c, fx_close=fx)
     with open(os.path.join(DATA_DIR, "spy_monthly.json"), "w", encoding="utf-8", newline="\n") as f:
         json.dump(doc, f, separators=(",", ":"))
     print(f"spy_monthly.json: {doc['from']}..{doc['to']} ({doc['n']} months)")

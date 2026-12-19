@@ -107,22 +107,36 @@ function renderSavings() {
     }
     if (!spyMonthly) { if (o.dataset.ready !== undefined) o.classList.add('hidden'); return; }
     const D = spyMonthly;
+    const fx = Array.isArray(D.usdthb_ret_pct) ? D.usdthb_ret_pct : [];
+    const hasFx = fx.filter(v => isNum(v)).length >= 120;
     if (!o.querySelector('#sv-init')) {
         const inp = (id, label, val, step, unit) => `<label class="flex flex-col gap-1 text-xs text-slate-400">${label}
             <span class="flex items-center gap-1"><input id="${id}" type="number" inputmode="decimal" min="0" step="${step}" value="${val}" class="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1.5 text-slate-100 font-mono text-sm">${unit ? `<span class="text-slate-500">${unit}</span>` : ''}</span></label>`;
         o.innerHTML = `<div class="section-h"><i class="ph-fill ph-calculator text-emerald-400"></i> จำลองออมระยะยาวด้วยผลตอบแทนจริงของ SPY</div>
-            <p class="text-xs text-slate-400 mb-3">สุ่มผลตอบแทนรายเดือนจริงของ SPY (รวมปันผล) ช่วง ${esc(D.from)} ถึง ${esc(D.to)} ทีละ 12 เดือนต่อกัน 2,000 รอบ ใส่ตัวเลขของคุณได้ ระบบคำนวณในเครื่องคุณ ไม่บันทึกและไม่ส่งไปไหน</p>
+            <p class="text-xs text-slate-400 mb-3">สุ่มผลตอบแทนรายเดือนจริงของ SPY (รวมปันผล) ทีละ 12 เดือนต่อกัน 2,000 รอบ ใส่ตัวเลขของคุณได้ ระบบคำนวณในเครื่องคุณ ไม่บันทึกและไม่ส่งไปไหน</p>
+            ${hasFx ? `<div class="flex flex-wrap items-center gap-2 mb-3 text-xs"><span class="text-slate-400">คิดเป็น:</span>
+                <button type="button" class="jump sv-cur" data-cur="thb">เงินบาท (รวมผลค่าเงิน)</button><button type="button" class="jump sv-cur" data-cur="usd">ไม่คิดค่าเงิน (ผล SPY ล้วน ตั้งแต่ 1993)</button></div>` : ''}
             <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">${inp('sv-init', 'เงินก้อนแรก', 10000, 1000, '฿')}${inp('sv-month', 'ออมต่อเดือน', 2000, 500, '฿')}${inp('sv-years', 'จำนวนปี', 20, 1, 'ปี')}${inp('sv-raise', 'เพิ่มเงินออมปีละ', 0, 1, '%')}</div>
             <div id="sv-out"></div>`;
         let t;
         o.querySelectorAll('input').forEach(i => i.oninput = () => { clearTimeout(t); t = setTimeout(renderSavings, 250); });
+        o.querySelectorAll('.sv-cur').forEach(b => b.onclick = () => { o.dataset.cur = b.dataset.cur; renderSavings(); });
     }
+    const cur = hasFx ? (o.dataset.cur || 'thb') : 'usd';
+    o.querySelectorAll('.sv-cur').forEach(b => b.classList.toggle('!border-emerald-500', b.dataset.cur === cur));
+    // In baht: (1 + SPY return in USD) x (1 + change in USD/THB) - 1, only for months with a rate.
+    const months = D.months || [];
+    const idx = D.monthly_ret_pct.map((r, i) => i).filter(i => cur === 'usd' || isNum(fx[i]));
+    const R = idx.map(i => cur === 'usd' ? D.monthly_ret_pct[i] : ((1 + D.monthly_ret_pct[i] / 100) * (1 + fx[i] / 100) - 1) * 100);
+    const span = `${esc(months[idx[0]] || D.from)} ถึง ${esc(months[idx[idx.length - 1]] || D.to)}`;
     const val = (id, lo, hi) => Math.min(hi, Math.max(lo, parseFloat($('#' + id).value) || 0));
     const init = val('sv-init', 0, 1e9), monthly = val('sv-month', 0, 1e8), years = Math.round(val('sv-years', 1, 50)), raise = val('sv-raise', 0, 20);
-    const s = savingsSim(D.monthly_ret_pct, init, monthly, years, raise);
+    const s = savingsSim(R, init, monthly, years, raise);
+    const cagr = (R.reduce((a, r) => a * (1 + r / 100), 1) ** (12 / R.length) - 1) * 100;
     const baht = v => v >= 1e6 ? '฿' + (v / 1e6).toFixed(v >= 1e8 ? 0 : v >= 1e7 ? 1 : 2) + ' ล้าน' : '฿' + Math.round(v).toLocaleString('en-US');
     const x = v => (v / s.put).toFixed(1) + ' เท่าของเงินที่ใส่';
-    $('#sv-out').innerHTML = `<div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+    $('#sv-out').innerHTML = `<p class="text-xs text-slate-400 mb-3">ข้อมูล ${span} (${R.length} เดือน) เฉลี่ย ${cagr.toFixed(1)}% ต่อปี${cur === 'thb' ? ' คิดเป็นเงินบาทแล้ว ช่วงนี้บาทแข็งค่าขึ้น ผลในรูปบาทจึงต่ำกว่าดอลลาร์' : ' ไม่รวมผลค่าเงิน'}</p>
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
             ${kpiTile('เงินที่ใส่ไปทั้งหมด', baht(s.put), `${years} ปี`)}
             ${kpiTile('กรณีกลาง', baht(s.p50), x(s.p50), 'good', 'ครึ่งหนึ่งของ 2,000 รอบจบสูงกว่านี้')}
             ${kpiTile('กรณีแย่ (10%)', baht(s.p10), x(s.p10), s.p10 < s.put ? 'bad' : 'warn', '10% ของรอบจบต่ำกว่านี้')}
@@ -132,5 +146,5 @@ function renderSavings() {
             ${s.histMin != null ? `<li class="brief-item"><i class="ph-fill ph-clock-counter-clockwise text-blue-400"></i><div><span class="text-slate-200 font-semibold">ช่วงจริงที่แย่ที่สุด:</span> <span class="text-slate-400">ถ้าเริ่มในเดือนที่โชคร้ายที่สุดจาก ${s.histN} จุดเริ่มจริงในอดีต จะจบที่ ${baht(s.histMin)} (${x(s.histMin)})</span></div></li>` : ''}
             <li class="brief-item"><i class="ph-fill ph-wallet text-slate-400"></i><div><span class="text-slate-200 font-semibold">เทียบเงินฝาก 1.5%/ปี:</span> <span class="text-slate-400">${baht(s.deposit)}</span></div></li>
         </ul>
-        <p class="text-[11px] text-slate-500 mt-3">เป็นตัวเลขในอดีตของ SPY สกุลดอลลาร์ ไม่รวมค่าเงินบาท ภาษี และค่าธรรมเนียมนายหน้า อนาคตอาจแย่หรือดีกว่านี้ ใช้เพื่อเข้าใจความเสี่ยง ไม่ใช่คำแนะนำการลงทุน</p>`;
+        <p class="text-[11px] text-slate-500 mt-3">เป็นตัวเลขในอดีตของ SPY${cur === 'thb' ? ' แปลงเป็นบาทด้วยอัตราแลกเปลี่ยนสิ้นเดือน' : ' สกุลดอลลาร์ ไม่รวมผลค่าเงินบาท'} ไม่รวมภาษี ค่าธรรมเนียมนายหน้า และส่วนต่างค่าแลกเงิน อนาคตอาจแย่หรือดีกว่านี้ ใช้เพื่อเข้าใจความเสี่ยง ไม่ใช่คำแนะนำการลงทุน</p>`;
 }

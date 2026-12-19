@@ -13,4 +13,14 @@ def test_monthly_returns_and_build():
     assert rows[0] == ("2024-02", 10.0) and rows[1] == ("2024-03", -10.0)
     doc = build(px, today="2024-04")
     assert doc["to"] == "2024-03" and doc["n"] == 2  # April is still in progress
-    assert doc["monthly_ret_pct"] == [10.0, -10.0]
+    assert doc["monthly_ret_pct"] == [10.0, -10.0] and doc["usdthb_ret_pct"] == [None, None]
+
+
+def test_fx_monthly_ignores_one_day_spike():
+    from spy_monthly import fx_monthly
+    idx = pd.bdate_range("2024-01-01", "2024-03-31")
+    fx = pd.Series(35.0, index=idx)
+    fx[idx >= "2024-03-01"] = 35.7          # +2% in March
+    fx[pd.Timestamp("2024-02-29")] = 40.0    # one bad print on February's last day
+    r = fx_monthly(fx)
+    assert r["2024-02"] == 0.0 and r["2024-03"] == 2.0

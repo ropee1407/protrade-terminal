@@ -1,5 +1,5 @@
 {
-  "version": "v4.33.0",
+  "version": "v4.34.0",
   "flags": {
     "disclaimer_footer": true
   },
@@ -89,6 +89,16 @@
     "savingsSim"
   ],
   "entries": [
+    {
+      "date": "2026-12-19",
+      "version": "v4.34.0",
+      "changed": [
+        "scripts/spy_monthly.py (months, usdthb_ret_pct; fx_monthly with a 5-day median)",
+        "js/research.js (currency switch, baht default, span and average return shown)",
+        "tests/test_spy_monthly.py (FX spike test)"
+      ],
+      "why": "A Thai saver buys SPY with baht, so the dollar result overstates what they would have had: since 2004 SPY returned 10.6%/yr in dollars but 9.8%/yr in baht, as the baht strengthened from about 40 to 34 per dollar. The simulator now defaults to baht, combining each month's SPY return with that month's USD/THB change (Yahoo THB=X from Dec 2003, month ends taken from a 5-day median to drop single bad prints), with a switch back to dollars over the longer 1993 history."
+    },
     {
       "date": "2026-12-19",
       "version": "v4.33.0",
