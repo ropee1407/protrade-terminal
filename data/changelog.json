@@ -1,5 +1,5 @@
 {
-  "version": "v4.35.0",
+  "version": "v4.36.0",
   "flags": {
     "disclaimer_footer": true
   },
@@ -89,6 +89,14 @@
     "savingsSim"
   ],
   "entries": [
+    {
+      "date": "2026-12-19",
+      "version": "v4.36.0",
+      "changed": [
+        "js/research.js (savePath step-up; savingsSim goal probability; collapsible extra inputs)"
+      ],
+      "why": "Real saving plans often step up (save more once income rises) and have a target. The simulator now takes an optional 'from year N, save X a month' step and a target amount, and reports the share of the 2,000 runs that reach the target."
+    },
     {
       "date": "2026-12-19",
       "version": "v4.35.0",

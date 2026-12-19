@@ -71,30 +71,33 @@ let spyMonthly;  // undefined = not loaded yet, null = unavailable
 function mulberry32(a) {
     return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 }
-// One path: start with `init`, add `monthly` at each month end (raised by `raise` % once a year).
-function savePath(rets, init, monthly, raise) {
+// One path: start with `init`, add `monthly` at each month end (raised by `raise` % once a year;
+// from year `stepYear` on, the monthly amount becomes `stepAmt` before that year's raise).
+function savePath(rets, init, monthly, raise, stepYear = 0, stepAmt = 0) {
     let v = init, put = init, peak = init, mdd = 0, m = monthly;
     rets.forEach((r, i) => {
+        if (stepYear > 0 && i === stepYear * 12) m = stepAmt;
         if (i && i % 12 === 0) m *= 1 + raise / 100;
         v = v * (1 + r / 100) + m; put += m;
         if (v > peak) peak = v; else mdd = Math.max(mdd, 1 - v / peak);
     });
     return { v, put, mdd };
 }
-function savingsSim(R, init, monthly, years, raise, paths = 2000) {
+function savingsSim(R, init, monthly, years, raise, paths = 2000, stepYear = 0, stepAmt = 0, goal = 0) {
     const n = years * 12, rnd = mulberry32(20261219), out = [];
     for (let p = 0; p < paths; p++) {
         const seq = [];
         while (seq.length < n) { const s = Math.floor(rnd() * (R.length - 11)); for (let k = 0; k < 12 && seq.length < n; k++) seq.push(R[s + k]); }
-        out.push(savePath(seq, init, monthly, raise));
+        out.push(savePath(seq, init, monthly, raise, stepYear, stepAmt));
     }
     const q = (arr, x) => { const s = arr.slice().sort((a, b) => a - b); return s[Math.min(s.length - 1, Math.floor(x * s.length))]; };
     const vs = out.map(o => o.v), dd = out.map(o => o.mdd);
     const hist = [];  // every real historical window of this length
-    for (let s = 0; s + n <= R.length; s += 1) hist.push(savePath(R.slice(s, s + n), init, monthly, raise).v);
-    const dep = savePath(Array(n).fill(1.5 / 12), init, monthly, raise);  // a 1.5%/yr savings account
+    for (let s = 0; s + n <= R.length; s += 1) hist.push(savePath(R.slice(s, s + n), init, monthly, raise, stepYear, stepAmt).v);
+    const dep = savePath(Array(n).fill(1.5 / 12), init, monthly, raise, stepYear, stepAmt);  // a 1.5%/yr savings account
     return { p10: q(vs, 0.1), p50: q(vs, 0.5), p90: q(vs, 0.9), put: out[0].put, ddMed: q(dd, 0.5), ddBad: q(dd, 0.9),
-             histMin: hist.length ? Math.min(...hist) : null, histN: hist.length, deposit: dep.v };
+             histMin: hist.length ? Math.min(...hist) : null, histN: hist.length, deposit: dep.v,
+             pGoal: goal > 0 ? vs.filter(v => v >= goal).length / vs.length : null };
 }
 function renderSavings() {
     const o = $('#savings-sim');
@@ -122,6 +125,8 @@ function renderSavings() {
                 ${[100, 80, 60].map(w => `<button type="button" class="jump" data-mix="${w}">${w}:${100 - w}</button>`).join('')}
                 <span class="text-slate-500">(พันธบัตร = IEF ปรับสัดส่วนกลับทุกเดือน)</span></div>` : ''}
             <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">${inp('sv-init', 'เงินก้อนแรก', 10000, 1000, '฿')}${inp('sv-month', 'ออมต่อเดือน', 2000, 500, '฿')}${inp('sv-years', 'จำนวนปี', 20, 1, 'ปี')}${inp('sv-raise', 'เพิ่มเงินออมปีละ', 0, 1, '%')}</div>
+            <details class="mb-4"><summary class="text-xs text-slate-400 cursor-pointer">ตัวเลือกเพิ่ม: เปลี่ยนยอดออมกลางทาง และตั้งเป้าหมาย</summary>
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-3">${inp('sv-step-year', 'ตั้งแต่ปีที่ (0 = ไม่เปลี่ยน)', 0, 1, '')}${inp('sv-step-amt', 'ออมเดือนละใหม่', 0, 500, '฿')}${inp('sv-goal', 'เป้าหมาย (0 = ไม่ตั้ง)', 0, 100000, '฿')}</div></details>
             <div id="sv-out"></div>`;
         let t;
         o.querySelectorAll('input').forEach(i => i.oninput = () => { clearTimeout(t); t = setTimeout(renderSavings, 250); });
@@ -140,7 +145,8 @@ function renderSavings() {
     const span = `${esc(months[idx[0]] || D.from)} ถึง ${esc(months[idx[idx.length - 1]] || D.to)}`;
     const val = (id, lo, hi) => Math.min(hi, Math.max(lo, parseFloat($('#' + id).value) || 0));
     const init = val('sv-init', 0, 1e9), monthly = val('sv-month', 0, 1e8), years = Math.round(val('sv-years', 1, 50)), raise = val('sv-raise', 0, 20);
-    const s = savingsSim(R, init, monthly, years, raise);
+    const stepYear = Math.round(val('sv-step-year', 0, 50)), stepAmt = val('sv-step-amt', 0, 1e8), goal = val('sv-goal', 0, 1e12);
+    const s = savingsSim(R, init, monthly, years, raise, 2000, stepYear > 0 && stepYear < years ? stepYear : 0, stepAmt, goal);
     const cagr = (R.reduce((a, r) => a * (1 + r / 100), 1) ** (12 / R.length) - 1) * 100;
     const baht = v => v >= 1e6 ? '฿' + (v / 1e6).toFixed(v >= 1e8 ? 0 : v >= 1e7 ? 1 : 2) + ' ล้าน' : '฿' + Math.round(v).toLocaleString('en-US');
     const x = v => (v / s.put).toFixed(1) + ' เท่าของเงินที่ใส่';
@@ -151,6 +157,7 @@ function renderSavings() {
             ${kpiTile('กรณีแย่ (10%)', baht(s.p10), x(s.p10), s.p10 < s.put ? 'bad' : 'warn', '10% ของรอบจบต่ำกว่านี้')}
             ${kpiTile('กรณีดี (90%)', baht(s.p90), x(s.p90), 'good', '10% ของรอบจบสูงกว่านี้')}</div>
         <ul class="mt-4 space-y-2">
+            ${s.pGoal != null ? `<li class="brief-item"><i class="ph-fill ph-target ${s.pGoal >= 0.7 ? 'text-emerald-400' : s.pGoal >= 0.4 ? 'text-amber-400' : 'text-red-400'}"></i><div><span class="text-slate-200 font-semibold">โอกาสถึงเป้า ${baht(goal)}:</span> <span class="text-slate-400">${Math.round(s.pGoal * 100)}% ของ 2,000 รอบ ${s.pGoal < 0.5 ? 'ถ้าอยากให้โอกาสสูงขึ้น ต้องออมมากขึ้น นานขึ้น หรือลดเป้า' : ''}</span></div></li>` : ''}
             <li class="brief-item"><i class="ph-fill ph-warning text-amber-400"></i><div><span class="text-slate-200 font-semibold">ระหว่างทาง:</span> <span class="text-slate-400">ครึ่งหนึ่งของรอบ พอร์ตเคยลดลงจากจุดสูงสุดเกิน ${(s.ddMed * 100).toFixed(0)}% และ 1 ใน 10 รอบเคยลดเกิน ${(s.ddBad * 100).toFixed(0)}% ต้องถือผ่านช่วงนั้นให้ได้ ผลข้างบนถึงจะเกิด</span></div></li>
             ${s.histMin != null ? `<li class="brief-item"><i class="ph-fill ph-clock-counter-clockwise text-blue-400"></i><div><span class="text-slate-200 font-semibold">ช่วงจริงที่แย่ที่สุด:</span> <span class="text-slate-400">ถ้าเริ่มในเดือนที่โชคร้ายที่สุดจาก ${s.histN} จุดเริ่มจริงในอดีต จะจบที่ ${baht(s.histMin)} (${x(s.histMin)})</span></div></li>` : ''}
             <li class="brief-item"><i class="ph-fill ph-wallet text-slate-400"></i><div><span class="text-slate-200 font-semibold">เทียบเงินฝาก 1.5%/ปี:</span> <span class="text-slate-400">${baht(s.deposit)}</span></div></li>
