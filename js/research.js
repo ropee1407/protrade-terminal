@@ -173,6 +173,9 @@ function renderSavings() {
     const init = val('sv-init', 0, 1e9), monthly = val('sv-month', 0, 1e8), years = Math.round(val('sv-years', 1, 50)), raise = val('sv-raise', 0, 20);
     const stepYear = Math.round(val('sv-step-year', 0, 50)), stepAmt = val('sv-step-amt', 0, 1e8), goal = val('sv-goal', 0, 1e12);
     const s = savingsSim(R, init, monthly, years, raise, 2000, stepYear > 0 && stepYear < years ? stepYear : 0, stepAmt, goal);
+    // v4.50: the same plan started 5 years later, ending on the same date (a step-up keeps its calendar year)
+    const sy = stepYear > 0 && stepYear < years ? stepYear : 0;
+    const sLate = years >= 10 ? savingsSim(R, init, sy > 0 && sy <= 5 ? stepAmt : monthly, years - 5, raise, 2000, sy > 5 ? sy - 5 : 0, stepAmt, 0) : null;
     const sHi = fee < 1.5 ? savingsSim(withFee(R0, 1.5), init, monthly, years, raise, 2000, stepYear > 0 && stepYear < years ? stepYear : 0, stepAmt, 0) : null;
     const cagr = (R.reduce((a, r) => a * (1 + r / 100), 1) ** (12 / R.length) - 1) * 100;
     const baht = v => v >= 1e6 ? '฿' + (v / 1e6).toFixed(v >= 1e8 ? 0 : v >= 1e7 ? 1 : 2) + ' ล้าน' : '฿' + Math.round(v).toLocaleString('en-US');
@@ -189,6 +192,7 @@ function renderSavings() {
             <li class="brief-item"><i class="ph-fill ph-warning text-amber-400"></i><div><span class="text-slate-200 font-semibold">ระหว่างทาง:</span> <span class="text-slate-400">ครึ่งหนึ่งของรอบ พอร์ตเคยลดลงจากจุดสูงสุดเกิน ${(s.ddMed * 100).toFixed(0)}% และ 1 ใน 10 รอบเคยลดเกิน ${(s.ddBad * 100).toFixed(0)}% ต้องถือผ่านช่วงนั้นให้ได้ ผลข้างบนถึงจะเกิด</span></div></li>
             ${s.histMin != null && s.histN >= 120 ? `<li class="brief-item"><i class="ph-fill ph-clock-counter-clockwise text-blue-400"></i><div><span class="text-slate-200 font-semibold">ช่วงจริงที่แย่ที่สุด:</span> <span class="text-slate-400">ถ้าเริ่มในเดือนที่โชคร้ายที่สุดจาก ${s.histN} จุดเริ่มจริงในอดีต จะจบที่ ${baht(s.histMin)} (${x(s.histMin)})</span></div></li>` : ''}
             <li class="brief-item"><i class="ph-fill ph-calculator text-sky-400"></i><div><span class="text-slate-200 font-semibold">เทียบเป็นเงินวันนี้:</span> <span class="text-slate-400">ถ้าเงินเฟ้อเฉลี่ย 2% ต่อปี กรณีกลาง ${baht(s.p50)} มีค่าเท่ากับราว ${baht(s.p50 / 1.02 ** years)} ในวันนี้ ตั้งเป้าระยะยาวควรคิดเผื่อส่วนนี้ด้วย</span></div></li>
+            ${sLate ? `<li class="brief-item"><i class="ph-fill ph-hourglass-medium text-amber-400"></i><div><span class="text-slate-200 font-semibold">ถ้าเริ่มช้าไป 5 ปี:</span> <span class="text-slate-400">ออมแบบเดียวกันแต่เหลือ ${years - 5} ปี กรณีกลางได้ ${baht(sLate.p50)} น้อยกว่า ${baht(s.p50 - sLate.p50)} (${Math.round((1 - sLate.p50 / s.p50) * 100)}%) ทั้งที่ใส่เงินน้อยกว่าแค่ ${baht(s.put - sLate.put)}</span></div></li>` : ''}
             ${sHi ? `<li class="brief-item"><i class="ph-fill ph-scales text-amber-400"></i><div><span class="text-slate-200 font-semibold">ค่าธรรมเนียม:</span> <span class="text-slate-400">คิดที่ ${fee.toFixed(2)}%/ปี ถ้าเป็นกองทุนที่เก็บ 1.5%/ปี กรณีกลางจะเหลือ ${baht(sHi.p50)} หายไป ${baht(s.p50 - sHi.p50)} (${Math.round((1 - sHi.p50 / s.p50) * 100)}%)</span></div></li>` : ''}
             <li class="brief-item"><i class="ph-fill ph-wallet text-slate-400"></i><div><span class="text-slate-200 font-semibold">เทียบเงินฝาก 1.5%/ปี:</span> <span class="text-slate-400">${baht(s.deposit)}</span></div></li>
         </ul>

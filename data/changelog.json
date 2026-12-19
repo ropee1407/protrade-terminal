@@ -1,5 +1,5 @@
 {
-  "version": "v4.49.0",
+  "version": "v4.50.0",
   "flags": {
     "disclaimer_footer": true
   },
@@ -102,6 +102,14 @@
     "fanChart"
   ],
   "entries": [
+    {
+      "date": "2026-12-19",
+      "version": "v4.50.0",
+      "changed": [
+        "js/research.js (late-start comparison line)"
+      ],
+      "why": "Time is the one input a young saver has most of. The savings simulator now compares the plan with the same plan started 5 years later and ending on the same date: how much less the middle outcome is, against how much less money was put in."
+    },
     {
       "date": "2026-12-19",
       "version": "v4.49.0",
