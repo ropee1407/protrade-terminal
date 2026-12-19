@@ -1,5 +1,5 @@
 {
-  "version": "v4.47.0",
+  "version": "v4.48.0",
   "flags": {
     "disclaimer_footer": true
   },
@@ -101,6 +101,14 @@
     "fanChart"
   ],
   "entries": [
+    {
+      "date": "2026-12-19",
+      "version": "v4.48.0",
+      "changed": [
+        "js/brief.js (VI pill in insightBrief)"
+      ],
+      "why": "The per-stock page showed only the short-term view, so a stock could look attractive there while the Value tab said it was far above its worth. The summary now carries a pill with the VI discount or premium and the fair value, taken from data/valuation.json."
+    },
     {
       "date": "2026-12-19",
       "version": "v4.47.0",

@@ -175,6 +175,12 @@ function insightBrief(data, f, tt) {
     const pills = [
         q ? pill(`กฎพื้นฐาน: ${chip(q.bias)} ${q.bias === data.bias ? '<span class="text-emerald-400">AI เห็นตรงกัน</span>' : '<span class="text-amber-400">AI เห็นต่าง</span>'}`, 'text-slate-300', q.rule || '') : '',
         pill(`เทรนด์: <span class="${rgc}">${rg}</span>`),
+        (() => {  // v4.48: the value view next to the short-term view
+            const V = appData.valuation, x = V && V.tickers && V.tickers[cur], bar = (V && V.mos_bar_pct) || 30;
+            if (!x || x.kind !== 'stock' || !isNum(x.margin_of_safety_pct) || !x.fair_value || !isNum(x.fair_value.base)) return '';
+            const m = x.margin_of_safety_pct, c = m >= bar ? 'text-emerald-400' : m >= 0 ? 'text-emerald-300' : 'text-red-400';
+            return pill(`มูลค่า VI: <span class="${c}">${m >= 0 ? `ต่ำกว่ามูลค่า ${Math.round(m)}%` : `แพงกว่ามูลค่า ${Math.round(-m)}%`}</span> (มูลค่ากลาง ${num(x.fair_value.base)})`, 'text-slate-300', 'จากงบการเงินจริง ไม่ใช่ AI · ดูวิธีคิดในแท็บมูลค่า (VI)');
+        })(),
         ev.earnings_date ? pill(`<i class="ph-fill ph-calendar-star"></i> งบ ${esc(thaiDate(ev.earnings_date))}${isNum(ev.trading_days_to_earnings) ? ` (อีก ${ev.trading_days_to_earnings} วันทำการ)` : ''}`,
             data.earnings_in_window ? 'text-amber-300 !border-amber-500/50' : 'text-slate-300') : ''
     ].join('');
