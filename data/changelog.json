@@ -1,5 +1,5 @@
 {
-  "version": "v4.48.0",
+  "version": "v4.49.0",
   "flags": {
     "disclaimer_footer": true
   },
@@ -38,7 +38,8 @@
     "savings-sim",
     "fund-brief",
     "review-dd",
-    "tech-levels"
+    "tech-levels",
+    "glossary"
   ],
   "required_functions": [
     "loadData",
@@ -101,6 +102,14 @@
     "fanChart"
   ],
   "entries": [
+    {
+      "date": "2026-12-19",
+      "version": "v4.49.0",
+      "changed": [
+        "index.html (glossary card in the Overview tab)"
+      ],
+      "why": "The site uses terms a new investor may not know (SMA200, RSI, ATR, margin of safety, expectancy, 95% interval). The Overview tab ends with a collapsible Thai glossary of the 14 terms the site uses most, each in one plain sentence."
+    },
     {
       "date": "2026-12-19",
       "version": "v4.48.0",
