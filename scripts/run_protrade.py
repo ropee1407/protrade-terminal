@@ -64,7 +64,7 @@ ET = ZoneInfo("America/New_York")
 BKK = ZoneInfo("Asia/Bangkok")
 DATA_DIR = "data"
 PROMPT_VERSION = "v4.15"
-SYSTEM_VERSION = "v4.58.0-EarnMoves"
+SYSTEM_VERSION = "v4.60.0-Retry"
 PRICE_HISTORY_PERIOD = "2y"  # SMA200 + 52-week range, and ~1.7 years of rules backtest after warm-up
 
 TRACK_WINDOW_MONTHS = 12   # track record / confidence cap look back this far
@@ -413,14 +413,56 @@ def write_data_index(asof):
     save_json(f"{DATA_DIR}/data_index.json", idx)
     return idx
 
-def download_adjusted_closes(symbols):
-    """{sym: Series of dividend-adjusted closes, index ISO date} for the forward test (v4.19). One batch."""
-    data = yf.download(list(symbols), period=PRICE_HISTORY_PERIOD, interval="1d", auto_adjust=True, progress=False,
-                       group_by="ticker", threads=False, timeout=15)
+YF_RETRY_WAIT_SECONDS = 20
+
+
+def _split_batch(data, symbols):
+    """{sym: DataFrame} from one yf.download(group_by="ticker"); symbols with no rows are left out."""
     out = {}
+    if data is None or getattr(data, "empty", True):
+        return out
+    multi = isinstance(data.columns, pd.MultiIndex)
     for s in symbols:
         try:
-            ser = data[s]["Close"].dropna()
+            df = data[s] if multi else (data if len(symbols) == 1 else None)
+        except KeyError:
+            df = None
+        if df is not None:
+            df = df.dropna(how="all")
+            if len(df):
+                out[s] = df
+    return out
+
+
+def yf_batch(symbols, log=print, **kw):
+    """yf.download for many symbols as {sym: DataFrame}. Yahoo throttling shows up as empty symbols
+    ("possibly delisted"), so the missing ones are asked for once more after a pause (v4.60).
+    A batch that raises counts as all missing; never raises."""
+    symbols = list(symbols)
+    args = dict(period=PRICE_HISTORY_PERIOD, interval="1d", progress=False, group_by="ticker", threads=False, timeout=15)
+    args.update(kw)
+    out = {}
+    for attempt in range(2):
+        missing = [s for s in symbols if s not in out]
+        if not missing:
+            break
+        if attempt:
+            log(f"  [Retry] {len(missing)} symbol(s) came back empty, retrying in {YF_RETRY_WAIT_SECONDS}s: {', '.join(missing[:8])}")
+            time.sleep(YF_RETRY_WAIT_SECONDS)
+        try:
+            out.update(_split_batch(yf.download(missing, **args), missing))
+        except Exception as e:
+            log(f"  [Retry] batch download failed ({str(e)[:80]})")
+    return out
+
+
+def download_adjusted_closes(symbols):
+    """{sym: Series of dividend-adjusted closes, index ISO date} for the forward test (v4.19)."""
+    frames = yf_batch(symbols, auto_adjust=True)
+    out = {}
+    for s, df in frames.items():
+        try:
+            ser = df["Close"].dropna()
         except (KeyError, TypeError):
             continue
         if len(ser):
@@ -434,16 +476,10 @@ def download_frames(symbols, asof, log=print):
     and a failed batch returns {} (the universe backtest is optional, the daily run must not depend on it)."""
     if not symbols:
         return {}
-    try:
-        data = yf.download(list(symbols), period=PRICE_HISTORY_PERIOD, interval="1d", auto_adjust=False, progress=False,
-                           group_by="ticker", threads=False, timeout=15)
-    except Exception as e:
-        step_warning("Universe download", e)
-        return {}
+    frames = yf_batch(symbols, log=log, auto_adjust=False)
     out = {}
-    for s in symbols:
+    for s, df in frames.items():
         try:
-            df = data[s] if len(symbols) > 1 else data
             df = df.dropna(subset=["Open", "High", "Low", "Close"])
             df.index = pd.to_datetime(df.index).strftime("%Y-%m-%d")
             df = df[df.index <= asof]

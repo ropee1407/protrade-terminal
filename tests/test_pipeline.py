@@ -410,3 +410,31 @@ def test_run_records_its_attempt_and_a_skipped_day_stays_done(sandbox, monkeypat
     n_calls = len(sandbox.gem.calls)
     rp.main()
     assert len(sandbox.gem.calls) == n_calls
+
+
+def test_bulk_download_retries_symbols_yahoo_left_empty(monkeypatch):
+    """v4.60: a throttled batch comes back with empty symbols; those are asked for once more."""
+    idx = pd.to_datetime(["2026-12-17", "2026-12-18"])
+    calls, sleeps = [], []
+
+    def fake_download(symbols, **kw):
+        calls.append(list(symbols))
+        if len(calls) == 1:
+            symbols = [s for s in symbols if s != "B"]   # B throttled the first time
+        if len(calls) > 2:
+            raise AssertionError("only one retry")
+        cols = pd.MultiIndex.from_product([symbols + ["B"] if len(calls) == 1 else symbols, ["Open", "High", "Low", "Close"]])
+        df = pd.DataFrame(np.nan, index=idx, columns=cols)
+        for s in symbols:
+            df[s] = 1.0
+        return df
+
+    monkeypatch.setattr(rp.yf, "download", fake_download)
+    monkeypatch.setattr(rp.time, "sleep", sleeps.append)
+    got = rp.yf_batch(["A", "B", "C"], log=lambda m: None)
+    assert sorted(got) == ["A", "B", "C"] and calls == [["A", "B", "C"], ["B"]] and sleeps == [rp.YF_RETRY_WAIT_SECONDS]
+
+    def broken(symbols, **kw):
+        raise ConnectionError("down")
+    monkeypatch.setattr(rp.yf, "download", broken)
+    assert rp.yf_batch(["A"], log=lambda m: None) == {}
