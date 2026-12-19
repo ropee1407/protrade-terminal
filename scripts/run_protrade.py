@@ -63,8 +63,8 @@ from desk import (daily_returns as desk_returns, book as desk_book, concentratio
 ET = ZoneInfo("America/New_York")
 BKK = ZoneInfo("Asia/Bangkok")
 DATA_DIR = "data"
-PROMPT_VERSION = "v4.13"
-SYSTEM_VERSION = "v4.21.0-States"
+PROMPT_VERSION = "v4.14"
+SYSTEM_VERSION = "v4.27.0-Payoff"
 PRICE_HISTORY_PERIOD = "2y"  # SMA200 + 52-week range, and ~1.7 years of rules backtest after warm-up
 
 TRACK_WINDOW_MONTHS = 12   # track record / confidence cap look back this far
@@ -866,6 +866,7 @@ def main():
         "resolved": track["resolved"],
         "hit_rate": track["hit_rate"],
         "by_bias": track["by_bias"],
+        "payoff_by_bias": track["payoff_by_bias"],
         "by_confidence": track["by_confidence"],
         "calibration": track["calibration"],
         "directional": track["directional"],
@@ -1146,6 +1147,8 @@ def main():
    ดังนั้น bear ต้องมีเหตุเฉพาะตัวที่ชัด (งบ/แนวทางแย่, ข่าวลบจริงใน events.headlines, หลุดแนวรับพร้อมวอลุ่ม) ไม่ใช่แค่เทรนด์ลงหรือตลาดลง
    ถ้าไม่มีให้เลือก neutral ระบบจำกัด confidence ของ bear ไว้ไม่เกิน {BEAR_CONF_CAP}
    track_record.by_bias มาจากช่วงสั้น ถ้าช่วงนั้นตลาดลง bear จะดูแม่นเกินจริง ห้ามสรุปว่า bear ได้ผลจากตัวเลขนี้
+   ทายถูกบ่อยไม่เท่ากับได้เงิน: track_record.payoff_by_bias[bull|bear] ให้ win_rate, avg_win_pct, avg_loss_pct, expectancy_pct (ผลตอบแทนเฉลี่ยต่อ call ตามทิศที่ทาย)
+   ถ้าทิศไหน expectancy_pct ติดลบแม้ win_rate เกิน 50% แปลว่าชนะทีละน้อยแพ้ทีละมาก ให้ระวังทิศนั้นเป็นพิเศษ และอย่าอ้าง win_rate เป็นหลักฐาน
    tickers[SYM].state_base_rate = ฐานระยะยาวของหุ้นในสภาพเดียวกัน (เหนือ/ใต้ SMA200 x RSI14 ต่ำ ≤30 / กลาง / สูง ≥70)
    p_up_3d = [2012-2020, 2021-2026] ใช้เป็นจุดเริ่มของความน่าจะเป็น ถ้าทั้งสองช่วง ≥ 0.5 แล้วเลือก bear เหตุผลข้อแรกต้องบอกว่าอะไรต่างจากปกติ
    ใต้ SMA200 + RSI ≤ 30 ระยะยาวขึ้นใน 3 วัน 58-62% (ทายทิศขึ้นมีฐานดี แต่ไม่ชนะ SPY อย่างมั่นใจ) ส่วน RSI ≥ 70 ไม่ใช่สัญญาณขาย (ยังขึ้นราว 52%)

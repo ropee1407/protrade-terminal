@@ -153,3 +153,13 @@ def test_state_base_rate_lookup():
     for row in STATE_BASE_RATES.values():  # every row carries both halves
         assert len(row["p_up_3d"]) == len(row["excess_vs_spy_pct"]) == len(row["n"]) == 2
     assert LONG_RUN["last_day_follow_hit"] == [0.499, 0.499]
+
+
+def test_payoff_stats_right_often_but_losing():
+    from quant_features import payoff_stats
+    p = payoff_stats([0.5, 0.5, 0.5, -3.0])  # right 3 of 4 times, still loses money
+    assert p["n"] == 4 and p["win_rate"] == 0.75
+    assert p["avg_win_pct"] == 0.5 and p["avg_loss_pct"] == 3.0
+    assert p["expectancy_pct"] < 0 and p["payoff_ratio"] == round(0.5 / 3.0, 2)
+    assert payoff_stats([]) is None
+    assert payoff_stats([1.0, 2.0])["payoff_ratio"] is None  # no losses yet

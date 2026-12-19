@@ -97,6 +97,15 @@ function initTrackFilters() {
 
 let _trackCache = null;
 // filtered=true only in the Track Record tab; Overview / Deep Insight always use everything loaded
+// v4.27: mirrors quant_features.payoff_stats. Hit rate hides how big the wins and losses are.
+function payoffStats(v) {
+    if (!v.length) return null;
+    const w = v.filter(x => x > 0), l = v.filter(x => x <= 0).map(x => -x);
+    const m = a => a.length ? a.reduce((s, x) => s + x, 0) / a.length : null;
+    const aw = m(w), al = m(l);
+    return { n: v.length, winRate: w.length / v.length, avgWin: aw, avgLoss: al, exp: m(v), ratio: aw && al ? aw / al : null };
+}
+
 function trackRecord(filtered = false) {
     const f = filtered ? trackFilter : { period: 'all', model: 'all' };
     const key = f.period + '|' + f.model;
@@ -121,7 +130,7 @@ function trackRecord(filtered = false) {
     const fair = { ai: fairAcc(), bull: fairAcc(), quant: fairAcc() };
     const addFair = (acc, ret, exc) => { acc.n++; acc.ret += ret; acc.exc += exc; if (exc > 0) acc.beat++; };
     const closeAt = (d, t) => (P[d] && P[d][t] && isNum(P[d][t][1])) ? P[d][t][1] : null;
-    const aiExc = [], aiEdge = [], earn = {};
+    const aiExc = [], aiEdge = [], earn = {}, pay = {};
     hist.forEach(r => {
         if ((r.outcome !== 'hit' && r.outcome !== 'miss') || (r.bias !== 'bull' && r.bias !== 'bear')) return;
         const x1 = closeAt(r.target_date, r.ticker), b0 = closeAt(r.date, 'SPY'), b1 = closeAt(r.target_date, 'SPY');
@@ -129,6 +138,7 @@ function trackRecord(filtered = false) {
         const ret = (x1 / r.entry_close - 1) * 100, exc = ret - (b1 / b0 - 1) * 100;
         const s = r.bias === 'bull' ? 1 : -1;
         aiExc.push([r.date, s * exc]);
+        (pay[r.bias] = pay[r.bias] || []).push(s * ret);
         aiEdge.push([r.date, s * exc - exc]);
         if (typeof r.earnings_in_window === 'boolean') {
             const e = earn[r.earnings_in_window ? 'in' : 'out'] = earn[r.earnings_in_window ? 'in' : 'out'] || { n: 0, ok: 0, exc: 0 };
@@ -167,6 +177,7 @@ function trackRecord(filtered = false) {
         unc: { exc: clusteredCi(aiExc), edge: clusteredCi(aiEdge) },
         earn,
         fair: { ai: fairOut(fair.ai), bull: fairOut(fair.bull), quant: fairOut(fair.quant) },
+        payoff: Object.fromEntries(Object.entries(pay).map(([k, v]) => [k, payoffStats(v)])),
         follows: fn ? fy / fn : null,
         followsN: fn,
         recent: resolved.slice().sort((a, b) => (b.outcome_date || b.target_date || '').localeCompare(a.outcome_date || a.target_date || '')).slice(0, 15)

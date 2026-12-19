@@ -309,6 +309,19 @@ def _prev_close(prices_all, days_sorted, ticker, d):
     return None
 
 
+def payoff_stats(vals):
+    """Hit rate alone hides the size of wins and losses. vals: per-call return signed by direction (%).
+    expectancy_pct = mean signed return per call; payoff_ratio = average win / average loss (both positive)."""
+    vals = [v for v in vals if v is not None]
+    if not vals:
+        return None
+    wins = [v for v in vals if v > 0]
+    losses = [-v for v in vals if v <= 0]
+    aw, al = _mean(wins), _mean(losses)
+    return {"n": len(vals), "win_rate": _rate(len(wins), len(vals)), "avg_win_pct": aw, "avg_loss_pct": al,
+            "expectancy_pct": _mean(vals), "payoff_ratio": round(aw / al, 2) if aw and al else None}
+
+
 def compute_track_record(records, prices_all):
     """records: history entries (any month). prices_all: {date: {ticker: [open, close]}}."""
     days_sorted = sorted(prices_all.keys())
@@ -362,7 +375,7 @@ def compute_track_record(records, prices_all):
     # Is the AI's edge real or luck? Per-call excess vs SPY, and AI minus always-bull on the same call
     # (0 for a bull call, -2 x excess for a bear call), with intervals that respect overlapping calls.
     ai_exc, ai_edge, earn = [], [], {}
-    horizons = []
+    horizons, payoff = [], {}
     for r in records:
         sign = DIRECTION.get(r.get("bias"))
         if not sign or r.get("outcome") not in ("hit", "miss"):
@@ -371,6 +384,7 @@ def compute_track_record(records, prices_all):
         if not s or s["excess_pct"] is None:
             continue
         horizons.append(horizon_days_of(r))
+        payoff.setdefault(r["bias"], []).append(sign * s["ret_pct"])
         ai_exc.append((r["date"], sign * s["excess_pct"]))
         ai_edge.append((r["date"], sign * s["excess_pct"] - s["excess_pct"]))
         if r.get("earnings_in_window") is not None:  # recorded from v4.5 on
@@ -395,6 +409,7 @@ def compute_track_record(records, prices_all):
         "resolved": len(resolved),
         "hit_rate": _rate(hits, len(resolved)),
         "by_bias": {k: {"hits": v[0], "n": v[1], "rate": _rate(*v)} for k, v in by_bias.items()},
+        "payoff_by_bias": {k: payoff_stats(v) for k, v in sorted(payoff.items())},
         "by_confidence": {k: {"hits": v[0], "n": v[1], "rate": _rate(*v)} for k, v in by_conf.items()},
         "by_ticker": {k: {"hits": v[0], "n": v[1], "rate": _rate(*v)} for k, v in by_ticker.items()},
         "directional": {

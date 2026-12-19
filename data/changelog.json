@@ -1,5 +1,5 @@
 {
-  "version": "v4.26.0",
+  "version": "v4.27.0",
   "flags": {
     "disclaimer_footer": true
   },
@@ -78,9 +78,23 @@
     "reviewBrief",
     "trendTable",
     "marketRows",
-    "researchBrief"
+    "researchBrief",
+    "payoffStats",
+    "payoffBox"
   ],
   "entries": [
+    {
+      "date": "2026-12-19",
+      "version": "v4.27.0",
+      "changed": [
+        "scripts/quant_features.py (payoff_stats; compute_track_record adds payoff_by_bias from signed per-call returns)",
+        "scripts/run_protrade.py (track_record.payoff_by_bias passed to the AI; prompt rule 9 explains right-often vs makes-money; PROMPT_VERSION v4.14, SYSTEM_VERSION v4.27.0-Payoff)",
+        "js/stats.js (payoffStats, trackRecord().payoff mirrors the pipeline)",
+        "js/score.js (payoffBox 'ทายถูกบ่อย ≠ ได้เงิน' table in the scorecard)",
+        "tests (payoff_stats unit test; prompt v4.14)"
+      ],
+      "why": "Hit rate alone was misleading: the AI's bear calls were right 60% of the time yet lost money (average win +3.55%, average loss -6.85%, -0.61% per call). The track record now reports the size of wins and losses per direction, the dashboard shows it with a warning when a direction is 'right often but losing', and the AI prompt is told not to cite win rate as evidence when expectancy is negative."
+    },
     {
       "date": "2026-12-19",
       "version": "v4.26.0",

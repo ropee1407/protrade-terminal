@@ -190,6 +190,33 @@ function attributionPanel(fa, ex) {
     </div>`;
 }
 
+// v4.27: "right often" vs "makes money": per direction, how often the call was right and how big the average win and loss were.
+function payoffBox(P) {
+    if (!P || (!P.bull && !P.bear)) return '';
+    const f = x => isNum(x) ? (x > 0 ? '+' : '') + x.toFixed(2) + '%' : '—';
+    const row = (k, label, cls) => {
+        const v = P[k];
+        if (!v) return `<tr class="border-t border-slate-800/60"><td class="py-1.5 pr-3 ${cls}">${label}</td><td colspan="5" class="text-slate-500">ยังไม่มี call ที่ครบกำหนด</td></tr>`;
+        const trap = v.winRate > 0.5 && v.exp < 0;
+        return `<tr class="border-t border-slate-800/60"><td class="py-1.5 pr-3 font-sans ${cls}">${label}</td><td class="text-right pr-3">${v.n}</td>
+            <td class="text-right pr-3">${pctTxt(v.winRate)}</td><td class="text-right pr-3 text-emerald-400">${f(v.avgWin)}</td>
+            <td class="text-right pr-3 text-red-400">${isNum(v.avgLoss) ? f(-v.avgLoss) : '—'}</td>
+            <td class="text-right font-bold ${v.exp >= 0 ? 'text-emerald-400' : 'text-red-400'}">${f(v.exp)}${trap ? ' <i class="ph-fill ph-warning text-amber-400" title="ถูกบ่อยแต่ขาดทุนรวม"></i>' : ''}</td></tr>`;
+    };
+    const trapK = ['bull', 'bear'].filter(k => P[k] && P[k].winRate > 0.5 && P[k].exp < 0);
+    const note = trapK.length
+        ? `<p class="text-[11px] text-amber-300 mt-2"><i class="ph-fill ph-warning mr-1"></i>call ${trapK.map(k => k === 'bull' ? 'ขาขึ้น' : 'ขาลง').join(' และ ')} ทายถูกเกินครึ่ง แต่รวมแล้วขาดทุน: ชนะทีละน้อย แพ้ทีละมาก ตัวเลข "ทายถูก %" จึงหลอกตาได้</p>`
+        : '<p class="text-[11px] text-slate-500 mt-2">ผลต่อครั้ง = ผลตอบแทนเฉลี่ยตามทิศที่ทาย (ทายลงแล้วราคาลง = บวก) ยังไม่หักค่าธรรมเนียม</p>';
+    return `<div class="mb-5">
+        <div class="text-xs font-bold text-slate-300 mb-1 flex items-center gap-1"><i class="ph-fill ph-scales text-amber-400"></i> ทายถูกบ่อย ≠ ได้เงิน</div>
+        <div class="overflow-x-auto"><table class="w-full text-xs font-mono whitespace-nowrap">
+            <thead><tr class="text-slate-500 text-left font-sans"><th class="py-1 pr-3">ทิศที่ทาย</th><th class="pr-3 text-right">Calls</th><th class="pr-3 text-right">ทายถูก</th>
+            <th class="pr-3 text-right" title="ผลตอบแทนเฉลี่ยของครั้งที่ถูก">ถูกได้เฉลี่ย</th><th class="pr-3 text-right" title="ผลตอบแทนเฉลี่ยของครั้งที่ผิด">ผิดเสียเฉลี่ย</th>
+            <th class="text-right" title="ผลตอบแทนเฉลี่ยต่อ call ตามทิศที่ทาย">ผลต่อครั้ง</th></tr></thead>
+            <tbody>${row('bull', 'ขาขึ้น (bull)', 'text-emerald-400')}${row('bear', 'ขาลง (bear)', 'text-red-400')}</tbody></table></div>${note}
+    </div>`;
+}
+
 function renderScore() {
     const sb = $('#score-brief');
     if (sb) { sb.innerHTML = scoreBrief(); bindJumps(sb); }
@@ -268,6 +295,7 @@ function renderScore() {
         <div class="grid grid-cols-3 gap-2 sm:gap-3 mb-5">
             ${biasBox('bull', 'Bull calls', 'text-emerald-400')}${biasBox('bear', 'Bear calls', 'text-red-400')}${biasBox('neutral', 'Neutral calls', 'text-amber-400')}
         </div>
+        ${payoffBox(tr.payoff)}
         ${isNum(tr.follows) ? `<div class="p-3 rounded border text-xs mb-4 ${tr.follows > 0.65 ? 'border-amber-500/40 bg-amber-500/10 text-amber-300' : 'border-slate-800 bg-slate-950 text-slate-400'}"><i class="ph-fill ph-footprints mr-1"></i> AI เลือกทิศตามแท่งเทียนวันล่าสุด <b>${pctTxt(tr.follows)}</b> ของ ${tr.followsN} calls${tr.follows > 0.65 ? ' — ไล่ตามราคาเกินไป (ระบบ v4.3 ส่งตัวเลขนี้กลับไปให้ AI ปรับตัว)' : ''}</div>` : ''}
         <div class="pt-4 border-t border-slate-800 flex flex-wrap gap-x-6 gap-y-1 text-xs text-slate-400 font-mono">
             <span>Hit rate ทั้งหมด (รวม neutral): <strong class="${rateCls(tr.hitRate)}">${pctTxt(tr.hitRate)}</strong> (${tr.hits}/${tr.resolved})</span>
