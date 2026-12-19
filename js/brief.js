@@ -416,3 +416,27 @@ function leaderboard() {
             <th class="text-right font-normal pr-3" title="ผลตอบแทนลบ SPY ช่วงเดียวกัน">เทียบ SPY</th><th class="text-right font-normal" title="จำนวนวันทำการที่ติดตามมา">ติดตามมา</th>
         </tr></thead><tbody>${body}</tbody></table></div>`;
 }
+
+// v4.38: the AI's last calls on this ticker, with what happened, so its record here is visible, not just a rate.
+function tickerCalls(t, n = 8) {
+    const H = (Array.isArray(appData.history) ? appData.history : []).filter(r => r.ticker === t).sort((a, b) => b.date.localeCompare(a.date)).slice(0, n);
+    if (!H.length) return '';
+    const BI = { bull: ['ขึ้น', 'text-emerald-400'], bear: ['ลง', 'text-red-400'], neutral: ['ยืนดู', 'text-slate-300'] };
+    const rows = H.map(r => {
+        const [b, bc] = BI[r.bias] || [esc(r.bias || '—'), 'text-slate-400'];
+        const ret = isNum(r.outcome_close) && isNum(r.entry_close) ? (r.outcome_close / r.entry_close - 1) * 100 : null;
+        const res = r.outcome == null ? '<span class="text-slate-500">รอผล</span>'
+            : r.outcome === 'n/a' ? '<span class="text-slate-500">n/a</span>'
+            : r.bias === 'neutral' ? `<span class="text-slate-400">${r.outcome === 'hit' ? 'อยู่ในกรอบ' : 'ขยับเกินกรอบ'}</span>`
+            : r.outcome === 'hit' ? '<span class="text-emerald-400">ถูก</span>' : '<span class="text-red-400">ผิด</span>';
+        const guard = r.guard ? ' <i class="ph-fill ph-shield-check text-sky-400" title="AI เสนอขาลง ระบบปรับเป็นยืนดู"></i>' : '';
+        return `<tr class="border-t border-slate-800"><td class="py-1.5 pr-3 font-mono text-slate-400">${esc(thaiDate(r.date))}</td>
+            <td class="pr-3 ${bc}">${b}${guard}</td><td class="pr-3 text-right font-mono text-slate-400">${isNum(r.confidence) ? r.confidence + '%' : '—'}</td>
+            <td class="pr-3 text-right font-mono ${isNum(ret) ? (ret >= 0 ? 'text-emerald-400' : 'text-red-400') : 'text-slate-500'}">${isNum(ret) ? sgn(ret) : '—'}</td><td>${res}</td></tr>`;
+    }).join('');
+    return `<div class="card p-5 lg:p-6"><h3 class="section-h"><i class="ph-fill ph-clock-counter-clockwise text-amber-400"></i> AI เคยทาย ${esc(t)} อย่างไร</h3>
+        <p class="text-xs text-slate-400 mb-3">${H.length} ครั้งล่าสุด · ราคาเปลี่ยน = จากวันที่ทายถึงวันครบกำหนด</p>
+        <div class="overflow-x-auto"><table class="w-full text-sm whitespace-nowrap"><thead class="text-xs text-slate-400"><tr>
+            <th class="text-left font-normal pr-3">วันที่</th><th class="text-left font-normal pr-3">ทาย</th><th class="text-right font-normal pr-3">มั่นใจ</th>
+            <th class="text-right font-normal pr-3">ราคาเปลี่ยน</th><th class="text-left font-normal">ผล</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+}

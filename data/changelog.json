@@ -1,5 +1,5 @@
 {
-  "version": "v4.37.0",
+  "version": "v4.38.0",
   "flags": {
     "disclaimer_footer": true
   },
@@ -86,9 +86,19 @@
     "sideSplit",
     "leaderboard",
     "renderSavings",
-    "savingsSim"
+    "savingsSim",
+    "tickerCalls"
   ],
   "entries": [
+    {
+      "date": "2026-12-19",
+      "version": "v4.38.0",
+      "changed": [
+        "js/brief.js (tickerCalls)",
+        "js/overview.js (renderInsight shows it above the footer)"
+      ],
+      "why": "The per-stock page showed the AI's hit rate on that ticker as one number. It now lists the last 8 calls on the stock with date, direction, confidence, the price change to the due date and the result (neutral shown as in/out of band, guarded bears marked), so a visitor can see the record behind the rate."
+    },
     {
       "date": "2026-12-19",
       "version": "v4.37.0",
