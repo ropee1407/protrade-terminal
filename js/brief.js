@@ -187,7 +187,8 @@ function insightBrief(data, f, tt) {
             return pill(`มูลค่า VI: <span class="${c}">${m >= 0 ? `ต่ำกว่ามูลค่า ${Math.round(m)}%` : `แพงกว่ามูลค่า ${Math.round(-m)}%`}</span> (มูลค่ากลาง ${num(x.fair_value.base)})`, 'text-slate-300', 'จากงบการเงินจริง ไม่ใช่ AI · ดูวิธีคิดในแท็บมูลค่า (VI)');
         })(),
         ev.earnings_date ? pill(`<i class="ph-fill ph-calendar-star"></i> งบ ${esc(thaiDate(ev.earnings_date))}${isNum(ev.trading_days_to_earnings) ? ` (อีก ${ev.trading_days_to_earnings} วันทำการ)` : ''}`,
-            data.earnings_in_window ? 'text-amber-300 !border-amber-500/50' : 'text-slate-300') : ''
+            data.earnings_in_window ? 'text-amber-300 !border-amber-500/50' : 'text-slate-300') : '',
+        (() => { const e = earnMoves(ev.earnings_moves); return e ? pill(e.html, e.cls, e.title) : ''; })()
     ].join('');
     return `<div class="card brief p-5 lg:p-6">
         <div class="eyebrow">สรุป ${esc(cur)}${sec ? ` · ${esc(sec)}` : ''} · ข้อมูลปิดตลาด ${thaiDate(meta.asof)}</div>
@@ -505,6 +506,16 @@ function versionTable(history) {
 }
 
 // v4.56: the VIX (expected S&P 500 swing over the next 30 days, annualised) against its own last year.
+// v4.58: how hard the stock moved on the first day after its last reports, vs an ordinary day
+function earnMoves(m) {
+    if (!m || !m.n || !isNum(m.avg_abs_move_pct)) return null;
+    const x = isNum(m.typical_day_pct) && m.typical_day_pct > 0 ? m.avg_abs_move_pct / m.typical_day_pct : null;
+    const html = `<i class="ph-fill ph-calendar-star"></i> งบ ${m.n} ครั้งก่อน: วันแรกขยับเฉลี่ย ±${m.avg_abs_move_pct.toFixed(1)}%`
+        + (x ? ` (${x.toFixed(1)} เท่าของวันปกติ ±${m.typical_day_pct.toFixed(1)}%)` : '') + ` · ขึ้น ${m.up}/${m.n} ครั้ง`;
+    const title = (m.moves || []).map(v => `${v.date}: ${v.move_pct > 0 ? '+' : ''}${v.move_pct.toFixed(1)}%${isNum(v.surprise_pct) ? ` (กำไรต่างจากคาด ${v.surprise_pct > 0 ? '+' : ''}${v.surprise_pct}%)` : ''}`).join('\n');
+    return { html, cls: x && x >= 2 ? 'text-amber-300' : 'text-slate-300', title, ratio: x };
+}
+
 function vixLine(v) {
     if (!v || !isNum(v.close)) return '';
     const B = { calm: ['สงบ', 'text-emerald-400'], normal: ['ปกติ', 'text-slate-200'], elevated: ['ตึงเครียด', 'text-amber-300'], stress: ['ตื่นตระหนก', 'text-red-400'] };

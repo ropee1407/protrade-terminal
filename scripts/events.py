@@ -92,6 +92,61 @@ def parse_headlines(items, asof, max_age_days=HEADLINE_MAX_AGE_DAYS, limit=HEADL
     return out[:limit]
 
 
+def parse_past_earnings(df, asof, n=8):
+    """Last n reported earnings before asof from Ticker.get_earnings_dates, newest first:
+    [{"date", "amc", "surprise_pct"}]. amc: True after the close, False before the open, None if the time is unknown."""
+    out, cut = [], _to_date(asof)
+    if df is None or getattr(df, "empty", True) or cut is None:
+        return out
+    for ts, row in df.iterrows():
+        d = _to_date(ts)
+        rep = row.get("Reported EPS")
+        if d is None or d >= cut or rep is None or rep != rep:
+            continue
+        sp = row.get("Surprise(%)")
+        hour, minute = getattr(ts, "hour", 0), getattr(ts, "minute", 0)
+        amc = None if (hour, minute) == (0, 0) else hour >= 12
+        out.append({"date": d.isoformat(), "amc": amc,
+                    "surprise_pct": round(float(sp), 1) if sp is not None and sp == sp else None})
+    out.sort(key=lambda x: x["date"], reverse=True)
+    return out[:n]
+
+
+def earnings_reactions(close, past, lookback=252):
+    """Close-to-close move on each past report's first trading day vs the stock's typical day.
+    close: pandas Series of closes indexed by ISO date strings (ascending). Unknown report time -> 2-day move
+    around the date. Returns None when no report falls inside the price history."""
+    import bisect
+    idx = [str(x)[:10] for x in close.index]
+    vals = [float(v) for v in close.values]
+    moves = []
+    for e in past or []:
+        i = bisect.bisect_left(idx, e["date"])
+        if i >= len(idx):
+            continue
+        same = idx[i] == e["date"]
+        if e.get("amc") is True and same:
+            a, b = i, i + 1
+        elif e.get("amc") is None and same:
+            a, b = i - 1, i + 1
+        else:
+            a, b = i - 1, i
+        if a < 0 or b >= len(idx) or not vals[a]:
+            continue
+        moves.append({"date": e["date"], "move_pct": round((vals[b] / vals[a] - 1) * 100, 2),
+                      "surprise_pct": e.get("surprise_pct")})
+    if not moves:
+        return None
+    tail = vals[-(lookback + 1):]
+    daily = sorted(abs(tail[k] / tail[k - 1] - 1) * 100 for k in range(1, len(tail)) if tail[k - 1])
+    typical = daily[len(daily) // 2] if daily else None
+    absm = [abs(m["move_pct"]) for m in moves]
+    return {"n": len(moves), "avg_abs_move_pct": round(sum(absm) / len(absm), 2),
+            "max_abs_move_pct": round(max(absm), 2),
+            "typical_day_pct": round(typical, 2) if typical is not None else None,
+            "up": sum(m["move_pct"] > 0 for m in moves), "moves": moves}
+
+
 def earnings_in_window(days_to_earnings, horizon_days):
     """True when a report lands between today's close and the target date (after-close today counts)."""
     return days_to_earnings is not None and 0 <= days_to_earnings <= horizon_days
@@ -126,5 +181,10 @@ def fetch_events(symbols, asof, ticker_factory, count_trading_days, log=print, o
             ev["headlines"] = parse_headlines(news, asof, symbol=sym)
         except Exception as e:
             log(f"  [Events] {sym}: news failed ({str(e)[:60]})")
+        if sym not in no_earnings and hasattr(t, "get_earnings_dates"):
+            try:  # past reports, for how hard the stock usually moves on earnings (v4.58)
+                ev["past_earnings"] = parse_past_earnings(t.get_earnings_dates(limit=12), asof)
+            except Exception:
+                pass
         out[sym] = ev
     return out

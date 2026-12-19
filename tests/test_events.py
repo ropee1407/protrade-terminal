@@ -87,3 +87,25 @@ def test_headlines_tagged_with_the_symbol_come_first():
     assert h[0]["relevance"] == 2 and h[1]["relevance"] == 1 and h[2]["relevance"] == 0
     # without a symbol the output keeps its old shape (no relevance key)
     assert "relevance" not in parse_headlines(news, ASOF)[0]
+
+
+def test_past_earnings_and_reactions():
+    import pandas as pd
+    from events import earnings_reactions, parse_past_earnings
+    ny = "America/New_York"
+    df = pd.DataFrame({"EPS Estimate": [1.0, 1.0, 1.0, 1.0], "Reported EPS": [float("nan"), 1.1, 0.9, 1.0],
+                       "Surprise(%)": [float("nan"), 10.0, -10.0, 0.0]},
+                      index=pd.DatetimeIndex([pd.Timestamp("2026-12-20 16:00", tz=ny), pd.Timestamp("2026-12-08 16:00", tz=ny),
+                                              pd.Timestamp("2026-12-03 07:00", tz=ny), pd.Timestamp("2026-12-01 00:00", tz=ny)]))
+    past = parse_past_earnings(df, "2026-12-10")
+    assert [p["date"] for p in past] == ["2026-12-08", "2026-12-03", "2026-12-01"]  # future + unreported dropped
+    assert [p["amc"] for p in past] == [True, False, None] and past[0]["surprise_pct"] == 10.0
+    days = ["2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-07", "2026-12-08", "2026-12-09"]
+    close = pd.Series([100, 101, 102, 96.9, 97, 97, 100, 110.0], index=days)
+    r = earnings_reactions(close, past)
+    mv = {m["date"]: m["move_pct"] for m in r["moves"]}
+    assert mv["2026-12-08"] == 10.0          # after the close: next day vs report day
+    assert mv["2026-12-03"] == -5.0          # before the open: report day vs day before
+    assert mv["2026-12-01"] == 2.0           # unknown time: day after vs day before
+    assert r["n"] == 3 and r["up"] == 2 and r["max_abs_move_pct"] == 10.0
+    assert earnings_reactions(close, [{"date": "2027-01-05", "amc": True}]) is None

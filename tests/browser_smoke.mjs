@@ -130,6 +130,8 @@ try {
         const vst = versionStats([{ prompt_version: 'v4.2-X', bias: 'bull', outcome: 'hit', entry_close: 100, outcome_close: 110 }, { prompt_version: 'v4.2-X', bias: 'bear', outcome: 'miss', entry_close: 100, outcome_close: 105 },
             { prompt_version: 'v4.10-X', bias: 'neutral', outcome: 'hit' }, { prompt_version: 'v4.10-X', bias: 'bear', outcome: null }]);
         if (!(vst.length === 2 && vst[0].v === 'v4.2' && vst[0].rate === 0.5 && Math.abs(vst[0].avg - 2.5) < 1e-9 && vst[1].v === 'v4.10' && vst[1].n === 1 && vst[1].neutralShare === 1)) out.push('versionStats');
+        { const e = earnMoves({ n: 8, avg_abs_move_pct: 4.32, typical_day_pct: 1.6, up: 2, moves: [{ date: '2026-11-17', move_pct: -2.89, surprise_pct: 8.3 }] });
+          if (earnMoves(null) !== null || !e || !/±4\.3%/.test(e.html) || !/2\.7 เท่า/.test(e.html) || e.cls !== 'text-amber-300' || !/-2\.9%/.test(e.title)) out.push('earnMoves'); }
         if (vixLine(null) !== '' || !/16\.0 \(ปกติ\)/.test(vixLine({ close: 16, band: 'normal', pct_rank_1y: 0.4, chg_1d_pct: 1 }))) out.push('vixLine');
         const wf = withFee([0, 12], 12);
         if (!(Math.abs(wf[0] + 1) < 1e-9 && Math.abs(wf[1] - 10.88) < 1e-9 && withFee([5], 0)[0] === 5)) out.push('withFee');

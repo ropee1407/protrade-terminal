@@ -51,7 +51,7 @@ from quant_features import (compute_features, quant_signal, compute_track_record
                             state_base_rate, vix_snapshot)
 from market_calendar import build_calendar
 from schedule_gate import expected_asof as gate_expected_asof, decide as gate_decide, next_attempt
-from events import fetch_events, earnings_in_window, apply_event_cap, EARNINGS_CONF_CAP
+from events import fetch_events, earnings_reactions, earnings_in_window, apply_event_cap, EARNINGS_CONF_CAP
 from forward_test import ETF_SYMBOLS as FORWARD_ETFS, update as forward_update
 from dca_plans import FX_SYMBOL, update as dca_update
 from backtest import backtest_rules, all_days_long_trades
@@ -64,7 +64,7 @@ ET = ZoneInfo("America/New_York")
 BKK = ZoneInfo("Asia/Bangkok")
 DATA_DIR = "data"
 PROMPT_VERSION = "v4.15"
-SYSTEM_VERSION = "v4.57.0-News"
+SYSTEM_VERSION = "v4.58.0-EarnMoves"
 PRICE_HISTORY_PERIOD = "2y"  # SMA200 + 52-week range, and ~1.7 years of rules backtest after warm-up
 
 TRACK_WINDOW_MONTHS = 12   # track record / confidence cap look back this far
@@ -796,6 +796,13 @@ def main():
         # whatever arrived in time; the rest have no events (same as a Yahoo miss)
         events_by_ticker = {s: partial.get(s) or {"earnings_date": None, "trading_days_to_earnings": None, "headlines": []}
                             for s in all_symbols}
+        for s, e in events_by_ticker.items():  # v4.58: past earnings reactions from the prices already downloaded
+            past = e.pop("past_earnings", None)
+            if past and s in frames_bt:
+                try:
+                    e["earnings_moves"] = earnings_reactions(frames_bt[s]["Close"], past)
+                except Exception as ex:
+                    step_warning(f"Earnings moves {s}", ex)
         upcoming = {s: e["earnings_date"] for s, e in events_by_ticker.items() if e.get("earnings_date")}
         n_head = sum(len(e["headlines"]) for e in events_by_ticker.values())
         print(f"  -> earnings dates: {upcoming} | headlines: {n_head}")
@@ -1162,6 +1169,7 @@ def main():
 7. events: earnings_date / trading_days_to_earnings = วันประกาศงบครั้งถัดไป ถ้าอยู่ภายใน horizon ที่เลือก ราคาอาจกระโดดได้ทั้งสองทาง
    ให้เลือก neutral หรือ confidence ไม่เกิน {EARNINGS_CONF_CAP} (ระบบจะจำกัดให้อัตโนมัติอยู่แล้ว) และระบุใน risks
    events.headlines เป็นแค่พาดหัวข่าว (บางข่าวเป็นบทความความเห็น/โฆษณา) ใช้เป็นบริบทหรือ catalyst ได้ แต่ห้ามแต่งรายละเอียดที่ไม่มีในพาดหัว และห้ามใช้ข่าวเป็นเหตุผลเดียวของ bias
+   events.earnings_moves = ราคาขยับวันแรกหลังงบ n ครั้งล่าสุด (avg_abs_move_pct) เทียบวันปกติ (typical_day_pct) ถ้างบอยู่ใน horizon ใช้ขนาดนี้ประเมินความเสี่ยงใน risks
 8. book_risk.open_book คือพอร์ตจำลองที่ยังเปิดอยู่ และ book_risk.attribution บอกว่าผลงานที่ผ่านมามาจากทิศตลาดหรือการเลือกหุ้น
    ถ้า open_book.beta_net_pct เกิน ±50 อยู่แล้ว call ทิศเดียวกันกับหุ้น beta_60d สูงคือการเพิ่มเดิมพันทิศตลาดเดิม
    ต้องมีหลักฐานเฉพาะตัวหุ้น (เช่น rs_20d_vs_spy, ผลเกิน SPY ใน rules_backtest_3d) ไม่ใช่แค่ทิศตลาด ถ้าไม่มีให้ลด confidence หรือเลือก neutral
