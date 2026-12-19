@@ -21,10 +21,10 @@
     <!-- v4.17: everything the page needs to draw comes from this site: styles built by npm run build:css, icon and text
          fonts from scripts/vendor_assets.py (icons cut down to the ones the page uses). TradingView loads when its tab opens.
          app.css comes last: the icon rule .ph { line-height: 1 } must lose to text-xl etc. -->
-    <link rel="stylesheet" href="assets/fonts.css?v=4.30.0">
-    <link rel="stylesheet" href="assets/icons.css?v=4.30.0">
-    <link rel="stylesheet" href="assets/app.css?v=4.30.0">
-    <script src="desk.js?v=4.30.0"></script>
+    <link rel="stylesheet" href="assets/fonts.css?v=4.31.0">
+    <link rel="stylesheet" href="assets/icons.css?v=4.31.0">
+    <link rel="stylesheet" href="assets/app.css?v=4.31.0">
+    <script src="desk.js?v=4.31.0"></script>
 </head>
 <body class="bg-term text-slate-200 font-sans h-dvh w-full overflow-hidden flex flex-col md:flex-row antialiased selection:bg-blue-500/30 relative">
 
@@ -153,6 +153,7 @@
 
             <section id="p-score" role="tabpanel" class="pn hidden flex-col gap-6 animate-fade-in pb-8">
                 <div id="score-brief"></div>
+                <div class="card p-4 sm:p-5 shadow-lg" id="leaderboard"></div>
                 <div id="track-filters" class="card px-4 py-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
                     <span class="text-slate-400"><i class="ph ph-funnel mr-1"></i>กรองผลงาน AI</span>
                     <label class="flex items-center gap-1 text-slate-400">ช่วง
@@ -267,14 +268,14 @@
 
     <!-- v4.16: the dashboard code, one file per area: plain scripts sharing one global scope, run in this order; main.js starts the app.
          Every local ?v= must equal "version" in data/changelog.json (tests/check_web.js), so a release never pairs new markup with old cached code. -->
-    <script src="js/core.js?v=4.30.0"></script>
-    <script src="js/shell.js?v=4.30.0"></script>
-    <script src="js/stats.js?v=4.30.0"></script>
-    <script src="js/overview.js?v=4.30.0"></script>
-    <script src="js/value.js?v=4.30.0"></script>
-    <script src="js/research.js?v=4.30.0"></script>
-    <script src="js/score.js?v=4.30.0"></script>
-    <script src="js/brief.js?v=4.30.0"></script>
-    <script src="js/main.js?v=4.30.0"></script>
+    <script src="js/core.js?v=4.31.0"></script>
+    <script src="js/shell.js?v=4.31.0"></script>
+    <script src="js/stats.js?v=4.31.0"></script>
+    <script src="js/overview.js?v=4.31.0"></script>
+    <script src="js/value.js?v=4.31.0"></script>
+    <script src="js/research.js?v=4.31.0"></script>
+    <script src="js/score.js?v=4.31.0"></script>
+    <script src="js/brief.js?v=4.31.0"></script>
+    <script src="js/main.js?v=4.31.0"></script>
 </body>
 </html>

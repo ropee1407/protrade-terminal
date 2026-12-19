@@ -237,6 +237,8 @@ function payoffBox(P) {
 function renderScore() {
     const sb = $('#score-brief');
     if (sb) { sb.innerHTML = scoreBrief(); bindJumps(sb); }
+    const lb = $('#leaderboard');
+    if (lb) { const h = leaderboard(); lb.innerHTML = h; lb.classList.toggle('hidden', !h); }
     renderForward();
     renderPortfolio();
     initTrackFilters();

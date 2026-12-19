@@ -1,5 +1,5 @@
 {
-  "version": "v4.30.0",
+  "version": "v4.31.0",
   "flags": {
     "disclaimer_footer": true
   },
@@ -33,7 +33,8 @@
     "review-brief",
     "review-trend",
     "critic-output",
-    "research-brief"
+    "research-brief",
+    "leaderboard"
   ],
   "required_functions": [
     "loadData",
@@ -81,9 +82,20 @@
     "researchBrief",
     "payoffStats",
     "payoffBox",
-    "sideSplit"
+    "sideSplit",
+    "leaderboard"
   ],
   "entries": [
+    {
+      "date": "2026-12-19",
+      "version": "v4.31.0",
+      "changed": [
+        "js/brief.js (leaderboard; 'ตารางชนะ SPY' jump link)",
+        "js/score.js (renders the board)",
+        "index.html (leaderboard container)"
+      ],
+      "why": "The goal is to beat SPY, but the answer was spread over three cards (AI scorecard, paper portfolio, forward test). The Track Record tab now opens, after the summary, with one ranked table of every method the system tracks (AI book and its long/short sides, rules, buy-everything, the 7 long-term plans) by return minus SPY over the same period, with a plain warning that under ~6 months the ranking is mostly luck."
+    },
     {
       "date": "2026-12-19",
       "version": "v4.30.0",

@@ -92,7 +92,7 @@ function dailyBrief() {
     </div>`;
 }
 
-const SCORE_JUMPS = [['score-output', 'ผลงาน AI'], ['forward-output', 'ทดสอบอนาคตจริง'], ['portfolio-output', 'พอร์ตจำลอง'],
+const SCORE_JUMPS = [['leaderboard', 'ตารางชนะ SPY'], ['score-output', 'ผลงาน AI'], ['forward-output', 'ทดสอบอนาคตจริง'], ['portfolio-output', 'พอร์ตจำลอง'],
     ['recent-output', 'ผลล่าสุด'], ['ticker-output', 'แม่นรายตัว'], ['risk-output', 'ความเสี่ยง']];
 
 function scoreBrief() {
@@ -380,4 +380,39 @@ function researchBrief(R) {
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-4">${tiles}</div>
         <ul class="mt-4 space-y-2">${bullets}</ul>
     </div>`;
+}
+
+// v4.31: one ranked board of everything tracked against SPY, so "what is beating SPY" has one answer.
+function leaderboard() {
+    const lv = (appData.portfolio && appData.portfolio.live) || {};
+    const fw = appData.forward || {}, fs = fw.summary || {}, fp = fw.plans || {};
+    const days = (a, b) => a && b ? Math.max(1, Math.round((new Date(b) - new Date(a)) / 864e5 * 5 / 7)) : null;
+    const rows = [];
+    [['ai', 'AI ทั้งพอร์ต (long + short)'], ['ai_long', 'AI เฉพาะ call ขาขึ้น'], ['ai_short', 'AI เฉพาะ call ขาลง'],
+     ['rules', 'กฎพื้นฐาน SMA/RSI'], ['always_bull', 'ซื้อทุกตัวในวันเดียวกับ AI']].forEach(([k, name]) => {
+        const x = lv[k];
+        if (x && isNum(x.total_return_pct) && isNum(x.benchmark_return_pct))
+            rows.push({ name, kind: 'สั้น 3 วัน', from: x.from, d: days(x.from, x.to), vs: x.total_return_pct - x.benchmark_return_pct, ret: x.total_return_pct });
+    });
+    Object.entries(fs).forEach(([k, s]) => {
+        if (k === 'SPY' || !isNum(s.vs_spy_pct)) return;
+        rows.push({ name: (fp[k] && fp[k].desc) || k, kind: 'ระยะยาว', from: s.from, d: s.days, vs: s.vs_spy_pct, ret: s.return_pct });
+    });
+    if (!rows.length) return '';
+    rows.sort((a, b) => b.vs - a.vs);
+    const beat = rows.filter(r => r.vs > 0).length;
+    const body = rows.map((r, i) => `<tr class="border-t border-slate-800">
+        <td class="py-2 pr-2 text-slate-500 font-mono">${i + 1}</td>
+        <td class="py-2 pr-3 text-slate-200 whitespace-normal min-w-[180px]">${esc(r.name)}</td>
+        <td class="pr-3 text-xs text-slate-400 whitespace-nowrap">${r.kind}</td>
+        <td class="pr-3 text-right font-mono ${r.ret >= 0 ? 'text-emerald-400' : 'text-red-400'}">${sgn(r.ret)}</td>
+        <td class="pr-3 text-right font-mono font-bold ${r.vs >= 0 ? 'text-emerald-400' : 'text-red-400'}">${sgn(r.vs)}</td>
+        <td class="text-right text-xs whitespace-nowrap ${r.d >= 120 ? 'text-slate-300' : 'text-slate-500'}">${r.d ?? '—'} วัน${r.d < 120 ? ' · ยังเร็วไป' : ''}</td></tr>`).join('');
+    return `<div class="section-h"><i class="ph-fill ph-list-numbers text-amber-400"></i> ตารางชนะ SPY: ทุกวิธีที่ระบบติดตาม</div>
+        <p class="text-xs text-slate-400 mb-3">ตอนนี้ ${beat} จาก ${rows.length} วิธีนำ SPY ช่วงเดียวกัน · เรียงจากนำมากไปน้อย · ต่ำกว่า ~120 วันทำการ (ราว 6 เดือน) ผลยังเป็นดวงเป็นส่วนใหญ่ อย่าเพิ่งสรุป</p>
+        <div class="overflow-x-auto"><table class="w-full text-sm"><thead class="text-xs text-slate-400"><tr>
+            <th class="text-left font-normal pr-2">#</th><th class="text-left font-normal pr-3">วิธี</th><th class="text-left font-normal pr-3">แบบ</th>
+            <th class="text-right font-normal pr-3" title="ผลตอบแทนรวมตั้งแต่เริ่ม หักค่าธรรมเนียมแล้ว">ผลตอบแทน</th>
+            <th class="text-right font-normal pr-3" title="ผลตอบแทนลบ SPY ช่วงเดียวกัน">เทียบ SPY</th><th class="text-right font-normal" title="จำนวนวันทำการที่ติดตามมา">ติดตามมา</th>
+        </tr></thead><tbody>${body}</tbody></table></div>`;
 }
