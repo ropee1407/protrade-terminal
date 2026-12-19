@@ -163,3 +163,25 @@ def test_payoff_stats_right_often_but_losing():
     assert p["expectancy_pct"] < 0 and p["payoff_ratio"] == round(0.5 / 3.0, 2)
     assert payoff_stats([]) is None
     assert payoff_stats([1.0, 2.0])["payoff_ratio"] is None  # no losses yet
+
+
+def test_bear_guard():
+    from quant_features import bear_guard
+    up = {"state": "below200/mid", "p_up_3d": [0.559, 0.518], "thin": False}
+    down = {"state": "below200/overbought", "p_up_3d": [0.482, 0.406], "thin": False}
+    thin = {"state": "below200/overbought", "p_up_3d": [0.6, 0.6], "thin": True}
+    assert bear_guard("bear", up) == ("neutral", "bear_vs_base_rate")
+    assert bear_guard("bear", None) == ("neutral", "bear_vs_base_rate")  # no state: overall base is >50% up
+    assert bear_guard("bear", down) == ("bear", None)
+    assert bear_guard("bear", thin) == ("bear", None)
+    assert bear_guard("bull", up) == ("bull", None) and bear_guard("neutral", None) == ("neutral", None)
+
+
+def test_guarded_bear_counterfactual():
+    from quant_features import compute_track_record
+    prices = {"2026-01-02": {"X": [10, 10.0], "SPY": [1, 100.0]}, "2026-01-07": {"X": [11, 11.0], "SPY": [1, 101.0]}}
+    rec = {"date": "2026-01-02", "ticker": "X", "bias": "neutral", "bias_raw": "bear", "guard": "bear_vs_base_rate",
+           "confidence": 55, "horizon": "3d", "entry_close": 10.0, "target_date": "2026-01-07", "outcome": "miss",
+           "outcome_close": 11.0}
+    g = compute_track_record([rec], prices)["guarded_bear"]
+    assert g["n"] == 1 and g["expectancy_pct"] == -10.0  # the short would have lost 10%

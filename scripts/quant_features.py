@@ -74,6 +74,21 @@ def apply_bear_cap(conf, bias, cap=BEAR_CONF_CAP):
     return min(conf, cap) if bias == "bear" else conf
 
 
+def bear_guard(bias, state_base):
+    """v4.29: a 3-day bear call is turned into neutral when the 15-year base rate says the stock's state rose
+    in at least half of cases in both halves (STATE_BASE_RATES p_up_3d), or when there is no state (fewer than
+    200 days, or an ETF) since stocks rose 54% and ETFs 58% of 3-day windows overall. A thin state is left
+    to the AI (the bear confidence cap still applies). Live evidence agreed: bear calls were right 60% but
+    lost -0.61% per call. Returns (bias, guard reason or None)."""
+    if bias != "bear":
+        return bias, None
+    if state_base:
+        p = state_base.get("p_up_3d") or []
+        if state_base.get("thin") or (len(p) == 2 and min(p) < 0.5):
+            return bias, None
+    return "neutral", "bear_vs_base_rate"
+
+
 def conf_bucket(conf):
     try:
         c = int(conf)
@@ -376,6 +391,12 @@ def compute_track_record(records, prices_all):
     # (0 for a bull call, -2 x excess for a bear call), with intervals that respect overlapping calls.
     ai_exc, ai_edge, earn = [], [], {}
     horizons, payoff = [], {}
+    guarded = []  # v4.29: what the bear calls turned neutral by bear_guard would have returned
+    for r in records:
+        if r.get("guard") and r.get("bias_raw") == "bear":
+            s = score_call(dict(r, bias="bear"), prices_all)
+            if s and s["signed_ret_pct"] is not None:
+                guarded.append(s["signed_ret_pct"])
     for r in records:
         sign = DIRECTION.get(r.get("bias"))
         if not sign or r.get("outcome") not in ("hit", "miss"):
@@ -410,6 +431,7 @@ def compute_track_record(records, prices_all):
         "hit_rate": _rate(hits, len(resolved)),
         "by_bias": {k: {"hits": v[0], "n": v[1], "rate": _rate(*v)} for k, v in by_bias.items()},
         "payoff_by_bias": {k: payoff_stats(v) for k, v in sorted(payoff.items())},
+        "guarded_bear": payoff_stats(guarded),
         "by_confidence": {k: {"hits": v[0], "n": v[1], "rate": _rate(*v)} for k, v in by_conf.items()},
         "by_ticker": {k: {"hits": v[0], "n": v[1], "rate": _rate(*v)} for k, v in by_ticker.items()},
         "directional": {

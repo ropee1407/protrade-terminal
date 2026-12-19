@@ -222,13 +222,15 @@ function payoffBox(P) {
     const note = trapK.length
         ? `<p class="text-[11px] text-amber-300 mt-2"><i class="ph-fill ph-warning mr-1"></i>call ${trapK.map(k => k === 'bull' ? 'ขาขึ้น' : 'ขาลง').join(' และ ')} ทายถูกเกินครึ่ง แต่รวมแล้วขาดทุน: ชนะทีละน้อย แพ้ทีละมาก ตัวเลข "ทายถูก %" จึงหลอกตาได้</p>`
         : '<p class="text-[11px] text-slate-500 mt-2">ผลต่อครั้ง = ผลตอบแทนเฉลี่ยตามทิศที่ทาย (ทายลงแล้วราคาลง = บวก) ยังไม่หักค่าธรรมเนียม</p>';
+    const g = appData.analysis && appData.analysis.meta && appData.analysis.meta.track_record && appData.analysis.meta.track_record.guarded_bear;
+    const guardNote = g && g.n ? `<p class="text-[11px] text-sky-300 mt-1"><i class="ph-fill ph-shield-check mr-1"></i>call ขาลงที่ระบบเปลี่ยนเป็นยืนดู (ตั้งแต่ v4.29): ${g.n} ครั้ง ถ้าปล่อยไว้จะได้ ${f(g.expectancy_pct)} ต่อครั้ง (ทายถูก ${pctTxt(g.win_rate)}) ${g.expectancy_pct < 0 ? 'การกันไว้ช่วยได้' : 'การกันไว้ทำให้พลาดกำไร'}</p>` : '';
     return `<div class="mb-5">
         <div class="text-xs font-bold text-slate-300 mb-1 flex items-center gap-1"><i class="ph-fill ph-scales text-amber-400"></i> ทายถูกบ่อย ≠ ได้เงิน</div>
         <div class="overflow-x-auto"><table class="w-full text-xs font-mono whitespace-nowrap">
             <thead><tr class="text-slate-500 text-left font-sans"><th class="py-1 pr-3">ทิศที่ทาย</th><th class="pr-3 text-right">Calls</th><th class="pr-3 text-right">ทายถูก</th>
             <th class="pr-3 text-right" title="ผลตอบแทนเฉลี่ยของครั้งที่ถูก">ถูกได้เฉลี่ย</th><th class="pr-3 text-right" title="ผลตอบแทนเฉลี่ยของครั้งที่ผิด">ผิดเสียเฉลี่ย</th>
             <th class="text-right" title="ผลตอบแทนเฉลี่ยต่อ call ตามทิศที่ทาย">ผลต่อครั้ง</th></tr></thead>
-            <tbody>${row('bull', 'ขาขึ้น (bull)', 'text-emerald-400')}${row('bear', 'ขาลง (bear)', 'text-red-400')}</tbody></table></div>${note}
+            <tbody>${row('bull', 'ขาขึ้น (bull)', 'text-emerald-400')}${row('bear', 'ขาลง (bear)', 'text-red-400')}</tbody></table></div>${note}${guardNote}
     </div>`;
 }
 

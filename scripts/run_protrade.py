@@ -47,7 +47,7 @@ from google import genai
 from google.genai import types
 
 from quant_features import (compute_features, quant_signal, compute_track_record, confidence_cap, score_call,
-                            calibrated_confidence, ticker_record, LONG_RUN, BEAR_CONF_CAP, apply_bear_cap,
+                            calibrated_confidence, ticker_record, LONG_RUN, BEAR_CONF_CAP, apply_bear_cap, bear_guard,
                             state_base_rate)
 from market_calendar import build_calendar
 from schedule_gate import expected_asof as gate_expected_asof, decide as gate_decide, next_attempt
@@ -63,8 +63,8 @@ from desk import (daily_returns as desk_returns, book as desk_book, concentratio
 ET = ZoneInfo("America/New_York")
 BKK = ZoneInfo("Asia/Bangkok")
 DATA_DIR = "data"
-PROMPT_VERSION = "v4.14"
-SYSTEM_VERSION = "v4.27.0-Payoff"
+PROMPT_VERSION = "v4.15"
+SYSTEM_VERSION = "v4.29.0-BearGuard"
 PRICE_HISTORY_PERIOD = "2y"  # SMA200 + 52-week range, and ~1.7 years of rules backtest after warm-up
 
 TRACK_WINDOW_MONTHS = 12   # track record / confidence cap look back this far
@@ -870,6 +870,7 @@ def main():
         "hit_rate": track["hit_rate"],
         "by_bias": track["by_bias"],
         "payoff_by_bias": track["payoff_by_bias"],
+        "guarded_bear": track["guarded_bear"],
         "by_confidence": track["by_confidence"],
         "calibration": track["calibration"],
         "directional": track["directional"],
@@ -1149,6 +1150,8 @@ def main():
    ระยะยาว 2012-2026 หุ้นขึ้นใน 3 วันราว 54% ETF ราว 58% และ call bear ของกฎทายถูกแค่ 43-47% แม้หุ้นอยู่ใต้ SMA200
    ดังนั้น bear ต้องมีเหตุเฉพาะตัวที่ชัด (งบ/แนวทางแย่, ข่าวลบจริงใน events.headlines, หลุดแนวรับพร้อมวอลุ่ม) ไม่ใช่แค่เทรนด์ลงหรือตลาดลง
    ถ้าไม่มีให้เลือก neutral ระบบจำกัด confidence ของ bear ไว้ไม่เกิน {BEAR_CONF_CAP}
+   และระบบจะเปลี่ยน bear เป็น neutral อัตโนมัติเมื่อ state_base_rate.p_up_3d ทั้งสองช่วง ≥ 0.5 หรือไม่มี state_base_rate (ยกเว้น thin)
+   ดังนั้นถ้าเห็นด้านลบในหุ้นแบบนั้น ให้เขียนเป็น risks และเลือก neutral เอง track_record.guarded_bear บอกผลของ bear ที่ถูกเปลี่ยน
    track_record.by_bias มาจากช่วงสั้น ถ้าช่วงนั้นตลาดลง bear จะดูแม่นเกินจริง ห้ามสรุปว่า bear ได้ผลจากตัวเลขนี้
    ทายถูกบ่อยไม่เท่ากับได้เงิน: track_record.payoff_by_bias[bull|bear] ให้ win_rate, avg_win_pct, avg_loss_pct, expectancy_pct (ผลตอบแทนเฉลี่ยต่อ call ตามทิศที่ทาย)
    ถ้าทิศไหน expectancy_pct ติดลบแม้ win_rate เกิน 50% แปลว่าชนะทีละน้อยแพ้ทีละมาก ให้ระวังทิศนั้นเป็นพิเศษ และอย่าอ้าง win_rate เป็นหลักฐาน
@@ -1194,6 +1197,8 @@ def main():
                 bias = t_ai.get("bias", "neutral")
                 if bias not in ("bull", "bear", "neutral"):
                     bias = "neutral"
+                bias_raw = bias
+                bias, guard = bear_guard(bias, m.get("state_base"))
                 try:
                     conf_raw = int(max(0, min(100, round(float(t_ai.get("confidence", 50))))))
                 except (TypeError, ValueError):
@@ -1237,6 +1242,8 @@ def main():
                     "analysis_mode": m["analysis_mode"],
                     "last_full_date": m["last_full_date"],
                     "bias": bias,
+                    "bias_raw": bias_raw,
+                    "guard": guard,
                     "confidence": conf,
                     "confidence_raw": conf_raw,
                     "confidence_calibrated": conf_cal,
@@ -1263,6 +1270,8 @@ def main():
                     "date": expected_asof,
                     "ticker": sym,
                     "bias": bias,
+                    "bias_raw": bias_raw,
+                    "guard": guard,
                     "confidence": conf,
                     "confidence_raw": conf_raw,
                     "confidence_calibrated": conf_cal,

@@ -178,6 +178,7 @@ function insightBrief(data, f, tt) {
         ${first ? `<p class="text-sm text-slate-300 mt-1 max-w-4xl">${formatArg(esc(first))}</p>` : ''}
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-4">${tiles}</div>
         <div class="flex flex-wrap gap-2 mt-4">${pills}</div>
+        ${data.guard === 'bear_vs_base_rate' ? `<p class="text-xs text-sky-300 mt-3"><i class="ph-fill ph-shield-check mr-1"></i>AI เสนอขาลง แต่ระบบปรับเป็นยืนดู: สถิติ 15 ปีของหุ้นในสภาพนี้ขึ้นใน 3 วันเกินครึ่ง และ call ขาลงที่ผ่านมาขาดทุนรวม เหตุผลด้านลบของ AI ยังแสดงด้านล่างให้อ่านเป็นความเสี่ยง</p>` : ''}
         ${data.earnings_in_window ? '<p class="text-xs text-amber-300 mt-3"><i class="ph-fill ph-warning mr-1"></i>งบออกภายในช่วงของมุมมองนี้ ราคาอาจกระโดดแรง ระบบจึงจำกัดความมั่นใจไว้</p>' : ''}
     </div>`;
 }

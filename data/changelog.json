@@ -1,5 +1,5 @@
 {
-  "version": "v4.28.0",
+  "version": "v4.29.0",
   "flags": {
     "disclaimer_footer": true
   },
@@ -84,6 +84,18 @@
     "sideSplit"
   ],
   "entries": [
+    {
+      "date": "2026-12-19",
+      "version": "v4.29.0",
+      "changed": [
+        "scripts/quant_features.py (bear_guard; compute_track_record adds guarded_bear counterfactual payoff)",
+        "scripts/run_protrade.py (guard applied after parsing the AI call; bias_raw/guard in analysis.json and history; track_record.guarded_bear; prompt rule 9 tells the AI about the guard; PROMPT_VERSION v4.15, SYSTEM_VERSION v4.29.0-BearGuard)",
+        "js/brief.js (per-stock page notes when a bear call was turned neutral)",
+        "js/score.js (payoff table shows the guarded calls' would-be result)",
+        "tests (bear_guard cases, guarded counterfactual)"
+      ],
+      "why": "Fifteen years of data say a 3-day bear call on a large US stock starts below a coin flip in almost every market state, and the live record agreed (bear calls right 60% but -0.61% per call; the short side of the paper book lost about -4.9% vs -1.2% for the long side). A bear call is now turned into neutral unless the stock's state has a sub-50% 3-day up rate in both halves (or the state sample is thin). The AI's original call is kept (bias_raw, guard) and the track record scores what the guarded calls would have returned, so the guard is itself tested on live data."
+    },
     {
       "date": "2026-12-19",
       "version": "v4.28.0",
