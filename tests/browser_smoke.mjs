@@ -108,6 +108,8 @@ try {
         if (!(up.p50 > up.put && up.pGoal === 1)) out.push('savingsSim growth/goal');
         const d = drawdownStats([10, -50, 100]);
         if (!(Math.abs(d.worst + 50) < 1e-9 && d.s30 === 0.25)) out.push('drawdownStats');
+        const fl = biasFlips({ A: { bias: 'neutral', yesterday: { call: 'bear 3d' } }, B: { bias: 'neutral', yesterday: { call: 'bear 3d' } }, C: { bias: 'bull', yesterday: { call: 'bull 3d' } }, D: { bias: 'bull' } });
+        if (fl !== 'ลง→กลาง: A, B') out.push('biasFlips ' + fl);
         return out;
       });
       if (math.length) fail(name, `math checks failed: ${math.join(', ')}`);

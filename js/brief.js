@@ -84,7 +84,8 @@ function dailyBrief() {
         (() => {
             const T = (appData.analysis && appData.analysis.tickers) || {};
             const g = Object.keys(T).filter(k => T[k] && T[k].guard);
-            return g.length ? li('ph-shield-check', 'text-sky-400', 'ตัวกันขาลง:', `AI เสนอขาลง ${g.length} ตัว (${g.map(esc).join(', ')}) ระบบปรับเป็นยืนดู เพราะสถิติ 15 ปีของหุ้นในสภาพนี้ขึ้นมากกว่าลง`) : '';
+            const f = biasFlips(T);
+            return (f ? li('ph-arrows-clockwise', 'text-amber-400', 'เปลี่ยนมุมมองจากรอบก่อน:', f) : '') + (g.length ? li('ph-shield-check', 'text-sky-400', 'ตัวกันขาลง:', `AI เสนอขาลง ${g.length} ตัว (${g.map(esc).join(', ')}) ระบบปรับเป็นยืนดู เพราะสถิติ 15 ปีของหุ้นในสภาพนี้ขึ้นมากกว่าลง`) : '');
         })()
     ].join('');
 
@@ -534,4 +535,18 @@ function renderDrawdown() {
         ${s.all && s.f10 && s.f20 ? `<p class="text-sm text-slate-300 mt-4">12 เดือนหลังจากนั้น SPY ให้ผลเฉลี่ย <b>${s.all.avg.toFixed(1)}%</b> ในเดือนทั่วไป,
             <b>${s.f10.avg.toFixed(1)}%</b> เมื่อซื้อตอนลงเกิน 10% และ <b>${s.f20.avg.toFixed(1)}%</b> เมื่อซื้อตอนลงเกิน 20% (บวก ${p(s.f20.up)} ของครั้ง)</p>
             <p class="text-xs text-slate-400 mt-1">รอซื้อตอนตลาดลงไม่ได้ให้ผลดีกว่าการซื้อตามปกติ (บางระดับต่ำกว่าด้วยซ้ำ) จึงไม่ต้องรอจังหวะ สิ่งที่ทำให้แผนออมระยะยาวพังคือการหยุดออมหรือขายตอนตลาดลง</p>` : ''}`;
+}
+
+// v4.43: which tickers changed view since the previous run (yesterday.call is like 'bear 3d').
+function biasFlips(T) {
+    const TH = { bull: 'ขึ้น', bear: 'ลง', neutral: 'กลาง' }, groups = {};
+    Object.keys(T || {}).forEach(k => {
+        const now = T[k] && T[k].bias, y = T[k] && T[k].yesterday && T[k].yesterday.call;
+        const was = typeof y === 'string' ? y.split(/\s+/)[0] : null;
+        if (!TH[now] || !TH[was] || now === was) return;
+        const key = `${TH[was]}→${TH[now]}`;
+        (groups[key] = groups[key] || []).push(k);
+    });
+    const keys = Object.keys(groups);
+    return keys.length ? keys.map(g => `${g}: ${groups[g].map(esc).join(', ')}`).join(' · ') : '';
 }

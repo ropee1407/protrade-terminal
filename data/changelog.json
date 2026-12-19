@@ -1,5 +1,5 @@
 {
-  "version": "v4.42.0",
+  "version": "v4.43.0",
   "flags": {
     "disclaimer_footer": true
   },
@@ -94,9 +94,19 @@
     "fundBrief",
     "renderFundBrief",
     "drawdownStats",
-    "renderDrawdown"
+    "renderDrawdown",
+    "biasFlips"
   ],
   "entries": [
+    {
+      "date": "2026-12-19",
+      "version": "v4.43.0",
+      "changed": [
+        "js/brief.js (biasFlips, new bullet in dailyBrief)",
+        "tests/browser_smoke.mjs (biasFlips known answer)"
+      ],
+      "why": "A view that changes every day is a sign of noise, and the user could not see changes without opening every stock. The daily summary now lists which tickers changed view since the previous run, grouped by change (e.g. bear→neutral: SPY, QQQ)."
+    },
     {
       "date": "2026-12-19",
       "version": "v4.42.0",
