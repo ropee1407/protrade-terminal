@@ -1,5 +1,5 @@
 {
-  "version": "v4.46.0",
+  "version": "v4.47.0",
   "flags": {
     "disclaimer_footer": true
   },
@@ -97,9 +97,19 @@
     "renderDrawdown",
     "biasFlips",
     "buyBelowList",
-    "withFee"
+    "withFee",
+    "fanChart"
   ],
   "entries": [
+    {
+      "date": "2026-12-19",
+      "version": "v4.47.0",
+      "changed": [
+        "js/research.js (fanChart; savePath records each year end; savingsSim returns byYear)",
+        "tests/browser_smoke.mjs (yearly values known answer)"
+      ],
+      "why": "Four numbers at the end hide the path. The savings simulator now draws the portfolio year by year: a band from the bad case to the good case (10th to 90th percentile), the middle line, and the money put in."
+    },
     {
       "date": "2026-12-19",
       "version": "v4.46.0",

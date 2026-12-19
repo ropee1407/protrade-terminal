@@ -75,14 +75,36 @@ function mulberry32(a) {
 // from year `stepYear` on, the monthly amount becomes `stepAmt` before that year's raise).
 function savePath(rets, init, monthly, raise, stepYear = 0, stepAmt = 0) {
     let v = init, put = init, peak = init, mdd = 0, m = monthly;
+    const yv = [], yp = [];  // value and money put in at each year end
     rets.forEach((r, i) => {
         if (stepYear > 0 && i === stepYear * 12) m = stepAmt;
         if (i && i % 12 === 0) m *= 1 + raise / 100;
         v = v * (1 + r / 100) + m; put += m;
         if (v > peak) peak = v; else mdd = Math.max(mdd, 1 - v / peak);
+        if ((i + 1) % 12 === 0) { yv.push(v); yp.push(put); }
     });
-    return { v, put, mdd };
+    return { v, put, mdd, yv, yp };
 }
+// v4.47: year-by-year band (10th to 90th percentile), middle line and money put in.
+function fanChart(Y, fmt) {
+    if (!Y || Y.length < 2) return '';
+    const W = 600, H = 200, pl = 4, pr = 4, pt = 6, pb = 6, hi = Math.max(...Y.map(r => r.p90)) || 1;
+    const x = k => pl + k / (Y.length - 1) * (W - pl - pr), y = v => pt + (1 - v / hi) * (H - pt - pb);
+    const pts = key => Y.map((r, k) => `${x(k).toFixed(1)},${y(r[key]).toFixed(1)}`);
+    const band = [...pts('p90'), ...pts('p10').reverse()].join(' ');
+    const mid = Math.floor((Y.length - 1) / 2);
+    return `<div class="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-slate-300 mt-4 mb-2">
+            <span class="flex items-center gap-1"><span class="inline-block w-3 h-2" style="background:#10b98133"></span>กรณีแย่ถึงดี (10–90%)</span>
+            <span class="flex items-center gap-1"><span class="inline-block w-3 h-0.5" style="background:#10b981"></span>กรณีกลาง</span>
+            <span class="flex items-center gap-1"><span class="inline-block w-3 h-0.5" style="background:#94a3b8"></span>เงินที่ใส่</span></div>
+        <svg viewBox="0 0 ${W} ${H}" class="w-full h-auto bg-slate-950/60 rounded border border-slate-800" preserveAspectRatio="none" role="img" aria-label="มูลค่าพอร์ตรายปี">
+            <polygon points="${band}" fill="#10b98133"/>
+            <polyline fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="4 3" points="${pts('put').join(' ')}"/>
+            <polyline fill="none" stroke="#10b981" stroke-width="2" points="${pts('p50').join(' ')}"/>
+        </svg>
+        <div class="flex justify-between text-[10px] text-slate-500 font-mono mt-1"><span>ปีที่ 1: ${fmt(Y[0].p50)}</span><span>ปีที่ ${mid + 1}: ${fmt(Y[mid].p50)}</span><span>ปีที่ ${Y.length}: ${fmt(Y[Y.length - 1].p50)}</span></div>`;
+}
+
 // v4.46: an annual fund fee taken out every month.
 function withFee(R, feePct) { const k = 1 - feePct / 100 / 12; return feePct > 0 ? R.map(r => ((1 + r / 100) * k - 1) * 100) : R; }
 function savingsSim(R, init, monthly, years, raise, paths = 2000, stepYear = 0, stepAmt = 0, goal = 0) {
@@ -97,7 +119,8 @@ function savingsSim(R, init, monthly, years, raise, paths = 2000, stepYear = 0, 
     const hist = [];  // every real historical window of this length
     for (let s = 0; s + n <= R.length; s += 1) hist.push(savePath(R.slice(s, s + n), init, monthly, raise, stepYear, stepAmt).v);
     const dep = savePath(Array(n).fill(1.5 / 12), init, monthly, raise, stepYear, stepAmt);  // a 1.5%/yr savings account
-    return { p10: q(vs, 0.1), p50: q(vs, 0.5), p90: q(vs, 0.9), put: out[0].put, ddMed: q(dd, 0.5), ddBad: q(dd, 0.9),
+    const years_ = out[0].yv.map((_, k) => { const c = out.map(o => o.yv[k]); return { p10: q(c, 0.1), p50: q(c, 0.5), p90: q(c, 0.9), put: out[0].yp[k] }; });
+    return { p10: q(vs, 0.1), p50: q(vs, 0.5), p90: q(vs, 0.9), put: out[0].put, byYear: years_, ddMed: q(dd, 0.5), ddBad: q(dd, 0.9),
              histMin: hist.length ? Math.min(...hist) : null, histN: hist.length, deposit: dep.v,
              pGoal: goal > 0 ? vs.filter(v => v >= goal).length / vs.length : null };
 }
@@ -160,6 +183,7 @@ function renderSavings() {
             ${kpiTile('กรณีกลาง', baht(s.p50), x(s.p50), 'good', 'ครึ่งหนึ่งของ 2,000 รอบจบสูงกว่านี้')}
             ${kpiTile('กรณีแย่ (10%)', baht(s.p10), x(s.p10), s.p10 < s.put ? 'bad' : 'warn', '10% ของรอบจบต่ำกว่านี้')}
             ${kpiTile('กรณีดี (90%)', baht(s.p90), x(s.p90), 'good', '10% ของรอบจบสูงกว่านี้')}</div>
+        ${fanChart(s.byYear, baht)}
         <ul class="mt-4 space-y-2">
             ${s.pGoal != null ? `<li class="brief-item"><i class="ph-fill ph-target ${s.pGoal >= 0.7 ? 'text-emerald-400' : s.pGoal >= 0.4 ? 'text-amber-400' : 'text-red-400'}"></i><div><span class="text-slate-200 font-semibold">โอกาสถึงเป้า ${baht(goal)}:</span> <span class="text-slate-400">${Math.round(s.pGoal * 100)}% ของ 2,000 รอบ ${s.pGoal < 0.5 ? 'ถ้าอยากให้โอกาสสูงขึ้น ต้องออมมากขึ้น นานขึ้น หรือลดเป้า' : ''}</span></div></li>` : ''}
             <li class="brief-item"><i class="ph-fill ph-warning text-amber-400"></i><div><span class="text-slate-200 font-semibold">ระหว่างทาง:</span> <span class="text-slate-400">ครึ่งหนึ่งของรอบ พอร์ตเคยลดลงจากจุดสูงสุดเกิน ${(s.ddMed * 100).toFixed(0)}% และ 1 ใน 10 รอบเคยลดเกิน ${(s.ddBad * 100).toFixed(0)}% ต้องถือผ่านช่วงนั้นให้ได้ ผลข้างบนถึงจะเกิด</span></div></li>

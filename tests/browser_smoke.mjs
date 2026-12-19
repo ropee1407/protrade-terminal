@@ -109,6 +109,8 @@ try {
         const d = drawdownStats([10, -50, 100]);
         if (!(Math.abs(d.worst + 50) < 1e-9 && d.s30 === 0.25)) out.push('drawdownStats');
         const d2 = drawdownStats([...Array(11).fill(0), 100]);
+        const sp = savePath(Array(24).fill(0), 100, 10, 0);
+        if (!(sp.yv.length === 2 && sp.yp[1] === 340 && sp.yv[0] === 220)) out.push('savePath yearly');
         const wf = withFee([0, 12], 12);
         if (!(Math.abs(wf[0] + 1) < 1e-9 && Math.abs(wf[1] - 10.88) < 1e-9 && withFee([5], 0)[0] === 5)) out.push('withFee');
         if (!(Math.abs(d2.miss10) < 1e-9 && Math.abs(d2.cagr - 100) < 1e-9)) out.push('drawdownStats miss10');
