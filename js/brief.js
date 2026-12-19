@@ -177,6 +177,11 @@ function insightBrief(data, f, tt) {
         pill(`เทรนด์: <span class="${rgc}">${rg}</span>`),
         (() => {  // v4.48: the value view next to the short-term view
             const V = appData.valuation, x = V && V.tickers && V.tickers[cur], bar = (V && V.mos_bar_pct) || 30;
+            if (x && x.kind === 'etf' && isNum(x.earnings_yield_pct)) {  // v4.53: ETFs and unvaluable stocks get a pill too
+                const sp = x.spread_vs_10y_pct, c = !isNum(sp) ? 'text-slate-300' : sp >= 0 ? 'text-emerald-300' : 'text-amber-300';
+                return pill(`มูลค่า: P/E ${isNum(x.pe) ? x.pe.toFixed(1) : '—'} · ผลตอบแทนจากกำไร ${x.earnings_yield_pct.toFixed(2)}%${isNum(sp) ? ` <span class="${c}">(${sp >= 0 ? 'สูงกว่า' : 'ต่ำกว่า'}พันธบัตร 10 ปี ${Math.abs(sp).toFixed(2)}%)</span>` : ''}`, 'text-slate-300', 'ผลตอบแทนจากกำไร = 1 ÷ P/E · ต่ำกว่าพันธบัตร = ตลาดแพงเมื่อเทียบกับเงินฝากไร้ความเสี่ยง');
+            }
+            if (x && x.kind === 'na') return pill(`มูลค่า VI: <span class="text-amber-300">ประเมินไม่ได้</span>${x.reason ? ` · ${esc(x.reason.split(' (')[0])}` : ''}${isNum(x.cash_runway_years) ? ` · เงินสดพอใช้ ~${x.cash_runway_years.toFixed(1)} ปี` : ''}`);
             if (!x || x.kind !== 'stock' || !isNum(x.margin_of_safety_pct) || !x.fair_value || !isNum(x.fair_value.base)) return '';
             const m = x.margin_of_safety_pct, c = m >= bar ? 'text-emerald-400' : m >= 0 ? 'text-emerald-300' : 'text-red-400';
             return pill(`มูลค่า VI: <span class="${c}">${m >= 0 ? `ต่ำกว่ามูลค่า ${Math.round(m)}%` : `แพงกว่ามูลค่า ${Math.round(-m)}%`}</span> (มูลค่ากลาง ${num(x.fair_value.base)})`, 'text-slate-300', 'จากงบการเงินจริง ไม่ใช่ AI · ดูวิธีคิดในแท็บมูลค่า (VI)');

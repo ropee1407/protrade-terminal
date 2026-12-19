@@ -1,5 +1,5 @@
 {
-  "version": "v4.52.0",
+  "version": "v4.53.0",
   "flags": {
     "disclaimer_footer": true
   },
@@ -103,6 +103,14 @@
     "viewStability"
   ],
   "entries": [
+    {
+      "date": "2026-12-19",
+      "version": "v4.53.0",
+      "changed": [
+        "js/brief.js (ETF and n/a cases of the value pill)"
+      ],
+      "why": "The value pill on the per-stock page appeared only for valued stocks. ETFs now show P/E and earnings yield against the 10-year Treasury, and stocks that cannot be valued (e.g. OKLO, still burning cash) say why, with the years of cash left."
+    },
     {
       "date": "2026-12-19",
       "version": "v4.52.0",
