@@ -98,7 +98,7 @@ function dailyBrief() {
     </div>`;
 }
 
-const SCORE_JUMPS = [['leaderboard', 'ตารางชนะ SPY'], ['score-output', 'ผลงาน AI'], ['forward-output', 'ทดสอบอนาคตจริง'], ['portfolio-output', 'พอร์ตจำลอง'],
+const SCORE_JUMPS = [['leaderboard', 'ตารางชนะ SPY'], ['by-version', 'ผลตามรุ่น'], ['score-output', 'ผลงาน AI'], ['forward-output', 'ทดสอบอนาคตจริง'], ['portfolio-output', 'พอร์ตจำลอง'],
     ['recent-output', 'ผลล่าสุด'], ['ticker-output', 'แม่นรายตัว'], ['risk-output', 'ความเสี่ยง']];
 
 function scoreBrief() {
@@ -473,6 +473,36 @@ function tickerCalls(t, n = 8) {
             <th class="text-right font-normal pr-3">ราคาเปลี่ยน</th><th class="text-left font-normal">ผล</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
 }
 
+// v4.55: did each change to the AI's instructions help? Resolved calls grouped by prompt_version.
+function versionStats(history) {
+    const G = {};
+    (Array.isArray(history) ? history : []).forEach(r => {
+        if (!r.prompt_version || r.outcome == null || r.outcome === 'n/a') return;
+        const v = String(r.prompt_version).replace(/-.*$/, ''), g = G[v] = G[v] || { v, n: 0, neutral: 0, dir: 0, hits: 0, rets: [] };
+        g.n++;
+        if (r.bias === 'neutral') { g.neutral++; return; }
+        if (r.bias !== 'bull' && r.bias !== 'bear') return;
+        g.dir++; if (r.outcome === 'hit') g.hits++;
+        if (isNum(r.outcome_close) && isNum(r.entry_close) && r.entry_close) g.rets.push((r.outcome_close / r.entry_close - 1) * 100 * (r.bias === 'bear' ? -1 : 1));
+    });
+    const key = v => v.replace(/^v/, '').split('.').map(Number);
+    return Object.values(G).sort((a, b) => { const x = key(a.v), y = key(b.v); return (x[0] - y[0]) || ((x[1] || 0) - (y[1] || 0)); })
+        .map(g => ({ v: g.v, n: g.n, neutralShare: g.neutral / g.n, dir: g.dir, rate: g.dir ? g.hits / g.dir : null, avg: g.rets.length ? g.rets.reduce((a, b) => a + b, 0) / g.rets.length : null }));
+}
+function versionTable(history) {
+    const S = versionStats(history);
+    if (S.length < 2) return '';
+    const rows = S.map(s => `<tr class="border-t border-slate-800"><td class="py-1.5 pr-3 font-mono text-slate-300">${esc(s.v)}</td>
+        <td class="pr-3 text-right font-mono">${s.n}</td><td class="pr-3 text-right font-mono">${Math.round(s.neutralShare * 100)}%</td>
+        <td class="pr-3 text-right font-mono">${s.dir ? `${pctTxt(s.rate)} <span class="text-slate-500">(${s.dir})</span>` : '—'}</td>
+        <td class="text-right font-mono ${!isNum(s.avg) ? 'text-slate-500' : s.avg >= 0 ? 'text-emerald-400' : 'text-red-400'}">${isNum(s.avg) ? sgn(s.avg) : '—'}${s.dir && s.dir < 20 ? ' <span class="text-slate-500">· น้อยเกินสรุป</span>' : ''}</td></tr>`).join('');
+    return `<h3 class="section-h"><i class="ph-fill ph-list-numbers text-blue-400"></i> ผลตามรุ่นคำสั่ง AI</h3>
+        <p class="text-xs text-slate-400 mb-3">ทุกครั้งที่ปรับคำสั่ง (prompt) ระบบบันทึกรุ่นไว้ ตารางนี้ดูว่าการปรับแต่ละครั้งช่วยจริงไหม นับเฉพาะ call ที่ครบกำหนดแล้ว</p>
+        <div class="overflow-x-auto"><table class="w-full text-sm whitespace-nowrap"><thead class="text-xs text-slate-400"><tr>
+            <th class="text-left font-normal pr-3">รุ่น</th><th class="text-right font-normal pr-3">ครบกำหนด</th><th class="text-right font-normal pr-3">ยืนดู</th>
+            <th class="text-right font-normal pr-3">ทายทิศถูก (ครั้ง)</th><th class="text-right font-normal">ได้เสียเฉลี่ยต่อ call</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
 // v4.51: how often the daily view on one ticker changed over its last n runs.
 function viewStability(history, t, n = 20) {
     const H = (Array.isArray(history) ? history : []).filter(r => r.ticker === t && r.bias).sort((a, b) => a.date.localeCompare(b.date)).slice(-n);
@@ -516,7 +546,7 @@ function fundBrief(t) {
     const noRev = !(isNum(R[0]) && R[0] > 0);
     const tiles = [
         kpiTile('รายได้โต (ปีล่าสุด)', noRev ? 'ยังไม่มี' : pct(g1), noRev ? 'ยังไม่มีรายได้จากธุรกิจ' : g3 != null ? `เฉลี่ย ${k} ปี ${pct(g3)} ต่อปี` : '', isNum(g1) ? (g1 >= 0 ? 'good' : 'bad') : 'neutral'),
-        kpiTile('อัตรากำไรสุทธิ', isNum(margin) ? margin.toFixed(1) + '%' : '—', isNum(margin) && margin > 50 ? `กำไร ${big(N[0])} ${cy} · สูงผิดปกติ อาจรวมกำไรพิเศษครั้งเดียว` : `${isNum(N[0]) && N[0] < 0 ? 'ขาดทุน' : 'กำไร'} ${big(N[0])} ${cy}`, isNum(margin) ? (margin >= 10 ? 'good' : margin < 0 ? 'bad' : 'neutral') : 'neutral', 'กำไรสุทธิ ÷ รายได้ ปีล่าสุด'),
+        kpiTile('อัตรากำไรสุทธิ', isNum(margin) ? margin.toFixed(1) + '%' : '—', isNum(margin) && margin > 60 ? `กำไร ${big(N[0])} ${cy} · สูงผิดปกติ อาจรวมกำไรพิเศษครั้งเดียว` : `${isNum(N[0]) && N[0] < 0 ? 'ขาดทุน' : 'กำไร'} ${big(N[0])} ${cy}`, isNum(margin) ? (margin >= 10 ? 'good' : margin < 0 ? 'bad' : 'neutral') : 'neutral', 'กำไรสุทธิ ÷ รายได้ ปีล่าสุด'),
         kpiTile('เงินสดอิสระ', big(fcfAdj), `${cy} · หลังหักหุ้นพนักงาน`, isNum(fcfAdj) ? (fcfAdj > 0 ? 'good' : 'bad') : 'neutral', 'กระแสเงินสดอิสระ ลบค่าตอบแทนพนักงานที่จ่ายเป็นหุ้น (ต้นทุนจริงของผู้ถือหุ้น)'),
         kpiTile(isNum(netCash) && netCash < 0 ? 'หนี้สุทธิ' : 'เงินสดสุทธิ', big(isNum(netCash) ? Math.abs(netCash) : null), cy, isNum(netCash) ? (netCash >= 0 ? 'good' : 'warn') : 'neutral', 'เงินสด ลบ หนี้สินที่มีดอกเบี้ย')
     ].join('');

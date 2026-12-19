@@ -1,5 +1,5 @@
 {
-  "version": "v4.54.0",
+  "version": "v4.55.0",
   "flags": {
     "disclaimer_footer": true
   },
@@ -39,7 +39,8 @@
     "fund-brief",
     "review-dd",
     "tech-levels",
-    "glossary"
+    "glossary",
+    "by-version"
   ],
   "required_functions": [
     "loadData",
@@ -100,9 +101,23 @@
     "buyBelowList",
     "withFee",
     "fanChart",
-    "viewStability"
+    "viewStability",
+    "versionStats",
+    "versionTable"
   ],
   "entries": [
+    {
+      "date": "2026-12-19",
+      "version": "v4.55.0",
+      "changed": [
+        "js/brief.js (versionStats, versionTable)",
+        "js/score.js (renders #by-version)",
+        "index.html (by-version card)",
+        "tests/browser_smoke.mjs (versionStats known answer)",
+        "js/brief.js (Financials tab: the one-off-gain note now needs a net margin above 60%, not 50%; NVDA's genuine 55.6% was flagged)"
+      ],
+      "why": "Every change to the AI's instructions is recorded as prompt_version, but nothing showed whether a change helped. The Score tab now groups resolved calls by prompt version: how many, the share left neutral, the directional hit rate and the average gain or loss per directional call, flagging versions with fewer than 20 directional calls."
+    },
     {
       "date": "2026-12-19",
       "version": "v4.54.0",

@@ -242,6 +242,8 @@ function renderScore() {
     if (sb) { sb.innerHTML = scoreBrief(); bindJumps(sb); }
     const lb = $('#leaderboard');
     if (lb) { const h = leaderboard(); lb.innerHTML = h; lb.classList.toggle('hidden', !h); }
+    const bv = $('#by-version');
+    if (bv) { const h = versionTable(appData.history); bv.innerHTML = h; bv.classList.toggle('hidden', !h); }
     renderForward();
     renderPortfolio();
     initTrackFilters();
