@@ -95,6 +95,21 @@ try {
     }
 
     if (name === 'desktop') {
+      // v4.38: known answers for the dashboard's own math (mirrors of the Python, and the savings simulator)
+      const math = await page.evaluate(() => {
+        const out = [];
+        const p = payoffStats([0.5, 0.5, 0.5, -3]);
+        if (!(p.n === 4 && p.winRate === 0.75 && Math.abs(p.exp + 0.375) < 1e-9 && Math.abs(p.ratio - 0.5 / 3) < 1e-9)) out.push('payoffStats');
+        const flat = savingsSim(Array(120).fill(0), 1000, 100, 5, 0, 50);
+        if (!(flat.put === 1000 + 100 * 60 && Math.abs(flat.p50 - flat.put) < 1e-6 && flat.ddMed === 0)) out.push('savingsSim flat');
+        const step = savePath(Array(24).fill(0), 0, 100, 0, 1, 500);
+        if (step.put !== 12 * 100 + 12 * 500) out.push('savePath step-up');
+        const up = savingsSim(Array(120).fill(1), 0, 100, 5, 0, 50, 0, 0, 1);
+        if (!(up.p50 > up.put && up.pGoal === 1)) out.push('savingsSim growth/goal');
+        return out;
+      });
+      if (math.length) fail(name, `math checks failed: ${math.join(', ')}`);
+
       // every class on the page (after visiting all tabs) must have a rule in our own stylesheet
       const missing = await page.evaluate((ok) => {
         const selectors = [];
