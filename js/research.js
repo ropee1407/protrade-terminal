@@ -115,15 +115,15 @@ function renderSavings() {
         o.innerHTML = `<div class="section-h"><i class="ph-fill ph-calculator text-emerald-400"></i> จำลองออมระยะยาวด้วยผลตอบแทนจริงของ SPY</div>
             <p class="text-xs text-slate-400 mb-3">สุ่มผลตอบแทนรายเดือนจริงของ SPY (รวมปันผล) ทีละ 12 เดือนต่อกัน 2,000 รอบ ใส่ตัวเลขของคุณได้ ระบบคำนวณในเครื่องคุณ ไม่บันทึกและไม่ส่งไปไหน</p>
             ${hasFx ? `<div class="flex flex-wrap items-center gap-2 mb-3 text-xs"><span class="text-slate-400">คิดเป็น:</span>
-                <button type="button" class="jump sv-cur" data-cur="thb">เงินบาท (รวมผลค่าเงิน)</button><button type="button" class="jump sv-cur" data-cur="usd">ไม่คิดค่าเงิน (ผล SPY ล้วน ตั้งแต่ 1993)</button></div>` : ''}
+                <button type="button" class="jump" data-cur="thb">เงินบาท (รวมผลค่าเงิน)</button><button type="button" class="jump" data-cur="usd">ไม่คิดค่าเงิน (ผล SPY ล้วน ตั้งแต่ 1993)</button></div>` : ''}
             <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">${inp('sv-init', 'เงินก้อนแรก', 10000, 1000, '฿')}${inp('sv-month', 'ออมต่อเดือน', 2000, 500, '฿')}${inp('sv-years', 'จำนวนปี', 20, 1, 'ปี')}${inp('sv-raise', 'เพิ่มเงินออมปีละ', 0, 1, '%')}</div>
             <div id="sv-out"></div>`;
         let t;
         o.querySelectorAll('input').forEach(i => i.oninput = () => { clearTimeout(t); t = setTimeout(renderSavings, 250); });
-        o.querySelectorAll('.sv-cur').forEach(b => b.onclick = () => { o.dataset.cur = b.dataset.cur; renderSavings(); });
+        o.querySelectorAll('[data-cur]').forEach(b => b.onclick = () => { o.dataset.cur = b.dataset.cur; renderSavings(); });
     }
     const cur = hasFx ? (o.dataset.cur || 'thb') : 'usd';
-    o.querySelectorAll('.sv-cur').forEach(b => b.classList.toggle('!border-emerald-500', b.dataset.cur === cur));
+    o.querySelectorAll('[data-cur]').forEach(b => b.classList.toggle('!border-emerald-500', b.dataset.cur === cur));
     // In baht: (1 + SPY return in USD) x (1 + change in USD/THB) - 1, only for months with a rate.
     const months = D.months || [];
     const idx = D.monthly_ret_pct.map((r, i) => i).filter(i => cur === 'usd' || isNum(fx[i]));
