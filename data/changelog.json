@@ -1,5 +1,5 @@
 {
-  "version": "v4.60.0",
+  "version": "v4.61.0",
   "flags": {
     "disclaimer_footer": true
   },
@@ -40,7 +40,8 @@
     "review-dd",
     "tech-levels",
     "glossary",
-    "by-version"
+    "by-version",
+    "week-recap"
   ],
   "required_functions": [
     "loadData",
@@ -106,9 +107,19 @@
     "versionTable",
     "vixLine",
     "earnMoves",
-    "upcomingEarnings"
+    "upcomingEarnings",
+    "weekRecap",
+    "weekRecapCard"
   ],
   "entries": [
+    {
+      "date": "2026-12-19",
+      "version": "v4.61.0",
+      "changed": [
+        "หน้าตลาดวันนี้มีการ์ด 'สรุป 5 วันทำการล่าสุด': SPY ทั้งสัปดาห์ ตัวที่ขึ้นและลงแรงสุด จำนวน call ที่ครบกำหนดและทายถูก (แยกตามทิศ) และ call ที่ได้ผลดีสุดกับพลาดแรงสุด พร้อมคำเตือนว่าสัปดาห์เดียวยังสรุปฝีมือไม่ได้"
+      ],
+      "why": "เว็บมีแต่ภาพรายวันกับผลรวมทั้งหมด ไม่มีภาพของสัปดาห์ที่ผ่านมาในที่เดียว"
+    },
     {
       "date": "2026-12-19",
       "version": "v4.60.0",

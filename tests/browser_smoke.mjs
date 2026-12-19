@@ -130,6 +130,14 @@ try {
         const vst = versionStats([{ prompt_version: 'v4.2-X', bias: 'bull', outcome: 'hit', entry_close: 100, outcome_close: 110 }, { prompt_version: 'v4.2-X', bias: 'bear', outcome: 'miss', entry_close: 100, outcome_close: 105 },
             { prompt_version: 'v4.10-X', bias: 'neutral', outcome: 'hit' }, { prompt_version: 'v4.10-X', bias: 'bear', outcome: null }]);
         if (!(vst.length === 2 && vst[0].v === 'v4.2' && vst[0].rate === 0.5 && Math.abs(vst[0].avg - 2.5) < 1e-9 && vst[1].v === 'v4.10' && vst[1].n === 1 && vst[1].neutralShare === 1)) out.push('versionStats');
+        { const P = {}; ['2026-12-10', '2026-12-11', '2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18'].forEach((d, i) => { P[d] = { SPY: [0, 100 + i], X: [0, 50 - i] }; });
+          const H = [{ ticker: 'X', bias: 'bear', outcome: 'hit', outcome_date: '2026-12-17', ret_pct: -4, date: '2026-12-12' },
+            { ticker: 'SPY', bias: 'bear', outcome: 'miss', outcome_date: '2026-12-18', ret_pct: 2, date: '2026-12-15' },
+            { ticker: 'X', bias: 'neutral', outcome: 'hit', outcome_date: '2026-12-16', ret_pct: 0.1, date: '2026-12-11' },
+            { ticker: 'X', bias: 'bull', outcome: 'miss', outcome_date: '2026-12-11', ret_pct: -1, date: '2026-12-08' }];
+          const w = weekRecap(H, P, '2026-12-18');
+          if (!w || w.from !== '2026-12-14' || Math.abs(w.spy - 500 / 101) > 1e-9 || w.n !== 3 || w.hits !== 2 || w.bear.n !== 2 || w.best.ticker !== 'X' || w.worst.ticker !== 'SPY'
+              || w.movers[0].t !== 'SPY' || weekRecap(H, { a: {} }, '2026-12-18') !== null) out.push('weekRecap'); }
         { const u = upcomingEarnings({ A: { events: { earnings_date: '2027-01-20', trading_days_to_earnings: 7, earnings_moves: { avg_abs_move_pct: 4.3 } } },
             B: { events: { earnings_date: '2027-01-14', trading_days_to_earnings: 3 } }, C: { events: { earnings_date: '2027-02-20', trading_days_to_earnings: 30 } }, D: {} });
           if (u.map(x => x.t).join() !== 'B,A' || u[1].avg !== 4.3 || u[0].avg !== null) out.push('upcomingEarnings'); }

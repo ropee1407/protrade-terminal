@@ -216,6 +216,8 @@ function renderReview() {
     if (rb) { rb.innerHTML = reviewBrief(); bindJumps(rb); }
     const tt = $('#review-trend');
     if (tt) { const h = trendTable(); tt.innerHTML = h; tt.classList.toggle('hidden', !h); }
+    const wr = $('#week-recap');
+    if (wr) { const h = weekRecapCard(); wr.innerHTML = h; wr.classList.toggle('hidden', !h); }
     renderDrawdown();
     const sec = (icon, cls, title, sub, md, wait) => `<div class="section-h"><i class="ph-fill ${icon} ${cls}"></i> ${title}</div>
         <p class="text-xs text-slate-400 mb-3">${sub}</p>${md ? `<div class="text-sm leading-relaxed text-slate-300">${parseMdSafe(md)}</div>` : `<p class="text-slate-500 text-sm py-2">${wait}</p>`}`;

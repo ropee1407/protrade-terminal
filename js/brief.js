@@ -291,7 +291,7 @@ function valueStockTiles(x, bar) {
 
 // v4.25: the Market Today tab gets the same treatment: what the market did, the medium-term picture,
 // then a trend table and the AI's written reports under plain headings.
-const REVIEW_JUMPS = [['review-trend', 'เทรนด์รายตัว'], ['macro-output', 'ภาพเศรษฐกิจ'],
+const REVIEW_JUMPS = [['week-recap', 'สรุปสัปดาห์'], ['review-trend', 'เทรนด์รายตัว'], ['macro-output', 'ภาพเศรษฐกิจ'],
     ['daily-review-output', 'ฝั่งขึ้น vs ฝั่งระวัง'], ['critic-output', 'AI ตรวจการบ้าน']];
 
 function marketRows() {
@@ -510,6 +510,49 @@ function versionTable(history) {
 }
 
 // v4.56: the VIX (expected S&P 500 swing over the next 30 days, annualised) against its own last year.
+// v4.61: the last 5 trading days in one place: SPY, the biggest movers, and the AI calls that came due
+function weekRecap(H, P, asof) {
+    const days = Object.keys(P || {}).filter(d => d <= asof).sort();
+    if (days.length < 6) return null;
+    const wk = days.slice(-5), base = days[days.length - 6], last = wk[4];
+    const ret = t => { const a = P[base] && P[base][t], b = P[last] && P[last][t]; return a && b && a[1] ? (b[1] / a[1] - 1) * 100 : null; };
+    const movers = Object.keys(P[last] || {}).map(t => ({ t, r: ret(t) })).filter(m => isNum(m.r)).sort((a, b) => b.r - a.r);
+    const due = (H || []).filter(r => (r.outcome === 'hit' || r.outcome === 'miss') && r.outcome_date >= wk[0] && r.outcome_date <= last);
+    const dir = r => r.bias === 'bull' ? 1 : r.bias === 'bear' ? -1 : 0;
+    const scored = due.filter(r => dir(r) && isNum(r.ret_pct)).map(r => Object.assign({}, r, { s: dir(r) * r.ret_pct })).sort((a, b) => b.s - a.s);
+    const by = k => { const x = due.filter(r => r.bias === k); return { n: x.length, hits: x.filter(r => r.outcome === 'hit').length }; };
+    return { from: wk[0], to: last, spy: ret('SPY'), movers, n: due.length, hits: due.filter(r => r.outcome === 'hit').length,
+        bull: by('bull'), bear: by('bear'), neutral: by('neutral'),
+        best: scored[0] || null, worst: scored.length > 1 ? scored[scored.length - 1] : null };
+}
+function weekRecapCard() {
+    const meta = appData.analysis && appData.analysis.meta;
+    const w = meta && weekRecap(appData.history, appData.prices, meta.asof);
+    if (!w) return '';
+    const TH = { bull: 'ขึ้น', bear: 'ลง', neutral: 'กลาง' };
+    const mv = m => `${esc(m.t)} ${sgn(m.r)}`;
+    const up = w.movers.filter(m => m.r > 0).slice(0, 3), dn = w.movers.filter(m => m.r < 0).slice(-3).reverse();
+    const rate = w.n ? w.hits / w.n : null;
+    const split = ['bull', 'bear', 'neutral'].filter(k => w[k].n).map(k => `${TH[k]} ${w[k].hits}/${w[k].n}`).join(' · ');
+    const call = r => `${esc(r.ticker)} ทาย${TH[r.bias]} (${thaiDate(r.date)}) ราคาไป ${sgn(r.ret_pct)} ${r.outcome === 'hit' ? 'ถูก' : 'พลาด'}`;
+    const tiles = [
+        kpiTile('SPY 5 วันทำการ', sgn(w.spy), `${thaiDate(w.from)} ถึง ${thaiDate(w.to)}`, isNum(w.spy) ? (w.spy >= 0 ? 'good' : 'bad') : 'neutral'),
+        kpiTile('AI ทายถูก (ครบกำหนดในช่วงนี้)', w.n ? `${w.hits}/${w.n}` : '—', w.n ? `${pctTxt(rate)}${split ? ` · ${split}` : ''}` : 'ยังไม่มี call ครบกำหนด',
+            rate === null ? 'neutral' : rate >= 0.5 ? 'good' : 'bad', 'นับ call ที่ครบกำหนดภายใน 5 วันทำการล่าสุด')
+    ].join('');
+    const li = (icon, cls, title, body) => `<li class="brief-item"><i class="ph-fill ${icon} ${cls}"></i><div><span class="text-slate-200 font-semibold">${title}</span> <span class="text-slate-400">${body}</span></div></li>`;
+    const items = [
+        li('ph-chart-line-up', 'text-emerald-400', 'ขึ้นแรงสุด:', up.map(mv).join(' · ') || 'ไม่มี'),
+        li('ph-warning-circle', 'text-red-400', 'ลงแรงสุด:', dn.map(mv).join(' · ') || 'ไม่มี'),
+        w.best ? li('ph-target', 'text-emerald-400', 'call ที่ได้ผลดีสุด:', call(w.best)) : '',
+        w.worst ? li('ph-target', 'text-red-400', 'call ที่พลาดแรงสุด:', call(w.worst)) : '',
+        w.n ? li('ph-info', 'text-amber-400', 'อย่าเพิ่งสรุป:', 'call ในสัปดาห์เดียวกันมักถูกหรือผิดไปพร้อมกันตามทิศตลาด จึงเท่ากับมีตัวอย่างอิสระแค่ไม่กี่ตัว ใช้สรุปฝีมือไม่ได้ ดูผลรวมที่แท็บผลงาน') : ''
+    ].join('');
+    return `<div class="section-h"><i class="ph-fill ph-clock-counter-clockwise text-sky-400"></i> สรุป 5 วันทำการล่าสุด</div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">${tiles}</div>
+        <ul class="mt-4 space-y-2">${items}</ul>`;
+}
+
 // v4.59: earnings due within maxDays trading days, soonest first
 function upcomingEarnings(T, maxDays = 10) {
     return Object.entries(T || {}).map(([t, d]) => ({ t, e: (d && d.events) || {} }))
