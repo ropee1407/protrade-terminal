@@ -330,6 +330,10 @@ function reviewBrief() {
     const bullets = [
         byMove.length ? li('ph-chart-line-up', 'text-emerald-400', 'ขึ้นแรงสุด:', byMove.slice(0, 3).filter(r => r.ret_1d > 0).map(mv).join(' · ') || 'ไม่มี') : '',
         byMove.length ? li('ph-warning-circle', 'text-red-400', 'ลงแรงสุด:', byMove.slice(-3).reverse().filter(r => r.ret_1d < 0).map(mv).join(' · ') || 'ไม่มี') : '',
+        (() => {  // v4.59: reports coming up, with how hard each stock moved on its last ones
+            const U = upcomingEarnings(appData.analysis.tickers);
+            return U.length ? li('ph-calendar-star', 'text-amber-400', 'งบใกล้ออก:', U.map(u => `${esc(u.t)} ${thaiDate(u.date)} (อีก ${u.days} วันทำการ${isNum(u.avg) ? ` · เคยขยับ ±${u.avg.toFixed(1)}%` : ''})`).join(' · ')) : '';
+        })(),
         li('ph-info', 'text-amber-400', 'จำไว้:', 'สถิติหุ้นใหญ่ 15 ปี ทิศของวันนี้ทายทิศวันพรุ่งนี้ถูกแค่ราว 50% เท่ากับโยนเหรียญ อย่าไล่ราคาตามวันเดียว')
     ].join('');
     const jumps = REVIEW_JUMPS.map(([id, l]) => `<button type="button" class="jump" data-jump="${id}">${l}</button>`).join('');
@@ -506,6 +510,14 @@ function versionTable(history) {
 }
 
 // v4.56: the VIX (expected S&P 500 swing over the next 30 days, annualised) against its own last year.
+// v4.59: earnings due within maxDays trading days, soonest first
+function upcomingEarnings(T, maxDays = 10) {
+    return Object.entries(T || {}).map(([t, d]) => ({ t, e: (d && d.events) || {} }))
+        .filter(x => x.e.earnings_date && isNum(x.e.trading_days_to_earnings) && x.e.trading_days_to_earnings >= 0 && x.e.trading_days_to_earnings <= maxDays)
+        .map(x => ({ t: x.t, date: x.e.earnings_date, days: x.e.trading_days_to_earnings, avg: x.e.earnings_moves ? x.e.earnings_moves.avg_abs_move_pct : null }))
+        .sort((a, b) => a.days - b.days || a.t.localeCompare(b.t));
+}
+
 // v4.58: how hard the stock moved on the first day after its last reports, vs an ordinary day
 function earnMoves(m) {
     if (!m || !m.n || !isNum(m.avg_abs_move_pct)) return null;
