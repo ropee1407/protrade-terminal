@@ -499,3 +499,39 @@ function fundBrief(t) {
         <div class="flex flex-wrap gap-2 mt-4">${pills}</div>
         <p class="text-[11px] text-slate-500 mt-3">หน่วยเงินเป็น ${cy} · กราฟและตารางด้านล่างมาจาก TradingView (ภาษาอังกฤษ)</p></div>`;
 }
+
+// v4.41: how far SPY is below its high, against its own history since 1993 (data/spy_monthly.json).
+let ddDoc;  // undefined = not loaded, null = unavailable
+function drawdownStats(R) {
+    const lv = [1]; R.forEach(r => lv.push(lv[lv.length - 1] * (1 + r / 100)));
+    let pk = 0; const dd = lv.map(v => { pk = Math.max(pk, v); return v / pk - 1; });
+    const n = lv.length, share = th => dd.filter(x => x <= -th).length / n;
+    const fwd = th => { const s = []; for (let i = 0; i + 12 < n; i++) if (dd[i] <= -th) s.push(lv[i + 12] / lv[i] - 1); return s.length ? { n: s.length, avg: s.reduce((a, b) => a + b, 0) / s.length * 100, up: s.filter(x => x > 0).length / s.length } : null; };
+    return { worst: Math.min(...dd) * 100, s10: share(0.1), s20: share(0.2), s30: share(0.3), all: fwd(-1), f10: fwd(0.1), f20: fwd(0.2) };
+}
+function renderDrawdown() {
+    const o = $('#review-dd');
+    if (!o) return;
+    if (ddDoc === undefined) {
+        ddDoc = null;
+        fetchJsonSafe('data/spy_monthly.json', false).then(d => { ddDoc = d && Array.isArray(d.monthly_ret_pct) ? d : null; renderDrawdown(); });
+        o.classList.add('hidden');
+        return;
+    }
+    const f = featuresFor('SPY'), cur = f.pct_from_high;
+    if (!ddDoc || !isNum(cur)) { o.classList.add('hidden'); return; }
+    const s = drawdownStats(ddDoc.monthly_ret_pct), p = x => Math.round(x * 100) + '%';
+    const band = cur > -5 ? ['ใกล้จุดสูงสุด', 'good'] : cur > -10 ? ['ย่อตัวปกติ', 'neutral'] : cur > -20 ? ['ปรับฐาน (ลง 10–20%)', 'warn'] : ['ตลาดหมี (ลงเกิน 20%)', 'bad'];
+    o.classList.remove('hidden');
+    o.innerHTML = `<div class="section-h"><i class="ph-fill ph-chart-line-up text-amber-400"></i> SPY ห่างจุดสูงสุดเท่าไร</div>
+        <p class="text-xs text-slate-400 mb-3">เทียบกับประวัติ SPY รวมปันผล ${esc(ddDoc.from)} ถึง ${esc(ddDoc.to)} (รายเดือน)</p>
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            ${kpiTile('ตอนนี้ต่ำกว่าจุดสูงสุด', `${cur.toFixed(1)}%`, `${band[0]} · เทียบจุดสูงสุด ${f.range_days || 252} วัน`, band[1])}
+            ${kpiTile('เวลาที่ลงเกิน 10%', p(s.s10), 'ของทุกเดือนในอดีต', 'neutral')}
+            ${kpiTile('เวลาที่ลงเกิน 20%', p(s.s20), `เกิน 30%: ${p(s.s30)}`, 'neutral')}
+            ${kpiTile('ลงลึกสุดในอดีต', `${s.worst.toFixed(0)}%`, 'นับแบบสิ้นเดือน', 'bad')}
+        </div>
+        ${s.all && s.f10 && s.f20 ? `<p class="text-sm text-slate-300 mt-4">12 เดือนหลังจากนั้น SPY ให้ผลเฉลี่ย <b>${s.all.avg.toFixed(1)}%</b> ในเดือนทั่วไป,
+            <b>${s.f10.avg.toFixed(1)}%</b> เมื่อซื้อตอนลงเกิน 10% และ <b>${s.f20.avg.toFixed(1)}%</b> เมื่อซื้อตอนลงเกิน 20% (บวก ${p(s.f20.up)} ของครั้ง)</p>
+            <p class="text-xs text-slate-400 mt-1">รอซื้อตอนตลาดลงไม่ได้ให้ผลดีกว่าการซื้อตามปกติ (บางระดับต่ำกว่าด้วยซ้ำ) จึงไม่ต้องรอจังหวะ สิ่งที่ทำให้แผนออมระยะยาวพังคือการหยุดออมหรือขายตอนตลาดลง</p>` : ''}`;
+}

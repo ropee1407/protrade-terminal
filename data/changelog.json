@@ -1,5 +1,5 @@
 {
-  "version": "v4.40.0",
+  "version": "v4.41.0",
   "flags": {
     "disclaimer_footer": true
   },
@@ -36,7 +36,8 @@
     "research-brief",
     "leaderboard",
     "savings-sim",
-    "fund-brief"
+    "fund-brief",
+    "review-dd"
   ],
   "required_functions": [
     "loadData",
@@ -90,9 +91,21 @@
     "savingsSim",
     "tickerCalls",
     "fundBrief",
-    "renderFundBrief"
+    "renderFundBrief",
+    "drawdownStats",
+    "renderDrawdown"
   ],
   "entries": [
+    {
+      "date": "2026-12-19",
+      "version": "v4.41.0",
+      "changed": [
+        "js/brief.js (drawdownStats, renderDrawdown; reuses data/spy_monthly.json, loaded when the tab opens)",
+        "js/overview.js (renderReview calls it)",
+        "index.html (review-dd card)"
+      ],
+      "why": "The user plans to hold through a 30% fall and keep saving. The Market Today tab now shows how far SPY is below its high and puts it in history: since 1993 SPY spent 29% of months more than 10% below its high, 16% more than 20% below, 7% more than 30% below; buying after a 10% or 20% fall returned about the same over the next 12 months as buying in an ordinary month, so the message is to keep saving rather than time the dips."
+    },
     {
       "date": "2026-12-19",
       "version": "v4.40.0",
