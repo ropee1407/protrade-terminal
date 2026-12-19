@@ -108,6 +108,8 @@ try {
         if (!(up.p50 > up.put && up.pGoal === 1)) out.push('savingsSim growth/goal');
         const d = drawdownStats([10, -50, 100]);
         if (!(Math.abs(d.worst + 50) < 1e-9 && d.s30 === 0.25)) out.push('drawdownStats');
+        const d2 = drawdownStats([...Array(11).fill(0), 100]);
+        if (!(Math.abs(d2.miss10) < 1e-9 && Math.abs(d2.cagr - 100) < 1e-9)) out.push('drawdownStats miss10');
         const fl = biasFlips({ A: { bias: 'neutral', yesterday: { call: 'bear 3d' } }, B: { bias: 'neutral', yesterday: { call: 'bear 3d' } }, C: { bias: 'bull', yesterday: { call: 'bull 3d' } }, D: { bias: 'bull' } });
         if (fl !== 'ลง→กลาง: A, B') out.push('biasFlips ' + fl);
         const bb = buyBelowList({ mos_bar_pct: 30, tickers: { X: { kind: 'stock', price: 100, fair_value: { base: 100 } }, Y: { kind: 'stock', price: 50, fair_value: { base: 100 } }, Z: { kind: 'etf', price: 1, fair_value: { base: 9 } } } });

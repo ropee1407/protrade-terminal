@@ -1,5 +1,5 @@
 {
-  "version": "v4.44.0",
+  "version": "v4.45.0",
   "flags": {
     "disclaimer_footer": true
   },
@@ -99,6 +99,15 @@
     "buyBelowList"
   ],
   "entries": [
+    {
+      "date": "2026-12-19",
+      "version": "v4.45.0",
+      "changed": [
+        "js/brief.js (drawdownStats cagr/miss10/bestInFall; renderDrawdown line)",
+        "tests/browser_smoke.mjs (miss10 known answer)"
+      ],
+      "why": "Selling in a fall to wait it out is the usual way long-term plans break. The SPY drawdown card now shows that missing the 10 best months since 1993 cut annual growth from 10.6% to 7.5%, and that 6 of those 10 months came while SPY was more than 10% below its high."
+    },
     {
       "date": "2026-12-19",
       "version": "v4.44.0",

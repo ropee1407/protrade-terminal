@@ -520,7 +520,12 @@ function drawdownStats(R) {
     let pk = 0; const dd = lv.map(v => { pk = Math.max(pk, v); return v / pk - 1; });
     const n = lv.length, share = th => dd.filter(x => x <= -th).length / n;
     const fwd = th => { const s = []; for (let i = 0; i + 12 < n; i++) if (dd[i] <= -th) s.push(lv[i + 12] / lv[i] - 1); return s.length ? { n: s.length, avg: s.reduce((a, b) => a + b, 0) / s.length * 100, up: s.filter(x => x > 0).length / s.length } : null; };
-    return { worst: Math.min(...dd) * 100, s10: share(0.1), s20: share(0.2), s30: share(0.3), all: fwd(-1), f10: fwd(0.1), f20: fwd(0.2) };
+    // annual growth if the k best months had been spent in cash (0%), and where the best 10 months started
+    const m = R.length, cagr = x => (Math.pow(x.reduce((v, r) => v * (1 + r / 100), 1), 12 / m) - 1) * 100;
+    const best = R.map((r, i) => i).sort((a, b) => R[b] - R[a]), miss = k => { const s = new Set(best.slice(0, k)); return cagr(R.map((r, i) => s.has(i) ? 0 : r)); };
+    const top10 = best.slice(0, 10), inFall = top10.filter(i => dd[i] <= -0.1).length;
+    return { worst: Math.min(...dd) * 100, s10: share(0.1), s20: share(0.2), s30: share(0.3), all: fwd(-1), f10: fwd(0.1), f20: fwd(0.2),
+        cagr: m ? cagr(R) : null, miss10: m >= 10 ? miss(10) : null, bestInFall: inFall, bestN: top10.length };
 }
 function renderDrawdown() {
     const o = $('#review-dd');
@@ -546,6 +551,8 @@ function renderDrawdown() {
         </div>
         ${s.all && s.f10 && s.f20 ? `<p class="text-sm text-slate-300 mt-4">12 เดือนหลังจากนั้น SPY ให้ผลเฉลี่ย <b>${s.all.avg.toFixed(1)}%</b> ในเดือนทั่วไป,
             <b>${s.f10.avg.toFixed(1)}%</b> เมื่อซื้อตอนลงเกิน 10% และ <b>${s.f20.avg.toFixed(1)}%</b> เมื่อซื้อตอนลงเกิน 20% (บวก ${p(s.f20.up)} ของครั้ง)</p>
+            ${isNum(s.miss10) ? `<p class="text-sm text-slate-300 mt-2">ถ้าพลาด 10 เดือนที่ดีที่สุด (ถือเงินสดแทน) ผลตอบแทนต่อปีลดจาก <b>${s.cagr.toFixed(1)}%</b> เหลือ <b>${s.miss10.toFixed(1)}%</b>
+                และ ${s.bestInFall} ใน ${s.bestN} เดือนนั้นเกิดตอนตลาดยังต่ำกว่าจุดสูงสุดเกิน 10% คือช่วงที่คนกลัวและขายออก</p>` : ''}
             <p class="text-xs text-slate-400 mt-1">รอซื้อตอนตลาดลงไม่ได้ให้ผลดีกว่าการซื้อตามปกติ (บางระดับต่ำกว่าด้วยซ้ำ) จึงไม่ต้องรอจังหวะ สิ่งที่ทำให้แผนออมระยะยาวพังคือการหยุดออมหรือขายตอนตลาดลง</p>` : ''}`;
 }
 
