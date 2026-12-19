@@ -1,5 +1,5 @@
 {
-  "version": "v4.27.0",
+  "version": "v4.28.0",
   "flags": {
     "disclaimer_footer": true
   },
@@ -80,9 +80,20 @@
     "marketRows",
     "researchBrief",
     "payoffStats",
-    "payoffBox"
+    "payoffBox",
+    "sideSplit"
   ],
   "entries": [
+    {
+      "date": "2026-12-19",
+      "version": "v4.28.0",
+      "changed": [
+        "scripts/run_protrade.py (portfolio live.ai_long and live.ai_short)",
+        "js/score.js (sideSplit: two tiles under the live table, which side drags more)",
+        "tests/test_pipeline.py (live ai_long/ai_short present)"
+      ],
+      "why": "The AI paper book lost about 6% against SPY, and the payoff table showed bear calls losing money. To see which side drives it, the pipeline now also runs the AI's long calls and short calls as separate paper books; locally on the stored calls the short side lost about -4.9% and the long side -1.2% over the same period."
+    },
     {
       "date": "2026-12-19",
       "version": "v4.27.0",

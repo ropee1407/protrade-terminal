@@ -493,6 +493,9 @@ def build_portfolio_doc(asof, frames_bt, bt_summary, bt_trades, sectors, params,
         "ai": _pack(simulate(records, closes, sectors, key="bias", params=pf_params)),
         "rules": _pack(simulate(records, closes, sectors, key="quant_bias", params=pf_params)),
         "always_bull": _pack(simulate(live_bull, closes, sectors, params=pf_params)),
+        # v4.28: the AI book split by side, to see whether the long or the short calls lose the money
+        "ai_long": _pack(simulate([dict(r, bias="bull") for r in records if r.get("bias") == "bull"], closes, sectors, params=pf_params)),
+        "ai_short": _pack(simulate([dict(r, bias="bear") for r in records if r.get("bias") == "bear"], closes, sectors, params=pf_params)),
     }
     bt = _backtest_section(frames_bt, bt_summary, bt_trades, sectors, pf_params)
     bt_uni = None

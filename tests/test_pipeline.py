@@ -205,6 +205,7 @@ def test_happy_path(sandbox):
     assert pf["backtest"]["summary"]["rules"]["n"] > 0
     assert pf["backtest"]["rules"]["curve"] and pf["backtest"]["always_bull"]["curve"]
     assert pf["live"]["ai"] is not None and pf["live"]["ai"]["curve"]
+    assert "ai_long" in pf["live"] and "ai_short" in pf["live"]
     # v4.7: same rules test on the fixed large-cap universe, intervals, earnings split, data index
     uni = pf["backtest_universe"]
     assert uni and uni["summary"]["rules"]["n"] > 0 and uni["rules"]["curve"]

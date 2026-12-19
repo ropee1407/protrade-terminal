@@ -102,6 +102,20 @@ function dcaSection(fw) {
         <p class="text-[10px] text-slate-500 mt-2"><i class="ph ph-info mr-1"></i>ผลต่อปีจะแสดงเมื่อครบ 1 เดือน · ไม่รวมค่าธรรมเนียมกองทุนและค่าแลกเงิน · บันทึกจำลอง ไม่ใช่คำแนะนำการลงทุน</p>`;
 }
 
+// v4.28: the AI book split into its long calls and its short calls, each run as its own paper book.
+function sideSplit(lv) {
+    const L = lv.ai_long, S = lv.ai_short;
+    if (!L && !S) return '';
+    const f = x => isNum(x) ? (x > 0 ? '+' : '') + x.toFixed(2) + '%' : '—';
+    const cell = (label, x, cls) => `<div class="bg-slate-950 p-3 rounded border border-slate-800"><div class="text-[11px] text-slate-400">${label}</div>
+        <div class="text-lg font-mono font-bold ${x && isNum(x.total_return_pct) ? (x.total_return_pct >= 0 ? 'text-emerald-400' : 'text-red-400') : 'text-slate-500'}">${x ? f(x.total_return_pct) : '—'}</div>
+        <div class="text-[11px] text-slate-500">${x ? `${x.trades_closed} เทรดปิดแล้ว · ทายถูก ${pctTxt(x.win_rate)}` : 'ยังไม่มี call ฝั่งนี้'}</div></div>`;
+    const worse = L && S && isNum(L.total_return_pct) && isNum(S.total_return_pct) ? (S.total_return_pct < L.total_return_pct ? 'ฝั่งขาลง (short)' : 'ฝั่งขาขึ้น (long)') : null;
+    return `<div class="mt-4"><div class="text-xs font-bold text-slate-300 mb-2 flex items-center gap-1"><i class="ph-fill ph-chart-pie-slice text-purple-400"></i> แยกพอร์ต AI ตามฝั่ง</div>
+        <div class="grid grid-cols-2 gap-3">${cell('เฉพาะ call ขาขึ้น (long)', L)}${cell('เฉพาะ call ขาลง (short)', S)}</div>
+        ${worse ? `<p class="text-[11px] text-slate-400 mt-2">ส่วนที่ฉุดผลงานมากกว่าคือ<span class="text-amber-300">${worse}</span> แต่ละฝั่งรันเป็นพอร์ตแยก เงินเริ่มเท่ากัน จึงบวกกันไม่ได้ตรงๆ</p>` : ''}</div>`;
+}
+
 function renderPortfolio() {
     const o = $('#portfolio-output');
     if (!o) return;
@@ -144,6 +158,7 @@ function renderPortfolio() {
                 <h4 class="text-sm font-bold text-slate-200 mb-2">จาก call จริงที่บันทึกไว้ <span class="font-normal text-slate-500 text-xs">${lv.ai ? `${esc(lv.ai.from)} → ${esc(lv.ai.to)}` : ''}</span></h4>
                 ${equityChart(liveSeries)}
                 ${table(row('AI', C.ai, lv.ai) + row('Rules', C.rules, lv.rules) + row('ซื้อทุกตัว (call เดียวกัน)', C.bull, lv.always_bull))}
+                ${sideSplit(lv)}
                 ${riskTable([['AI', C.ai, lv.ai], ['Rules', C.rules, lv.rules], ['ซื้อทุกตัว', C.bull, lv.always_bull]]) || (lv.ai ? '<p class="text-[10px] text-slate-500 mt-2">ตารางความเสี่ยง (Sharpe, beta, ค่าเทรด) จะแสดงหลังบอทรันรอบถัดไป (v4.10)</p>' : '')}
                 ${!lv.rules ? '<p class="text-[10px] text-slate-500 mt-1">Rules เริ่มมีข้อมูลจริงตั้งแต่ v4.3 — รอ call ครบกำหนด</p>' : ''}
                 <p class="text-[10px] text-amber-400/80 mt-2">ช่วงเวลายังสั้นมาก ผลแบบนี้ยังสรุปอะไรไม่ได้</p>
