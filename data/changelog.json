@@ -1,5 +1,5 @@
 {
-  "version": "v4.45.0",
+  "version": "v4.46.0",
   "flags": {
     "disclaimer_footer": true
   },
@@ -96,9 +96,19 @@
     "drawdownStats",
     "renderDrawdown",
     "biasFlips",
-    "buyBelowList"
+    "buyBelowList",
+    "withFee"
   ],
   "entries": [
+    {
+      "date": "2026-12-19",
+      "version": "v4.46.0",
+      "changed": [
+        "js/research.js (withFee, sv-fee input, fee comparison line)",
+        "tests/browser_smoke.mjs (withFee known answer)"
+      ],
+      "why": "Fees are one of the few things a saver controls. The savings simulator takes an annual fund fee (default 0.10%) and shows how much of the middle outcome a 1.5%-a-year fund, typical of actively managed funds, would take away over the same period."
+    },
     {
       "date": "2026-12-19",
       "version": "v4.45.0",

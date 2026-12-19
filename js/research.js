@@ -83,6 +83,8 @@ function savePath(rets, init, monthly, raise, stepYear = 0, stepAmt = 0) {
     });
     return { v, put, mdd };
 }
+// v4.46: an annual fund fee taken out every month.
+function withFee(R, feePct) { const k = 1 - feePct / 100 / 12; return feePct > 0 ? R.map(r => ((1 + r / 100) * k - 1) * 100) : R; }
 function savingsSim(R, init, monthly, years, raise, paths = 2000, stepYear = 0, stepAmt = 0, goal = 0) {
     const n = years * 12, rnd = mulberry32(20261219), out = [];
     for (let p = 0; p < paths; p++) {
@@ -125,8 +127,8 @@ function renderSavings() {
                 ${[100, 80, 60].map(w => `<button type="button" class="jump" data-mix="${w}">${w}:${100 - w}</button>`).join('')}
                 <span class="text-slate-500">(พันธบัตร = IEF ปรับสัดส่วนกลับทุกเดือน)</span></div>` : ''}
             <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">${inp('sv-init', 'เงินก้อนแรก', 10000, 1000, '฿')}${inp('sv-month', 'ออมต่อเดือน', 2000, 500, '฿')}${inp('sv-years', 'จำนวนปี', 20, 1, 'ปี')}${inp('sv-raise', 'เพิ่มเงินออมปีละ', 0, 1, '%')}</div>
-            <details class="mb-4"><summary class="text-xs text-slate-400 cursor-pointer">ตัวเลือกเพิ่ม: เปลี่ยนยอดออมกลางทาง และตั้งเป้าหมาย</summary>
-                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-3">${inp('sv-step-year', 'ตั้งแต่ปีที่ (0 = ไม่เปลี่ยน)', 0, 1, '')}${inp('sv-step-amt', 'ออมเดือนละใหม่', 0, 500, '฿')}${inp('sv-goal', 'เป้าหมาย (0 = ไม่ตั้ง)', 0, 100000, '฿')}</div></details>
+            <details class="mb-4"><summary class="text-xs text-slate-400 cursor-pointer">ตัวเลือกเพิ่ม: เปลี่ยนยอดออมกลางทาง ตั้งเป้าหมาย และค่าธรรมเนียม</summary>
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-3">${inp('sv-step-year', 'ตั้งแต่ปีที่ (0 = ไม่เปลี่ยน)', 0, 1, '')}${inp('sv-step-amt', 'ออมเดือนละใหม่', 0, 500, '฿')}${inp('sv-goal', 'เป้าหมาย (0 = ไม่ตั้ง)', 0, 100000, '฿')}${inp('sv-fee', 'ค่าธรรมเนียมกองทุน %/ปี', 0.1, 0.05, '%')}</div></details>
             <div id="sv-out"></div>`;
         let t;
         o.querySelectorAll('input').forEach(i => i.oninput = () => { clearTimeout(t); t = setTimeout(renderSavings, 250); });
@@ -141,12 +143,14 @@ function renderSavings() {
     o.querySelectorAll('[data-mix]').forEach(b => b.classList.toggle('!border-emerald-500', +b.dataset.mix === mix));
     const idx = D.monthly_ret_pct.map((r, i) => i).filter(i => (cur === 'usd' || isNum(fx[i])) && (mix === 100 || isNum(bond[i])));
     const usd = i => mix === 100 ? D.monthly_ret_pct[i] : w * D.monthly_ret_pct[i] + (1 - w) * bond[i];
-    const R = idx.map(i => cur === 'usd' ? usd(i) : ((1 + usd(i) / 100) * (1 + fx[i] / 100) - 1) * 100);
+    const R0 = idx.map(i => cur === 'usd' ? usd(i) : ((1 + usd(i) / 100) * (1 + fx[i] / 100) - 1) * 100);
+    const fee = Math.min(5, Math.max(0, parseFloat(($('#sv-fee') || {}).value) || 0)), R = withFee(R0, fee);
     const span = `${esc(months[idx[0]] || D.from)} ถึง ${esc(months[idx[idx.length - 1]] || D.to)}`;
     const val = (id, lo, hi) => Math.min(hi, Math.max(lo, parseFloat($('#' + id).value) || 0));
     const init = val('sv-init', 0, 1e9), monthly = val('sv-month', 0, 1e8), years = Math.round(val('sv-years', 1, 50)), raise = val('sv-raise', 0, 20);
     const stepYear = Math.round(val('sv-step-year', 0, 50)), stepAmt = val('sv-step-amt', 0, 1e8), goal = val('sv-goal', 0, 1e12);
     const s = savingsSim(R, init, monthly, years, raise, 2000, stepYear > 0 && stepYear < years ? stepYear : 0, stepAmt, goal);
+    const sHi = fee < 1.5 ? savingsSim(withFee(R0, 1.5), init, monthly, years, raise, 2000, stepYear > 0 && stepYear < years ? stepYear : 0, stepAmt, 0) : null;
     const cagr = (R.reduce((a, r) => a * (1 + r / 100), 1) ** (12 / R.length) - 1) * 100;
     const baht = v => v >= 1e6 ? '฿' + (v / 1e6).toFixed(v >= 1e8 ? 0 : v >= 1e7 ? 1 : 2) + ' ล้าน' : '฿' + Math.round(v).toLocaleString('en-US');
     const x = v => (v / s.put).toFixed(1) + ' เท่าของเงินที่ใส่';
@@ -161,6 +165,7 @@ function renderSavings() {
             <li class="brief-item"><i class="ph-fill ph-warning text-amber-400"></i><div><span class="text-slate-200 font-semibold">ระหว่างทาง:</span> <span class="text-slate-400">ครึ่งหนึ่งของรอบ พอร์ตเคยลดลงจากจุดสูงสุดเกิน ${(s.ddMed * 100).toFixed(0)}% และ 1 ใน 10 รอบเคยลดเกิน ${(s.ddBad * 100).toFixed(0)}% ต้องถือผ่านช่วงนั้นให้ได้ ผลข้างบนถึงจะเกิด</span></div></li>
             ${s.histMin != null && s.histN >= 120 ? `<li class="brief-item"><i class="ph-fill ph-clock-counter-clockwise text-blue-400"></i><div><span class="text-slate-200 font-semibold">ช่วงจริงที่แย่ที่สุด:</span> <span class="text-slate-400">ถ้าเริ่มในเดือนที่โชคร้ายที่สุดจาก ${s.histN} จุดเริ่มจริงในอดีต จะจบที่ ${baht(s.histMin)} (${x(s.histMin)})</span></div></li>` : ''}
             <li class="brief-item"><i class="ph-fill ph-calculator text-sky-400"></i><div><span class="text-slate-200 font-semibold">เทียบเป็นเงินวันนี้:</span> <span class="text-slate-400">ถ้าเงินเฟ้อเฉลี่ย 2% ต่อปี กรณีกลาง ${baht(s.p50)} มีค่าเท่ากับราว ${baht(s.p50 / 1.02 ** years)} ในวันนี้ ตั้งเป้าระยะยาวควรคิดเผื่อส่วนนี้ด้วย</span></div></li>
+            ${sHi ? `<li class="brief-item"><i class="ph-fill ph-scales text-amber-400"></i><div><span class="text-slate-200 font-semibold">ค่าธรรมเนียม:</span> <span class="text-slate-400">คิดที่ ${fee.toFixed(2)}%/ปี ถ้าเป็นกองทุนที่เก็บ 1.5%/ปี กรณีกลางจะเหลือ ${baht(sHi.p50)} หายไป ${baht(s.p50 - sHi.p50)} (${Math.round((1 - sHi.p50 / s.p50) * 100)}%)</span></div></li>` : ''}
             <li class="brief-item"><i class="ph-fill ph-wallet text-slate-400"></i><div><span class="text-slate-200 font-semibold">เทียบเงินฝาก 1.5%/ปี:</span> <span class="text-slate-400">${baht(s.deposit)}</span></div></li>
         </ul>
         <p class="text-[11px] text-slate-500 mt-3">เป็นตัวเลขในอดีตของ SPY${cur === 'thb' ? ' แปลงเป็นบาทด้วยอัตราแลกเปลี่ยนสิ้นเดือน' : ' สกุลดอลลาร์ ไม่รวมผลค่าเงินบาท'} ไม่รวมภาษี ค่าธรรมเนียมนายหน้า และส่วนต่างค่าแลกเงิน อนาคตอาจแย่หรือดีกว่านี้ ใช้เพื่อเข้าใจความเสี่ยง ไม่ใช่คำแนะนำการลงทุน</p>`;
