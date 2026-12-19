@@ -445,3 +445,57 @@ function tickerCalls(t, n = 8) {
             <th class="text-left font-normal pr-3">วันที่</th><th class="text-left font-normal pr-3">ทาย</th><th class="text-right font-normal pr-3">มั่นใจ</th>
             <th class="text-right font-normal pr-3">ราคาเปลี่ยน</th><th class="text-left font-normal">ผล</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
 }
+
+// v4.40: the Financials tab opens with a Thai summary of the company's own statements (data/fundamentals.json,
+// weekly), before the English TradingView widgets. Loaded only when the tab is opened.
+let fundDoc;  // undefined = not loaded, null = unavailable
+function renderFundBrief() {
+    const o = $('#fund-brief');
+    if (!o) return;
+    if (fundDoc === undefined) {
+        fundDoc = null;
+        fetchJsonSafe('data/fundamentals.json', false).then(d => { fundDoc = d || null; renderFundBrief(); });
+        return;
+    }
+    o.innerHTML = fundBrief(cur);
+}
+function fundBrief(t) {
+    const F = fundDoc && fundDoc.tickers && fundDoc.tickers[t];
+    if (!F) return '';
+    if (F.quote_type !== 'EQUITY') return `<div class="card brief p-5"><div class="eyebrow">สรุปงบการเงิน · ${esc(t)}</div>
+        <h2 class="text-lg font-bold mt-1 text-slate-200">${esc(t)} เป็นกองทุน (ETF) ไม่มีงบการเงินของตัวเอง</h2>
+        <p class="text-sm text-slate-400 mt-1">ดูมูลค่าตลาดรวมเทียบพันธบัตรได้ในแท็บมูลค่า (VI)</p></div>`;
+    const fx = isNum(F.fx_to_trading) ? F.fx_to_trading : 1, cy = esc(F.currency || 'USD');
+    const big = v => { if (!isNum(v)) return '—'; const a = Math.abs(v * fx); const s = v < 0 ? '−' : ''; return a >= 1e12 ? `${s}${(a / 1e12).toFixed(2)} ล้านล้าน` : a >= 1e9 ? `${s}${(a / 1e9).toFixed(1)} พันล้าน` : `${s}${(a / 1e6).toFixed(0)} ล้าน`; };
+    const R = F.revenue || [], N = F.net_income || [], C = F.fcf || [], S = F.sbc || [], Y = F.years || [], SH = F.shares_hist || [];
+    const g1 = isNum(R[0]) && isNum(R[1]) && R[1] > 0 ? (R[0] / R[1] - 1) * 100 : null;
+    const k = Math.min(R.length, 4) - 1;
+    const g3 = k >= 2 && isNum(R[0]) && isNum(R[k]) && R[k] > 0 ? ((R[0] / R[k]) ** (1 / k) - 1) * 100 : null;
+    const margin = isNum(N[0]) && isNum(R[0]) && R[0] ? N[0] / R[0] * 100 : null;
+    const fcfAdj = isNum(C[0]) ? C[0] - (isNum(S[0]) ? S[0] : 0) : null;
+    const netCash = isNum(F.cash) && isNum(F.debt) ? F.cash - F.debt : null;
+    const j = SH.map((v, i) => [v, i]).filter(([v]) => isNum(v)).pop();
+    const shChg = isNum(SH[0]) && j && j[1] > 0 ? (SH[0] / j[0] - 1) * 100 : null;
+    const pct = v => isNum(v) ? (Math.abs(v) < 0.05 ? '0.0%' : (v > 0 ? '+' : '') + v.toFixed(1) + '%') : '—';
+    const noRev = !(isNum(R[0]) && R[0] > 0);
+    const tiles = [
+        kpiTile('รายได้โต (ปีล่าสุด)', noRev ? 'ยังไม่มี' : pct(g1), noRev ? 'ยังไม่มีรายได้จากธุรกิจ' : g3 != null ? `เฉลี่ย ${k} ปี ${pct(g3)} ต่อปี` : '', isNum(g1) ? (g1 >= 0 ? 'good' : 'bad') : 'neutral'),
+        kpiTile('อัตรากำไรสุทธิ', isNum(margin) ? margin.toFixed(1) + '%' : '—', isNum(margin) && margin > 50 ? `กำไร ${big(N[0])} ${cy} · สูงผิดปกติ อาจรวมกำไรพิเศษครั้งเดียว` : `${isNum(N[0]) && N[0] < 0 ? 'ขาดทุน' : 'กำไร'} ${big(N[0])} ${cy}`, isNum(margin) ? (margin >= 10 ? 'good' : margin < 0 ? 'bad' : 'neutral') : 'neutral', 'กำไรสุทธิ ÷ รายได้ ปีล่าสุด'),
+        kpiTile('เงินสดอิสระ', big(fcfAdj), `${cy} · หลังหักหุ้นพนักงาน`, isNum(fcfAdj) ? (fcfAdj > 0 ? 'good' : 'bad') : 'neutral', 'กระแสเงินสดอิสระ ลบค่าตอบแทนพนักงานที่จ่ายเป็นหุ้น (ต้นทุนจริงของผู้ถือหุ้น)'),
+        kpiTile(isNum(netCash) && netCash < 0 ? 'หนี้สุทธิ' : 'เงินสดสุทธิ', big(isNum(netCash) ? Math.abs(netCash) : null), cy, isNum(netCash) ? (netCash >= 0 ? 'good' : 'warn') : 'neutral', 'เงินสด ลบ หนี้สินที่มีดอกเบี้ย')
+    ].join('');
+    const pill = (h, cls = 'text-slate-300', ti = '') => `<span class="pill ${cls}"${ti ? ` title="${esc(ti)}"` : ''}>${h}</span>`;
+    const pills = [
+        isNum(shChg) ? pill(`จำนวนหุ้น ${j[1]} ปี: ${pct(shChg)} ${shChg < -0.5 ? '(ซื้อหุ้นคืน)' : shChg > 0.5 ? '(หุ้นถูกเจือจาง)' : ''}`, shChg > 2 ? 'text-amber-300' : 'text-slate-300', 'จำนวนหุ้นลดลง = ส่วนแบ่งของผู้ถือหุ้นแต่ละคนเพิ่มขึ้น') : '',
+        isNum(F.beta) ? pill(`Beta ${F.beta.toFixed(2)}`, 'text-slate-300', 'ความแกว่งเทียบตลาด: 1 = เท่าตลาด') : '',
+        Y[0] ? pill(`งบปีล่าสุด ${esc(Y[0])}`) : ''
+    ].join('');
+    const neg = [noRev ? 'ยังไม่มีรายได้' : '', isNum(N[0]) && N[0] < 0 ? 'ยังขาดทุน' : '', isNum(fcfAdj) && fcfAdj < 0 ? 'เงินสดอิสระติดลบ' : '', isNum(g1) && g1 < 0 ? 'รายได้หด' : ''].filter(Boolean);
+    const head = neg.length ? `${esc(F.name || t)}: ${neg.join(' · ')}` : `${esc(F.name || t)}: มีกำไรและเงินสดเป็นบวก`;
+    return `<div class="card brief p-5 lg:p-6">
+        <div class="eyebrow">สรุปงบการเงิน · ${esc(t)} · ข้อมูล ${esc(thaiDate((fundDoc.fetched_at || '').slice(0, 10)))}</div>
+        <h2 class="text-xl font-bold mt-1 ${neg.length ? 'text-amber-400' : 'text-emerald-400'}">${head}</h2>
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-4">${tiles}</div>
+        <div class="flex flex-wrap gap-2 mt-4">${pills}</div>
+        <p class="text-[11px] text-slate-500 mt-3">หน่วยเงินเป็น ${cy} · กราฟและตารางด้านล่างมาจาก TradingView (ภาษาอังกฤษ)</p></div>`;
+}

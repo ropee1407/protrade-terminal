@@ -1,5 +1,5 @@
 {
-  "version": "v4.39.0",
+  "version": "v4.40.0",
   "flags": {
     "disclaimer_footer": true
   },
@@ -35,7 +35,8 @@
     "critic-output",
     "research-brief",
     "leaderboard",
-    "savings-sim"
+    "savings-sim",
+    "fund-brief"
   ],
   "required_functions": [
     "loadData",
@@ -87,9 +88,21 @@
     "leaderboard",
     "renderSavings",
     "savingsSim",
-    "tickerCalls"
+    "tickerCalls",
+    "fundBrief",
+    "renderFundBrief"
   ],
   "entries": [
+    {
+      "date": "2026-12-19",
+      "version": "v4.40.0",
+      "changed": [
+        "js/brief.js (fundBrief, renderFundBrief; loads data/fundamentals.json only when the tab opens)",
+        "js/shell.js (renders it when the tab opens)",
+        "index.html (fund-brief container)"
+      ],
+      "why": "The Financials tab was two English TradingView widgets. It now opens with a Thai summary from the system's own weekly statements: revenue growth (latest and multi-year), net margin, free cash flow after stock-based pay, net cash or net debt, share count change (buybacks vs dilution) and beta, with a one-line verdict; ETFs get a note to use the Value tab."
+    },
     {
       "date": "2026-12-19",
       "version": "v4.39.0",

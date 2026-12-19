@@ -230,6 +230,7 @@ async function loadTab() {
                 <p>เกจ Technical Analysis ต้องรู้ว่า ${esc(cur)} อยู่ตลาดไหน</p>
                 <p class="text-xs text-slate-500 mt-1">ลบแล้วเพิ่มใหม่แบบ <span class="font-mono text-slate-300">NASDAQ:${esc(cur)}</span> หรือ <span class="font-mono text-slate-300">NYSE:${esc(cur)}</span></p></div>`;
     } else if (tab === 'fundamental') {
+        renderFundBrief();
         inj('tv-pf', 'embed-widget-symbol-profile', o); inj('tv-fn', 'embed-widget-financials', { ...o, displayMode: 'regular' });
     } else return;
     loaded[tab] = cur;
