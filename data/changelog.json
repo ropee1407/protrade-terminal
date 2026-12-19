@@ -1,5 +1,5 @@
 {
-  "version": "v4.36.0",
+  "version": "v4.37.0",
   "flags": {
     "disclaimer_footer": true
   },
@@ -89,6 +89,14 @@
     "savingsSim"
   ],
   "entries": [
+    {
+      "date": "2026-12-19",
+      "version": "v4.37.0",
+      "changed": [
+        "js/research.js (today's-money line)"
+      ],
+      "why": "Over 20-40 years inflation changes what an amount is worth; a target set in today's money needs that adjustment. The simulator now also states the middle outcome in today's money at 2% a year inflation."
+    },
     {
       "date": "2026-12-19",
       "version": "v4.36.0",
