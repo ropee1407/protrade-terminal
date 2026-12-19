@@ -73,3 +73,17 @@ def test_fetch_events_is_best_effort():
     assert len(ev["STK"]["headlines"]) == 2
     assert ev["ETF"]["earnings_date"] is None and ev["ETF"]["headlines"]
     assert ev["BAD"]["headlines"] == [] and any("BAD" in m for m in logs)
+
+
+def test_headlines_tagged_with_the_symbol_come_first():
+    def item(title, day, tags):
+        return {"content": {"title": title, "pubDate": f"{day}T12:00:00Z", "provider": {"displayName": "X"},
+                            "finance": {"stockTickers": [{"symbol": s} for s in tags]}}}
+    day = ASOF
+    news = [item("Dell server demand", day, ["DELL"]), item("Five stocks to hold", day, ["AMZN", "NVDA", "MSFT"]),
+            item("Nvidia board letter", day, ["NVDA"]), item("Retirement savings", day, [])]
+    h = parse_headlines(news, ASOF, symbol="NVDA", limit=3)
+    assert [x["title"] for x in h] == ["Nvidia board letter", "Five stocks to hold", "Dell server demand"]
+    assert h[0]["relevance"] == 2 and h[1]["relevance"] == 1 and h[2]["relevance"] == 0
+    # without a symbol the output keeps its old shape (no relevance key)
+    assert "relevance" not in parse_headlines(news, ASOF)[0]

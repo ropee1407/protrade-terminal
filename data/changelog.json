@@ -1,5 +1,5 @@
 {
-  "version": "v4.56.0",
+  "version": "v4.57.0",
   "flags": {
     "disclaimer_footer": true
   },
@@ -107,6 +107,16 @@
     "vixLine"
   ],
   "entries": [
+    {
+      "date": "2026-12-19",
+      "version": "v4.57.0",
+      "changed": [
+        "scripts/events.py (headline_relevance, _tagged, parse_headlines symbol=, get_news count 20)",
+        "js/overview.js (relevance labels on headlines)",
+        "tests/test_events.py (ordering test)"
+      ],
+      "why": "Yahoo's news feed for a ticker also carries loosely related stories (NVDA's had Dell, Quantinuum and retirement-savings pieces), and the AI read them as news about the stock. scripts/events.py now fetches 20 items and puts first the ones Yahoo tagged mainly with that ticker, then the newest; each headline keeps a relevance score, and the per-stock page labels stories that cover several tickers or not this one. Takes effect from the next daily run."
+    },
     {
       "date": "2026-12-19",
       "version": "v4.56.0",

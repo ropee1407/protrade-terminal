@@ -48,8 +48,26 @@ def _pub_datetime(c):
     return None
 
 
-def parse_headlines(items, asof, max_age_days=HEADLINE_MAX_AGE_DAYS, limit=HEADLINES_PER_TICKER):
-    """Recent headlines from Ticker.news / get_news (old flat or new {"content": {...}} format)."""
+def _tagged(c):
+    """Symbols Yahoo tagged on a news item: new format finance.stockTickers, old format relatedTickers."""
+    fin = c.get("finance") if isinstance(c.get("finance"), dict) else {}
+    tags = [t.get("symbol") for t in (fin.get("stockTickers") or []) if isinstance(t, dict)]
+    if not tags and isinstance(c.get("relatedTickers"), list):
+        tags = list(c["relatedTickers"])
+    return [str(t).upper() for t in tags if t]
+
+
+def headline_relevance(tags, symbol):
+    """2 = mainly about the symbol (tagged with at most one other), 1 = one of several tagged, 0 = not tagged / unknown."""
+    if not symbol or symbol.upper() not in tags:
+        return 0
+    return 2 if len(tags) <= 2 else 1
+
+
+def parse_headlines(items, asof, max_age_days=HEADLINE_MAX_AGE_DAYS, limit=HEADLINES_PER_TICKER, symbol=None):
+    """Recent headlines from Ticker.news / get_news (old flat or new {"content": {...}} format).
+    v4.57: with `symbol`, items Yahoo tagged mainly with that symbol come first, then newest; Yahoo's feed for a
+    ticker also carries loosely related stories (e.g. NVDA's had Dell and retirement-savings pieces)."""
     oldest = datetime.combine(date.fromisoformat(asof) - timedelta(days=max_age_days), datetime.min.time(), tzinfo=timezone.utc)
     out, seen = [], set()
     for n in items or []:
@@ -65,8 +83,12 @@ def parse_headlines(items, asof, max_age_days=HEADLINE_MAX_AGE_DAYS, limit=HEADL
         prov = c.get("provider")
         publisher = prov.get("displayName") if isinstance(prov, dict) else c.get("publisher")
         seen.add(title.lower())
-        out.append({"title": title[:160], "publisher": publisher or "", "published": pub.strftime("%Y-%m-%d")})
-    out.sort(key=lambda h: h["published"], reverse=True)
+        rel = headline_relevance(_tagged(c), symbol)
+        h = {"title": title[:160], "publisher": publisher or "", "published": pub.strftime("%Y-%m-%d")}
+        if symbol:
+            h["relevance"] = rel
+        out.append(h)
+    out.sort(key=lambda h: (h.get("relevance", 0), h["published"]), reverse=True)
     return out[:limit]
 
 
@@ -100,8 +122,8 @@ def fetch_events(symbols, asof, ticker_factory, count_trading_days, log=print, o
         if ev["earnings_date"]:
             ev["trading_days_to_earnings"] = count_trading_days(asof, ev["earnings_date"])
         try:
-            news = t.get_news(count=12) if hasattr(t, "get_news") else t.news
-            ev["headlines"] = parse_headlines(news, asof)
+            news = t.get_news(count=20) if hasattr(t, "get_news") else t.news
+            ev["headlines"] = parse_headlines(news, asof, symbol=sym)
         except Exception as e:
             log(f"  [Events] {sym}: news failed ({str(e)[:60]})")
         out[sym] = ev
