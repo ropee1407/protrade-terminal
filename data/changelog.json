@@ -1,5 +1,5 @@
 {
-  "version": "v4.61.0",
+  "version": "v4.62.0",
   "flags": {
     "disclaimer_footer": true
   },
@@ -41,7 +41,8 @@
     "tech-levels",
     "glossary",
     "by-version",
-    "week-recap"
+    "week-recap",
+    "rebal-calc"
   ],
   "required_functions": [
     "loadData",
@@ -109,9 +110,19 @@
     "earnMoves",
     "upcomingEarnings",
     "weekRecap",
-    "weekRecapCard"
+    "weekRecapCard",
+    "rebalanceNew",
+    "renderRebal"
   ],
   "entries": [
+    {
+      "date": "2026-12-19",
+      "version": "v4.62.0",
+      "changed": [
+        "แท็บวิจัยมีเครื่องคิด 'แบ่งเงินออมใหม่ให้พอร์ตกลับมาตามสัดส่วน': ใส่มูลค่าแกนหลัก ส่วนเสริม เป้า % และเงินออมเดือนนี้ แล้วบอกว่าควรแบ่งเข้าฝั่งไหนเท่าไร อีกกี่เดือนจะกลับถึงเป้าโดยไม่ต้องขาย และถ้าขายปรับทันทีต้องโยกเท่าไร ตัวเลขไม่ถูกบันทึกหรือส่งไปไหน"
+      ],
+      "why": "แผนแกนหลัก SPY + ส่วนเสริมต้องคุมสัดส่วน แต่เว็บยังไม่มีเครื่องมือบอกว่าเงินออมแต่ละเดือนควรแบ่งเข้าฝั่งไหน"
+    },
     {
       "date": "2026-12-19",
       "version": "v4.61.0",

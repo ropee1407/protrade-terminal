@@ -130,6 +130,9 @@ try {
         const vst = versionStats([{ prompt_version: 'v4.2-X', bias: 'bull', outcome: 'hit', entry_close: 100, outcome_close: 110 }, { prompt_version: 'v4.2-X', bias: 'bear', outcome: 'miss', entry_close: 100, outcome_close: 105 },
             { prompt_version: 'v4.10-X', bias: 'neutral', outcome: 'hit' }, { prompt_version: 'v4.10-X', bias: 'bear', outcome: null }]);
         if (!(vst.length === 2 && vst[0].v === 'v4.2' && vst[0].rate === 0.5 && Math.abs(vst[0].avg - 2.5) < 1e-9 && vst[1].v === 'v4.10' && vst[1].n === 1 && vst[1].neutralShare === 1)) out.push('versionStats');
+        { const a = rebalanceNew(80000, 30000, 20, 2000), b = rebalanceNew(90000, 10000, 20, 5000), c = rebalanceNew(80000, 20000, 20, 1000);
+          if (!a || a.toCore !== 2000 || a.toSat !== 0 || a.months !== 20 || Math.abs(a.moveNow - 8000) > 1e-6 || Math.abs(a.afterPct - 30000 / 1120) > 1e-9
+              || b.toSat !== 5000 || b.months !== 3 || c.toSat !== 200 || c.months !== 0 || rebalanceNew(0, 0, 20, 0) !== null) out.push('rebalanceNew'); }
         { const P = {}; ['2026-12-10', '2026-12-11', '2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18'].forEach((d, i) => { P[d] = { SPY: [0, 100 + i], X: [0, 50 - i] }; });
           const H = [{ ticker: 'X', bias: 'bear', outcome: 'hit', outcome_date: '2026-12-17', ret_pct: -4, date: '2026-12-12' },
             { ticker: 'SPY', bias: 'bear', outcome: 'miss', outcome_date: '2026-12-18', ret_pct: 2, date: '2026-12-15' },

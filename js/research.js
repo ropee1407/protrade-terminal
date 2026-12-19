@@ -10,6 +10,7 @@ function renderResearch() {
     const rb = $('#research-brief');
     if (rb) rb.innerHTML = researchBrief(R);
     renderSavings();
+    renderRebal();
     if (!R || !Array.isArray(R.tests)) {
         o.innerHTML = `<h3 class="text-sm font-bold text-slate-300 uppercase tracking-wider mb-2"><i class="ph ph-hourglass-medium mr-2 text-amber-400"></i>วิจัยข้อมูลระยะยาว</h3>
             <p class="text-sm text-slate-500">ยังไม่มีผล — รอ workflow "ProTrade Long-History Research" (รันเดือนละครั้ง)</p>`;
@@ -197,4 +198,50 @@ function renderSavings() {
             <li class="brief-item"><i class="ph-fill ph-wallet text-slate-400"></i><div><span class="text-slate-200 font-semibold">เทียบเงินฝาก 1.5%/ปี:</span> <span class="text-slate-400">${baht(s.deposit)}</span></div></li>
         </ul>
         <p class="text-[11px] text-slate-500 mt-3">เป็นตัวเลขในอดีตของ SPY${cur === 'thb' ? ' แปลงเป็นบาทด้วยอัตราแลกเปลี่ยนสิ้นเดือน' : ' สกุลดอลลาร์ ไม่รวมผลค่าเงินบาท'} ไม่รวมภาษี ค่าธรรมเนียมนายหน้า และส่วนต่างค่าแลกเงิน อนาคตอาจแย่หรือดีกว่านี้ ใช้เพื่อเข้าใจความเสี่ยง ไม่ใช่คำแนะนำการลงทุน</p>`;
+}
+
+// v4.62: core/satellite split of new money. Steer each month's savings to the side below target instead of
+// selling: no sale fees, and the mix drifts back on its own. Pure: amounts in, plan out.
+function rebalanceNew(core, sat, targetPct, add) {
+    core = Math.max(0, +core || 0); sat = Math.max(0, +sat || 0); add = Math.max(0, +add || 0);
+    const w = Math.min(100, Math.max(0, +targetPct || 0)) / 100, tot = core + sat, after = tot + add;
+    if (!after) return null;
+    const toSat = Math.min(add, Math.max(0, w * after - sat)), toCore = add - toSat;
+    // new money needed (all to one side) before the mix is back on target, then in months at this amount
+    const need = sat > w * tot ? (w > 0 ? sat / w - tot : Infinity) : (w < 1 ? (w * tot - sat) / (1 - w) : Infinity);
+    return { nowPct: tot ? sat / tot * 100 : null, afterPct: (sat + toSat) / after * 100, toCore, toSat,
+        need, months: add > 0 && isFinite(need) ? Math.ceil(need / add - 1e-9) : null, moveNow: Math.abs(sat - w * tot), targetPct: w * 100 };
+}
+function renderRebal() {
+    const o = $('#rebal-calc');
+    if (!o) return;
+    if (!o.querySelector('#rb-core')) {
+        const inp = (id, label, val, step, unit) => `<label class="flex flex-col gap-1 text-xs text-slate-400">${label}
+            <span class="flex items-center gap-1"><input id="${id}" type="number" inputmode="decimal" min="0" step="${step}" value="${val}" class="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1.5 text-slate-100 font-mono text-sm">${unit ? `<span class="text-slate-500">${unit}</span>` : ''}</span></label>`;
+        o.innerHTML = `<div class="section-h"><i class="ph-fill ph-scales text-sky-400"></i> แบ่งเงินออมใหม่ให้พอร์ตกลับมาตามสัดส่วน</div>
+            <p class="text-xs text-slate-400 mb-3">พอร์ตแบบแกนหลัก + ส่วนเสริม: แกนหลักคือกองทุนดัชนีอย่าง SPY ส่วนเสริมคือหุ้นรายตัวหรือธีมที่เลือกเอง เมื่อส่วนเสริมขึ้นหรือลงแรง สัดส่วนจะเพี้ยนจากที่ตั้งใจ
+                วิธีที่ไม่ต้องขายคือส่งเงินออมใหม่เข้าฝั่งที่ต่ำกว่าเป้า เครื่องคิดนี้บอกว่าเดือนนี้ควรแบ่งอย่างไร (ตัวเลขอยู่ในเบราว์เซอร์นี้เท่านั้น ไม่ถูกบันทึกหรือส่งไปไหน)</p>
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">${inp('rb-core', 'มูลค่าแกนหลักตอนนี้', 80000, 1000, '฿')}${inp('rb-sat', 'มูลค่าส่วนเสริมตอนนี้', 30000, 1000, '฿')}${inp('rb-target', 'เป้าส่วนเสริม', 20, 5, '%')}${inp('rb-add', 'เงินออมใหม่เดือนนี้', 2000, 500, '฿')}</div>
+            <div id="rb-out"></div>`;
+        let t;
+        o.querySelectorAll('input').forEach(i => i.oninput = () => { clearTimeout(t); t = setTimeout(renderRebal, 250); });
+    }
+    const v = id => parseFloat(($('#' + id) || {}).value);
+    const r = rebalanceNew(v('rb-core'), v('rb-sat'), v('rb-target'), v('rb-add'));
+    const out = $('#rb-out');
+    if (!r) { out.innerHTML = '<p class="text-sm text-slate-500">ใส่มูลค่าพอร์ตหรือเงินออมก่อน</p>'; return; }
+    const baht = x => '฿' + Math.round(x).toLocaleString('en-US');
+    const off = isNum(r.nowPct) ? r.nowPct - r.targetPct : 0;
+    const tone = Math.abs(off) <= 5 ? 'good' : Math.abs(off) <= 10 ? 'warn' : 'bad';
+    const reach = r.months === 0 || r.need < 1 ? 'ตรงเป้าอยู่แล้ว' : r.months ? `อีกราว ${r.months} เดือน` : r.toCore + r.toSat > 0 ? 'ปรับด้วยเงินใหม่อย่างเดียวไม่ได้' : 'ใส่เงินออมใหม่ก่อน';
+    out.innerHTML = `<div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            ${kpiTile('ส่วนเสริมตอนนี้', isNum(r.nowPct) ? `${r.nowPct.toFixed(1)}%` : '—', `เป้า ${r.targetPct.toFixed(0)}% · ${off >= 0 ? 'เกิน' : 'ขาด'} ${Math.abs(off).toFixed(1)} จุด`, tone)}
+            ${kpiTile('เดือนนี้ใส่แกนหลัก', baht(r.toCore), `ส่วนเสริม ${baht(r.toSat)}`, 'neutral')}
+            ${kpiTile('หลังใส่เงิน ส่วนเสริมเหลือ', `${r.afterPct.toFixed(1)}%`, 'ของพอร์ตทั้งหมด', Math.abs(r.afterPct - r.targetPct) <= 5 ? 'good' : 'warn')}
+            ${kpiTile('กลับถึงเป้าด้วยเงินใหม่', reach, r.months ? `ถ้าออมเดือนละ ${baht(v('rb-add'))} และราคาไม่เปลี่ยน` : '', r.months && r.months > 24 ? 'warn' : 'neutral')}
+        </div>
+        <ul class="mt-4 space-y-2">
+            <li class="brief-item"><i class="ph-fill ph-info text-sky-400"></i><div><span class="text-slate-200 font-semibold">ถ้าจะปรับทันทีด้วยการขาย:</span> <span class="text-slate-400">ต้องโยก ${baht(r.moveNow)} จาก${off >= 0 ? 'ส่วนเสริมไปแกนหลัก' : 'แกนหลักไปส่วนเสริม'} มีค่าธรรมเนียมซื้อขาย และอาจมีภาษีเมื่อนำกำไรจากต่างประเทศกลับเข้าไทย</span></div></li>
+            <li class="brief-item"><i class="ph-fill ph-info text-amber-400"></i><div><span class="text-slate-200 font-semibold">กติกาที่หลายคนใช้:</span> <span class="text-slate-400">ใช้เงินใหม่ปรับทุกเดือน และขายปรับเฉพาะตอนสัดส่วนห่างเป้าเกินที่ตั้งไว้ล่วงหน้า (เช่น 5–10 จุด) จะได้ไม่ซื้อขายตามอารมณ์ ไม่ใช่คำแนะนำการลงทุน</span></div></li>
+        </ul>`;
 }
