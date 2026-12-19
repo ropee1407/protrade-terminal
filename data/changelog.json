@@ -1,5 +1,5 @@
 {
-  "version": "v4.53.0",
+  "version": "v4.54.0",
   "flags": {
     "disclaimer_footer": true
   },
@@ -103,6 +103,14 @@
     "viewStability"
   ],
   "entries": [
+    {
+      "date": "2026-12-19",
+      "version": "v4.54.0",
+      "changed": [
+        "js/score.js, js/value.js (Thai headings)"
+      ],
+      "why": "Several headings on the Score and Value tabs were still English (AI Scorecard, Calibration, Portfolio Risk Manager, Backtest, Calls, Earnings yield). They now read in Thai, keeping the technical term in brackets where readers may meet it elsewhere."
+    },
     {
       "date": "2026-12-19",
       "version": "v4.53.0",

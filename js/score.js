@@ -36,7 +36,7 @@ function riskTable(rows) {
     const short = rs.find(r => r[2].risk.too_short);
     const cell = (x, good, d = 2) => `<td class="text-right ${!isNum(x) ? 'text-slate-500' : good(x) ? 'text-emerald-400' : 'text-red-400'}">${f(x, d)}</td>`;
     return `<div class="overflow-x-auto"><table class="w-full text-xs font-mono mt-3 whitespace-nowrap"><thead class="text-slate-500"><tr>
-            <th class="text-left font-normal pr-3">ความเสี่ยง</th><th class="text-right font-normal" title="ผลตอบแทนต่อความผันผวน ต่อปี">Sharpe</th><th class="text-right font-normal" title="เหมือน Sharpe แต่นับแค่ขาลง">Sortino</th><th class="text-right font-normal">Vol/ปี</th><th class="text-right font-normal" title="ขยับตาม SPY กี่เท่า">Beta</th><th class="text-right font-normal" title="long − short เฉลี่ย">Net</th><th class="text-right font-normal" title="กำไรรวม ÷ ขาดทุนรวม">PF</th><th class="text-right font-normal">ค่าเทรด</th></tr></thead><tbody>
+            <th class="text-left font-normal pr-3">ความเสี่ยง</th><th class="text-right font-normal" title="ผลตอบแทนต่อความผันผวน ต่อปี">Sharpe</th><th class="text-right font-normal" title="เหมือน Sharpe แต่นับแค่ขาลง">Sortino</th><th class="text-right font-normal">Vol/ปี</th><th class="text-right font-normal" title="ขยับตาม SPY กี่เท่า">Beta</th><th class="text-right font-normal" title="long − short เฉลี่ย">สุทธิ</th><th class="text-right font-normal" title="กำไรรวม ÷ ขาดทุนรวม">PF</th><th class="text-right font-normal">ค่าเทรด</th></tr></thead><tbody>
         ${rs.map(([name, color, s]) => { const k = s.risk; return `<tr class="border-t border-slate-800"><td class="py-1.5 pr-3"><span class="inline-block w-2 h-2 rounded-full mr-1.5" style="background:${color}"></span>${name}</td>
             ${cell(k.sharpe, x => x >= 0.5)}${cell(k.sortino, x => x >= 0.5)}
             <td class="text-right text-slate-300">${isNum(k.ann_vol_pct) ? k.ann_vol_pct.toFixed(1) + '%' : '—'}</td>
@@ -120,7 +120,7 @@ function renderPortfolio() {
     const o = $('#portfolio-output');
     if (!o) return;
     const pf = appData.portfolio;
-    const head = '<h3 class="text-lg font-bold text-white flex items-center gap-2 mb-1"><i class="ph-fill ph-briefcase text-purple-400"></i> พอร์ตจำลอง & Backtest</h3>';
+    const head = '<h3 class="text-lg font-bold text-white flex items-center gap-2 mb-1"><i class="ph-fill ph-briefcase text-purple-400"></i> พอร์ตจำลอง &amp; ทดสอบย้อนหลัง</h3>';
     if (!pf) { o.innerHTML = head + '<p class="text-sm text-slate-500 py-4">จะมีข้อมูลหลังบอทรันรอบถัดไป (v4.6)</p>'; return; }
     const C = { ai: '#60a5fa', rules: '#c084fc', bull: '#fbbf24', spy: '#94a3b8' };
     const row = (name, color, s) => s ? `<tr class="border-t border-slate-800"><td class="py-1.5 pr-3"><span class="inline-block w-2 h-2 rounded-full mr-1.5" style="background:${color}"></span>${name}</td>
@@ -230,7 +230,7 @@ function payoffBox(P) {
     return `<div class="mb-5">
         <div class="text-xs font-bold text-slate-300 mb-1 flex items-center gap-1"><i class="ph-fill ph-scales text-amber-400"></i> ทายถูกบ่อย ≠ ได้เงิน</div>
         <div class="overflow-x-auto"><table class="w-full text-xs font-mono whitespace-nowrap">
-            <thead><tr class="text-slate-500 text-left font-sans"><th class="py-1 pr-3">ทิศที่ทาย</th><th class="pr-3 text-right">Calls</th><th class="pr-3 text-right">ทายถูก</th>
+            <thead><tr class="text-slate-500 text-left font-sans"><th class="py-1 pr-3">ทิศที่ทาย</th><th class="pr-3 text-right">จำนวนครั้ง</th><th class="pr-3 text-right">ทายถูก</th>
             <th class="pr-3 text-right" title="ผลตอบแทนเฉลี่ยของครั้งที่ถูก">ถูกได้เฉลี่ย</th><th class="pr-3 text-right" title="ผลตอบแทนเฉลี่ยของครั้งที่ผิด">ผิดเสียเฉลี่ย</th>
             <th class="text-right" title="ผลตอบแทนเฉลี่ยต่อ call ตามทิศที่ทาย">ผลต่อครั้ง</th></tr></thead>
             <tbody>${row('bull', 'ขาขึ้น (bull)', 'text-emerald-400')}${row('bear', 'ขาลง (bear)', 'text-red-400')}</tbody></table></div>${note}${chkNote}${guardNote}
@@ -246,8 +246,8 @@ function renderScore() {
     renderPortfolio();
     initTrackFilters();
     const rev = appData.analysis && appData.analysis.market_review ? appData.analysis.market_review : {};
-    $('#risk-output').innerHTML = `<h3 class="text-lg font-bold text-white flex items-center gap-2 mb-3"><i class="ph-fill ph-shield-warning text-red-400"></i> Portfolio Risk Manager</h3>` +
-        (rev.risk_md ? parseMdSafe(rev.risk_md) : '<p class="text-slate-500 text-center text-sm py-4">รอรายงาน Portfolio Risk Manager</p>');
+    $('#risk-output').innerHTML = `<h3 class="text-lg font-bold text-white flex items-center gap-2 mb-3"><i class="ph-fill ph-shield-warning text-red-400"></i> ความเสี่ยงของพอร์ต (Risk Manager)</h3>` +
+        (rev.risk_md ? parseMdSafe(rev.risk_md) : '<p class="text-slate-500 text-center text-sm py-4">รอรายงานความเสี่ยงของพอร์ต</p>');
 
     const tr = trackRecord(true);
     const filtered = trackFilter.period !== 'all' || trackFilter.model !== 'all';
@@ -280,7 +280,7 @@ function renderScore() {
     const biasBox = (k, label, cls) => { const v = bb[k]; return `<div class="bg-slate-950 p-2 sm:p-3 rounded border border-slate-800"><div class="text-[10px] text-slate-500 uppercase mb-1">${label}</div><div class="${cls} font-bold text-base sm:text-lg font-mono">${v ? pctTxt(v.rate) : '—'} <span class="text-xs text-slate-500 font-normal">${v ? `(${v.hits}/${v.n})` : ''}</span></div></div>`; };
 
     $('#score-output').innerHTML = `
-        <h3 class="text-lg font-bold text-white flex items-center gap-2 mb-1"><i class="ph-fill ph-target text-emerald-500 text-xl"></i> AI Scorecard</h3>
+        <h3 class="text-lg font-bold text-white flex items-center gap-2 mb-1"><i class="ph-fill ph-target text-emerald-500 text-xl"></i> คะแนน AI (Scorecard)</h3>
         <p class="text-xs text-slate-500 mb-5">วัดเทียบกับ baseline ง่ายๆ — ถ้า AI ไม่ชนะ "ทายขึ้นทุกตัว" แปลว่ายังไม่ได้เพิ่มคุณค่า</p>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-5">
             <div class="bg-slate-950 p-4 rounded border border-slate-800">
@@ -308,7 +308,7 @@ function renderScore() {
             <div class="text-xs font-bold text-slate-300 mb-1 flex items-center gap-1"><i class="ph-fill ph-scales text-blue-400"></i> คะแนนแบบยุติธรรม: เทียบกับถือ SPY เฉยๆ</div>
             <p class="text-[10px] text-slate-500 mb-2">วัดขนาดกำไร/ขาดทุนจริงต่อ call (ไม่ใช่แค่ถูกทิศ) และหักการเคลื่อนไหวของตลาดออก — ค่าเกิน SPY เป็นบวก = มีฝีมือจริง</p>
             <div class="overflow-x-auto"><table class="w-full text-xs font-mono whitespace-nowrap">
-                <thead><tr class="text-slate-500 text-left"><th class="py-1 pr-3">กลยุทธ์</th><th class="pr-3 text-right">Calls</th><th class="pr-3 text-right">ผลตอบแทนเฉลี่ย/call</th><th class="pr-3 text-right">เกิน SPY เฉลี่ย</th><th class="text-right">ชนะ SPY</th></tr></thead>
+                <thead><tr class="text-slate-500 text-left"><th class="py-1 pr-3">กลยุทธ์</th><th class="pr-3 text-right">จำนวนครั้ง</th><th class="pr-3 text-right">ผลตอบแทนเฉลี่ย/call</th><th class="pr-3 text-right">เกิน SPY เฉลี่ย</th><th class="text-right">ชนะ SPY</th></tr></thead>
                 <tbody>${[['AI', tr.fair.ai, 'text-white'], ['ทายขึ้นทุกตัว', tr.fair.bull, 'text-slate-400'], ['Rules (SMA/RSI)', tr.fair.quant, 'text-slate-400']].map(([l, f, c]) => `<tr class="border-t border-slate-800/60"><td class="py-1.5 pr-3 font-sans ${c}">${l}</td><td class="pr-3 text-right text-slate-400">${f.n || '—'}</td><td class="pr-3 text-right ${isNum(f.avgRet) ? (f.avgRet >= 0 ? 'text-emerald-400' : 'text-red-400') : 'text-slate-500'}">${sgn(f.avgRet)}</td><td class="pr-3 text-right font-bold ${isNum(f.avgExc) ? (f.avgExc >= 0 ? 'text-emerald-400' : 'text-red-400') : 'text-slate-500'}">${sgn(f.avgExc)}</td><td class="text-right ${rateCls(f.beat)}">${pctTxt(f.beat)}</td></tr>`).join('')}</tbody>
             </table></div>
             ${!tr.fair.quant.n ? '<p class="text-[10px] text-slate-500 mt-1">Rules เริ่มมีผลหลังรอบรายวันของ v4.3 ครบกำหนด (~3 วันทำการ)</p>' : ''}
@@ -328,7 +328,7 @@ function renderScore() {
         ${tr.resolved < 100 ? `<p class="text-[10px] text-slate-500 mt-3"><i class="ph ph-info mr-1"></i>ตัวอย่างยังน้อย (${tr.resolved} ผล) ตัวเลขอาจแกว่งมาก ควรมีอย่างน้อย ~100 ผลก่อนสรุป</p>` : ''}`;
 
     $('#calib-output').innerHTML = `
-        <h3 class="text-sm font-bold text-white flex items-center gap-2 mb-1"><i class="ph-fill ph-gauge text-blue-400"></i> Calibration</h3>
+        <h3 class="text-sm font-bold text-white flex items-center gap-2 mb-1"><i class="ph-fill ph-gauge text-blue-400"></i> ความมั่นใจตรงกับผลจริงไหม (Calibration)</h3>
         <p class="text-[10px] text-slate-500 mb-4">AI บอกมั่นใจเท่าไร เทียบกับถูกจริงเท่าไร — ระบบที่ดี ยิ่งมั่นใจต้องยิ่งถูก</p>
         <div class="space-y-3">${CONF_BUCKETS.map(([, , lbl]) => {
             const v = tr.byConf[lbl];
