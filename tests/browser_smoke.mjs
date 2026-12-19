@@ -79,6 +79,20 @@ try {
       if (r.panels.length !== 1) fail(name, `tab "${label}" shows ${r.panels.length} panels (${r.panels.join(', ')})`);
       else if (r.text[0] < 80) fail(name, `tab "${label}" panel #${r.panels[0]} is nearly empty (${r.text[0]} characters)`);
       if (r.sideways > 1 || r.pageSideways > 1) fail(name, `tab "${label}" scrolls sideways by ${Math.max(r.sideways, r.pageSideways)}px`);
+      // text must keep a 4.5:1 contrast against the first opaque background behind it (WCAG AA)
+      const low = await page.evaluate(() => {
+        const L = (c) => { const m = c.match(/[\d.]+/g).map(Number); const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(m[0]) + 0.7152 * f(m[1]) + 0.0722 * f(m[2]); };
+        const bg = (e) => { for (; e; e = e.parentElement) { const b = getComputedStyle(e).backgroundColor; const a = b.match(/[\d.]+/g); if (a && (a.length < 4 || +a[3] >= 0.5)) return b; } return 'rgb(2, 6, 23)'; };
+        const panel = [...document.querySelectorAll('section.pn')].find((x) => !x.classList.contains('hidden'));
+        const bad = [];
+        if (panel) panel.querySelectorAll('*').forEach((e) => {
+          if (!e.offsetParent || ![...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) return;
+          const a = L(getComputedStyle(e).color), b = L(bg(e)), r = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+          if (r < 4.5) bad.push(`${e.textContent.trim().slice(0, 20)} (${r.toFixed(2)})`);
+        });
+        return bad;
+      });
+      if (low.length) fail(name, `tab "${label}": ${low.length} text element(s) below 4.5:1 contrast: ${low.slice(0, 4).join(' | ')}`);
 
       if (t === 'value') {
         const row = await page.$('#value-output tr[data-v]');
