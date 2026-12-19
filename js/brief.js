@@ -337,6 +337,7 @@ function reviewBrief() {
         <h2 class="text-xl lg:text-2xl font-bold mt-1 ${TONE[tone(spy.ret_1d)]}">${head}</h2>
         ${why ? `<p class="text-sm text-slate-300 mt-1 max-w-3xl">${why}</p>` : ''}
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-4">${tiles}</div>
+        ${vixLine(meta.vix)}
         <ul class="mt-4 space-y-2">${bullets}</ul>
         <div class="flex flex-wrap gap-2 mt-4"><span class="text-xs text-slate-400 self-center mr-1">ไปที่:</span>${jumps}</div>
     </div>`;
@@ -501,6 +502,16 @@ function versionTable(history) {
         <div class="overflow-x-auto"><table class="w-full text-sm whitespace-nowrap"><thead class="text-xs text-slate-400"><tr>
             <th class="text-left font-normal pr-3">รุ่น</th><th class="text-right font-normal pr-3">ครบกำหนด</th><th class="text-right font-normal pr-3">ยืนดู</th>
             <th class="text-right font-normal pr-3">ทายทิศถูก (ครั้ง)</th><th class="text-right font-normal">ได้เสียเฉลี่ยต่อ call</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
+// v4.56: the VIX (expected S&P 500 swing over the next 30 days, annualised) against its own last year.
+function vixLine(v) {
+    if (!v || !isNum(v.close)) return '';
+    const B = { calm: ['สงบ', 'text-emerald-400'], normal: ['ปกติ', 'text-slate-200'], elevated: ['ตึงเครียด', 'text-amber-300'], stress: ['ตื่นตระหนก', 'text-red-400'] };
+    const [b, c] = B[v.band] || ['—', 'text-slate-300'];
+    const day = isNum(v.close) ? v.close / Math.sqrt(252) : null;
+    return `<p class="text-sm text-slate-300 mt-4"><i class="ph-fill ph-heartbeat text-amber-400 mr-1"></i>ดัชนีความกลัว VIX <b class="${c}">${v.close.toFixed(1)} (${b})</b>${isNum(v.chg_1d_pct) ? ` ${sgn(v.chg_1d_pct)} วันนี้` : ''}
+        ${isNum(v.pct_rank_1y) ? ` · สูงกว่า ${Math.round(v.pct_rank_1y * 100)}% ของวันในรอบปี` : ''}${isNum(day) ? ` · ตลาดคาดว่า S&P 500 แกว่งวันละประมาณ ±${day.toFixed(1)}%` : ''}</p>`;
 }
 
 // v4.51: how often the daily view on one ticker changed over its last n runs.

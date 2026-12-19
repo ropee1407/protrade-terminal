@@ -1,5 +1,5 @@
 {
-  "version": "v4.55.0",
+  "version": "v4.56.0",
   "flags": {
     "disclaimer_footer": true
   },
@@ -103,9 +103,21 @@
     "fanChart",
     "viewStability",
     "versionStats",
-    "versionTable"
+    "versionTable",
+    "vixLine"
   ],
   "entries": [
+    {
+      "date": "2026-12-19",
+      "version": "v4.56.0",
+      "changed": [
+        "scripts/quant_features.py (vix_snapshot)",
+        "scripts/run_protrade.py (fetch ^VIX with a 45 s budget; meta.vix and review payload)",
+        "js/brief.js (vixLine in reviewBrief)",
+        "tests (vix_snapshot unit test, meta.vix in the pipeline test, vixLine known answer)"
+      ],
+      "why": "The Market Today tab had no gauge of fear. Each daily run now records the VIX (scripts/quant_features.py vix_snapshot: level, 1-day change, rank in its last year, band calm/normal/elevated/stress) in meta.vix and passes it to the market review; the tab shows it with the daily S&P 500 swing it implies. The fetch is optional and never fails the run. First appears after the next daily run."
+    },
     {
       "date": "2026-12-19",
       "version": "v4.55.0",

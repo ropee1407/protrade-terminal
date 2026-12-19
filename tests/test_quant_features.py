@@ -187,3 +187,12 @@ def test_guarded_bear_counterfactual():
            "outcome_close": 11.0}
     g = compute_track_record([rec], prices)["guarded_bear"]
     assert g["n"] == 1 and g["expectancy_pct"] == -10.0  # the short would have lost 10%
+
+
+def test_vix_snapshot_bands_and_rank():
+    from quant_features import vix_snapshot
+    assert vix_snapshot([15.0] * 10) is None
+    s = vix_snapshot([float(x) for x in range(10, 40)])  # 10..39, last 39
+    assert s["close"] == 39.0 and s["band"] == "stress" and s["pct_rank_1y"] == round(29 / 30, 3)
+    assert vix_snapshot([20.0] * 30 + [14.0])["band"] == "calm"
+    assert vix_snapshot([20.0] * 30 + [22.0])["chg_1d_pct"] == 10.0

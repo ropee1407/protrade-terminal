@@ -267,6 +267,7 @@ def test_desk_view_reaches_the_prompts(sandbox):
     assert all(isinstance(v["moves_with"], list) for v in t.values())
     meta = load("data/analysis.json")["meta"]
     assert "today_book" in meta["book_risk"] and meta["prompt_version"] == "v4.15"
+    assert meta["vix"] and meta["vix"]["band"] in ("calm", "normal", "elevated", "stress")
 
 
 def test_valuation_is_repriced_with_todays_close(sandbox):

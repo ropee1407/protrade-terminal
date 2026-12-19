@@ -48,7 +48,7 @@ from google.genai import types
 
 from quant_features import (compute_features, quant_signal, compute_track_record, confidence_cap, score_call,
                             calibrated_confidence, ticker_record, LONG_RUN, BEAR_CONF_CAP, BEAR_GUARD_CHECK, apply_bear_cap, bear_guard,
-                            state_base_rate)
+                            state_base_rate, vix_snapshot)
 from market_calendar import build_calendar
 from schedule_gate import expected_asof as gate_expected_asof, decide as gate_decide, next_attempt
 from events import fetch_events, earnings_in_window, apply_event_cap, EARNINGS_CONF_CAP
@@ -64,7 +64,7 @@ ET = ZoneInfo("America/New_York")
 BKK = ZoneInfo("Asia/Bangkok")
 DATA_DIR = "data"
 PROMPT_VERSION = "v4.15"
-SYSTEM_VERSION = "v4.32.0-BearGuard2"
+SYSTEM_VERSION = "v4.56.0-VIX"
 PRICE_HISTORY_PERIOD = "2y"  # SMA200 + 52-week range, and ~1.7 years of rules backtest after warm-up
 
 TRACK_WINDOW_MONTHS = 12   # track record / confidence cap look back this far
@@ -891,6 +891,19 @@ def main():
         "max_pos_pct": float(params.get("max_position_pct", 15)),
         "sector_cap_pct": float(params.get("sector_concentration_pct", 40)),
     }
+    # v4.56: the VIX (market fear gauge) for the review and the dashboard; optional, never fails the run
+    vix = None
+    try:
+        def _vix():
+            df = yf.download("^VIX", period="1y", interval="1d", auto_adjust=False, progress=False, threads=False, timeout=15)
+            col = df["Close"]
+            if hasattr(col, "columns"):
+                col = col.iloc[:, 0]
+            return vix_snapshot(col.dropna().tolist())
+        _done, vix = run_with_budget(_vix, 45, "VIX")
+        print(f"  [VIX] {vix}")
+    except Exception as e:
+        print(f"  [Warning] VIX failed ({e})")
     desk_rets = desk_returns(win_prices, list(dict.fromkeys(tickers_default + ["SPY"])), 60)
     open_book = desk_book([{"ticker": r["ticker"], "bias": r["bias"], "close": r["entry_close"], "atr14": r.get("atr14"),
                             "sector": sectors_map.get(r["ticker"])} for r in open_calls(win_records, expected_asof)],
@@ -993,6 +1006,7 @@ def main():
             "active_rules": active_rules,
             "track_record": track_summary,
             "book_risk": book_risk,
+            "vix": vix,
             "market_headlines": market_headlines(events_by_ticker, benchmarks),
             "rules_backtest_3d": bt_compact,
             "rules_backtest_universe_3d": uni_compact,
@@ -1401,6 +1415,7 @@ def main():
             "warnings": list(STEP_WARNINGS),
             "track_record": track_summary,
             "book_risk": book_risk,
+            "vix": vix,
         },
         "market_review": macro_out,
         "tickers": ordered_final_tickers,

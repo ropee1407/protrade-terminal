@@ -77,6 +77,19 @@ def apply_bear_cap(conf, bias, cap=BEAR_CONF_CAP):
     return min(conf, cap) if bias == "bear" else conf
 
 
+def vix_snapshot(closes):
+    """Level of the VIX against its own last year: closes is a list of daily closes, oldest first.
+    Bands follow the usual reading: under 15 calm, 15-20 normal, 20-30 elevated, 30+ stress."""
+    c = [float(x) for x in (closes or []) if x is not None and x == x]
+    if len(c) < 20:
+        return None
+    last, year = c[-1], c[-252:]
+    band = "calm" if last < 15 else "normal" if last < 20 else "elevated" if last < 30 else "stress"
+    return {"close": round(last, 2), "chg_1d_pct": round((last / c[-2] - 1) * 100, 2) if c[-2] else None,
+            "pct_rank_1y": round(sum(1 for x in year if x < last) / len(year), 3),
+            "avg_1y": round(sum(year) / len(year), 2), "high_1y": round(max(year), 2), "band": band}
+
+
 def bear_guard(bias, state_base):
     """A 3-day bear call stays bear only when the stock's state fell more often than it rose in BOTH halves
     of the 15-year study (STATE_BASE_RATES p_up_3d max < 0.5; today only below200/overbought). Otherwise it
