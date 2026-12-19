@@ -257,3 +257,92 @@ function valueStockTiles(x, bar) {
             `มูลค่ากลาง × (1 − ${bar}%) เผื่อความผิดพลาดของการประเมิน`)}
     </div>`;
 }
+
+// v4.25: the Market Today tab gets the same treatment: what the market did, the medium-term picture,
+// then a trend table and the AI's written reports under plain headings.
+const REVIEW_JUMPS = [['review-trend', 'เทรนด์รายตัว'], ['macro-output', 'ภาพเศรษฐกิจ'],
+    ['daily-review-output', 'ฝั่งขึ้น vs ฝั่งระวัง'], ['critic-output', 'AI ตรวจการบ้าน']];
+
+function marketRows() {
+    const A = (appData.analysis && appData.analysis.tickers) || {};
+    return overviewRows().filter(r => isNum(r.ret_1d)).map(r => {
+        const f = featuresFor(r.ticker), d = A[r.ticker] || {};
+        return { ...r, dist200: f.dist_sma200_atr, sb: d.state_base };
+    });
+}
+
+function reviewBrief() {
+    const meta = appData.analysis && appData.analysis.meta;
+    const rows = marketRows();
+    if (!meta || !rows.length) return '';
+    const get = t => rows.find(r => r.ticker === t) || {};
+    const spy = get('SPY'), qqq = get('QQQ');
+    const up = rows.filter(r => r.ret_1d > 0).length;
+    const w200 = rows.filter(r => isNum(r.dist200)), above = w200.filter(r => r.dist200 > 0).length;
+    const dayUp = isNum(spy.ret_1d) && spy.ret_1d >= 0;
+    const head = isNum(spy.ret_1d) ? `ตลาด${dayUp ? 'บวก' : 'ลบ'}: SPY ${sgn(spy.ret_1d)}${isNum(qqq.ret_1d) ? ` · QQQ ${sgn(qqq.ret_1d)}` : ''}` : 'ยังไม่มีราคาปิดล่าสุด';
+    const below = isNum(spy.dist200) && spy.dist200 < 0;
+    const why = !isNum(spy.dist200) ? ''
+        : below ? `${dayUp ? 'แต่' : 'และ'} SPY ยังอยู่ใต้เส้นค่าเฉลี่ย 200 วัน ภาพระยะกลางจึงยังเป็นขาลง${dayUp ? ' การเด้งวันเดียวยังไม่เปลี่ยนเทรนด์' : ''}`
+        : `SPY อยู่เหนือเส้นค่าเฉลี่ย 200 วัน ภาพระยะกลางยังเป็นขาขึ้น${dayUp ? '' : ' วันลบวันเดียวยังไม่เปลี่ยนเทรนด์'}`;
+    const tone = r => isNum(r) ? (r >= 0 ? 'good' : 'bad') : 'neutral';
+    const tiles = [
+        kpiTile('SPY วันล่าสุด', sgn(spy.ret_1d), `5 วัน ${sgn(spy.ret_5d)} · 20 วัน ${sgn(spy.ret_20d)}`, tone(spy.ret_1d)),
+        kpiTile('QQQ (หุ้นเทค)', sgn(qqq.ret_1d), `5 วัน ${sgn(qqq.ret_5d)} · 20 วัน ${sgn(qqq.ret_20d)}`, tone(qqq.ret_1d)),
+        kpiTile('ปิดบวกวันนี้', `${up}/${rows.length}`, 'ในรายการที่ติดตาม', up * 2 >= rows.length ? 'good' : 'bad'),
+        kpiTile('เหนือเส้น 200 วัน', w200.length ? `${above}/${w200.length}` : '—', 'จำนวนที่เทรนด์ระยะกลางเป็นขาขึ้น',
+            w200.length ? (above * 2 >= w200.length ? 'good' : 'bad') : 'neutral', 'ราคาปิดอยู่เหนือค่าเฉลี่ย 200 วันทำการ')
+    ].join('');
+    const byMove = [...rows].sort((a, b) => b.ret_1d - a.ret_1d);
+    const mv = r => `${esc(r.ticker)} ${sgn(r.ret_1d)}`;
+    const li = (icon, cls, title, body) => `<li class="brief-item"><i class="ph-fill ${icon} ${cls}"></i><div><span class="text-slate-200 font-semibold">${title}</span> <span class="text-slate-400">${body}</span></div></li>`;
+    const bullets = [
+        byMove.length ? li('ph-chart-line-up', 'text-emerald-400', 'ขึ้นแรงสุด:', byMove.slice(0, 3).filter(r => r.ret_1d > 0).map(mv).join(' · ') || 'ไม่มี') : '',
+        byMove.length ? li('ph-warning-circle', 'text-red-400', 'ลงแรงสุด:', byMove.slice(-3).reverse().filter(r => r.ret_1d < 0).map(mv).join(' · ') || 'ไม่มี') : '',
+        li('ph-info', 'text-amber-400', 'จำไว้:', 'สถิติหุ้นใหญ่ 15 ปี ทิศของวันนี้ทายทิศวันพรุ่งนี้ถูกแค่ราว 50% เท่ากับโยนเหรียญ อย่าไล่ราคาตามวันเดียว')
+    ].join('');
+    const jumps = REVIEW_JUMPS.map(([id, l]) => `<button type="button" class="jump" data-jump="${id}">${l}</button>`).join('');
+    return `<div class="card brief p-5 lg:p-6">
+        <div class="eyebrow">ตลาดวันนี้ · ข้อมูลปิดตลาด ${thaiDate(meta.asof)}</div>
+        <h2 class="text-xl lg:text-2xl font-bold mt-1 ${TONE[tone(spy.ret_1d)]}">${head}</h2>
+        ${why ? `<p class="text-sm text-slate-300 mt-1 max-w-3xl">${why}</p>` : ''}
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-4">${tiles}</div>
+        <ul class="mt-4 space-y-2">${bullets}</ul>
+        <div class="flex flex-wrap gap-2 mt-4"><span class="text-xs text-slate-400 self-center mr-1">ไปที่:</span>${jumps}</div>
+    </div>`;
+}
+
+function trendTable() {
+    const rows = marketRows().sort((a, b) => (isNum(b.dist200) ? b.dist200 : -1e9) - (isNum(a.dist200) ? a.dist200 : -1e9));
+    if (!rows.length) return '';
+    const c = v => isNum(v) ? (v >= 0 ? 'text-emerald-400' : 'text-red-400') : 'text-slate-500';
+    const th = (l, h, al = 'right') => `<th class="text-${al} font-normal px-2 py-2" title="${esc(h)}">${l}</th>`;
+    const trendLbl = d => !isNum(d) ? ['ข้อมูลไม่ถึง 200 วัน', 'text-slate-500']
+        : d >= 2 ? ['ขาขึ้นชัด', 'text-emerald-400'] : d > 0 ? ['ขาขึ้นอ่อน', 'text-emerald-300']
+        : d > -2 ? ['ขาลงอ่อน', 'text-amber-400'] : ['ขาลงชัด', 'text-red-400'];
+    const pUp = sb => {
+        if (!sb || !Array.isArray(sb.p_up_3d)) return '<span class="text-slate-500">—</span>';
+        const m = Math.round((sb.p_up_3d[0] + sb.p_up_3d[1]) * 50);
+        const cls = sb.thin ? 'text-slate-500' : m >= 55 ? 'text-emerald-400' : m < 50 ? 'text-red-400' : 'text-slate-300';
+        return `<span class="${cls}" title="2012–2020: ${Math.round(sb.p_up_3d[0] * 100)}% · 2021–2026: ${Math.round(sb.p_up_3d[1] * 100)}%${sb.thin ? ' · ตัวอย่างน้อย' : ''}">${m}%</span>`;
+    };
+    const body = rows.map(r => {
+        const [tl, tc] = trendLbl(r.dist200);
+        return `<tr class="border-t border-slate-800 hover:bg-slate-800/40">
+            <td class="py-2 px-2 font-bold text-white sticky left-0 z-10 bg-slate-900">${esc(r.ticker)}</td>
+            <td class="text-right px-2 font-mono ${c(r.ret_1d)}">${sgn(r.ret_1d)}</td>
+            <td class="text-right px-2 font-mono ${c(r.ret_5d)}">${sgn(r.ret_5d)}</td>
+            <td class="text-right px-2 font-mono ${c(r.ret_20d)}">${sgn(r.ret_20d)}</td>
+            <td class="text-right px-2 font-mono ${c(r.dist200)}">${isNum(r.dist200) ? (r.dist200 >= 0 ? '+' : '') + r.dist200.toFixed(1) : '—'}</td>
+            <td class="text-left px-2 ${tc} whitespace-nowrap">${tl}</td>
+            <td class="text-right px-2 font-mono">${isNum(r.rsi) ? Math.round(r.rsi) : '—'}</td>
+            <td class="text-right px-2 font-mono">${pUp(r.sb)}</td></tr>`;
+    }).join('');
+    return `<div class="section-h"><i class="ph-fill ph-chart-line-up text-blue-400"></i> เทรนด์รายตัว</div>
+        <p class="text-xs text-slate-400 mb-3">เรียงจากเทรนด์แข็งสุดไปอ่อนสุด วัดจากระยะห่างเส้น 200 วัน (หน่วย ATR = ความแกว่งปกติต่อวัน) ชี้หัวตารางเพื่อดูความหมาย</p>
+        <div class="overflow-x-auto"><table class="w-full text-sm whitespace-nowrap"><thead class="text-xs text-slate-400"><tr>
+            <th class="text-left font-normal px-2 py-2 sticky left-0 z-10 bg-slate-900">หุ้น</th>${th('1 วัน', 'ผลตอบแทน 1 วันทำการ')}${th('5 วัน', 'ผลตอบแทน 5 วันทำการ')}${th('20 วัน', 'ผลตอบแทน 20 วันทำการ')}
+            ${th('ห่างเส้น 200 วัน', 'ระยะจากค่าเฉลี่ย 200 วัน หน่วย ATR บวก = อยู่เหนือเส้น')}${th('เทรนด์', 'ขาขึ้น/ขาลงระยะกลาง จากระยะห่างเส้น 200 วัน', 'left')}
+            ${th('RSI', 'RSI 14 วัน: ≤30 ขายมากเกิน, ≥70 ซื้อมากเกิน')}${th('ฐาน 15 ปี', 'หุ้นใหญ่ที่อยู่ในสภาพเดียวกัน (เทรนด์ + RSI) ราคาขึ้นใน 3 วันกี่ % ของครั้ง (เฉลี่ยสองช่วงเวลา) ไม่ใช่คำทำนาย')}
+        </tr></thead><tbody>${body}</tbody></table></div>`;
+}

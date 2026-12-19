@@ -211,6 +211,16 @@ function renderInsight() {
 
 function renderReview() {
     const rev = appData.analysis && appData.analysis.market_review ? appData.analysis.market_review : {};
-    $('#macro-output').innerHTML = rev.macro_md ? parseMdSafe(rev.macro_md) : '<p class="text-slate-500 text-center text-sm py-4">รอรายงาน Macro Sentinel จาก data/analysis.json</p>';
-    $('#daily-review-output').innerHTML = `<div class="space-y-6"><div>${rev.analyst_md ? parseMdSafe(rev.analyst_md) : '<p class="text-slate-500 text-sm">รอรายงาน Analyst</p>'}</div><div class="bg-slate-800/30 p-4 rounded-lg border border-slate-700/50">${rev.critic_md ? parseMdSafe(rev.critic_md) : '<p class="text-slate-500 text-sm">รอรายงาน Critic</p>'}</div></div>`;
+    const rb = $('#review-brief');
+    if (rb) { rb.innerHTML = reviewBrief(); bindJumps(rb); }
+    const tt = $('#review-trend');
+    if (tt) { const h = trendTable(); tt.innerHTML = h; tt.classList.toggle('hidden', !h); }
+    const sec = (icon, cls, title, sub, md, wait) => `<div class="section-h"><i class="ph-fill ${icon} ${cls}"></i> ${title}</div>
+        <p class="text-xs text-slate-400 mb-3">${sub}</p>${md ? `<div class="text-sm leading-relaxed text-slate-300">${parseMdSafe(md)}</div>` : `<p class="text-slate-500 text-sm py-2">${wait}</p>`}`;
+    $('#macro-output').innerHTML = sec('ph-globe-hemisphere-west', 'text-blue-400', 'ภาพเศรษฐกิจและข่าว',
+        'AI สรุปข้อเท็จจริงของวัน: ดัชนี ดอกเบี้ย และข่าวที่อาจกระทบตลาด', rev.macro_md, 'รอรายงานภาพเศรษฐกิจจากบอทรอบถัดไป');
+    $('#daily-review-output').innerHTML = sec('ph-scales', 'text-purple-400', 'ฝั่งมองขึ้น vs ฝั่งระวัง',
+        'AI สองฝั่งถกกันก่อนสรุป เพื่อไม่ให้มองด้านเดียว', rev.analyst_md, 'รอรายงานจากบอทรอบถัดไป');
+    $('#critic-output').innerHTML = sec('ph-check-circle', 'text-amber-400', 'AI ตรวจการบ้านตัวเอง',
+        'เทียบคำทำนายเมื่อวานกับราคาจริง และชี้จุดที่ต้องแก้', rev.critic_md, 'รอผลตรวจจากบอทรอบถัดไป');
 }

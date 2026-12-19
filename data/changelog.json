@@ -1,5 +1,5 @@
 {
-  "version": "v4.24.0",
+  "version": "v4.25.0",
   "flags": {
     "disclaimer_footer": true
   },
@@ -29,7 +29,10 @@
     "value-backtest",
     "forward-output",
     "score-brief",
-    "value-brief"
+    "value-brief",
+    "review-brief",
+    "review-trend",
+    "critic-output"
   ],
   "required_functions": [
     "loadData",
@@ -70,9 +73,22 @@
     "insightBrief",
     "priceLevels",
     "valueBrief",
-    "valueStockTiles"
+    "valueStockTiles",
+    "reviewBrief",
+    "trendTable",
+    "marketRows"
   ],
   "entries": [
+    {
+      "date": "2026-12-19",
+      "version": "v4.25.0",
+      "changed": [
+        "js/brief.js (reviewBrief: headline SPY/QQQ day, medium-term picture vs SMA200, 4 tiles: SPY, QQQ, up today, above SMA200; strongest/weakest movers; reminder that one day's direction predicts the next at ~50%. trendTable: per-ticker 1D/5D/20D, distance from SMA200 in ATR, trend label, RSI, 15-year 3-day up rate for the same state)",
+        "js/overview.js (renderReview: brief, trend table, macro / bull-vs-skeptic / critic as separate cards with one-line explanations)",
+        "index.html (review-brief, review-trend, critic-output containers)"
+      ],
+      "why": "The Market Today tab was three walls of AI-written markdown. It now opens with what the market did and whether the medium-term trend changed, a trend table sorted by distance from the 200-day average with the 15-year state base rate, and the AI reports under plain headings (the critic report gets its own card)."
+    },
     {
       "date": "2026-12-18",
       "version": "v4.24.0",
