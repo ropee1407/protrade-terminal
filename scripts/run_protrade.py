@@ -64,7 +64,7 @@ ET = ZoneInfo("America/New_York")
 BKK = ZoneInfo("Asia/Bangkok")
 DATA_DIR = "data"
 PROMPT_VERSION = "v4.15"
-SYSTEM_VERSION = "v4.29.0-BearGuard"
+SYSTEM_VERSION = "v4.30.0-FairNeutral"
 PRICE_HISTORY_PERIOD = "2y"  # SMA200 + 52-week range, and ~1.7 years of rules backtest after warm-up
 
 TRACK_WINDOW_MONTHS = 12   # track record / confidence cap look back this far
@@ -980,9 +980,13 @@ def main():
                 "max_position_pct": params.get("max_position_pct", 15),
                 "sector_concentration_pct": params.get("sector_concentration_pct", 40),
             },
+            # v4.30: neutral means "no edge, stand aside", not "the price will not move", so its band
+            # result is reported apart from the directional hits and misses.
             "decided_today_count": {
-                "hit": sum(1 for x in decided_today if x["outcome"] == "hit"),
-                "miss": sum(1 for x in decided_today if x["outcome"] == "miss"),
+                "directional_hit": sum(1 for x in decided_today if x["outcome"] == "hit" and x.get("bias") in ("bull", "bear")),
+                "directional_miss": sum(1 for x in decided_today if x["outcome"] == "miss" and x.get("bias") in ("bull", "bear")),
+                "neutral": sum(1 for x in decided_today if x.get("bias") == "neutral" and x["outcome"] in ("hit", "miss")),
+                "neutral_moved_out_of_band": sum(1 for x in decided_today if x.get("bias") == "neutral" and x["outcome"] == "miss"),
                 "n_a": sum(1 for x in decided_today if x["outcome"] == "n/a"),
             },
             "yesterday_summary": yesterday_summary,
@@ -1012,6 +1016,8 @@ def main():
 - `macro_md`: ภาษาไทย ไม่เกิน 150 คำ แยกหัวข้อ **ข้อเท็จจริง** และ **การตีความ**
 - `analyst_md`: ภาษาไทย ไม่เกิน 100 คำ สรุปธีมการถกเถียงภาพรวมระหว่างฝั่ง Bull และ Skeptic วันนี้
 - `critic_md`: ภาษาไทย ไม่เกิน 120 คำ สรุปผลตัดสินวันนี้ (hit/miss/n/a) จุดบอด และการบังคับใช้กฎ `[R...]`
+  นับ hit/miss จาก decided_today_count.directional_* เท่านั้น neutral แปลว่า "ไม่มี edge จึงยืนดู" ไม่ใช่การทายว่าราคาจะไม่ขยับ
+  ห้ามนับ neutral ที่ราคาออกนอกกรอบเป็นความผิดพลาด และห้ามแนะนำให้เปลี่ยน neutral เป็น bull/bear เพื่อเพิ่ม hit (bear ที่ไม่มีฐานสถิติขาดทุนรวม ดู payoff_by_bias)
   ต้องอ้างอิง `track_record` ตามตัวเลขจริง: เทียบ directional.ai_rate กับ always_bull_rate และ quant_rate (ถ้ามี),
   และเทียบ fair_vs_spy (avg_excess_pct = ผลตอบแทนเฉลี่ยต่อ call ที่เกิน SPY, beat_spy_rate) ของ ai กับ always_bull และ quant,
   ระบุว่า confidence สอดคล้องกับผลจริงหรือไม่ (by_confidence) และถ้า follows_last_day_move_rate สูง ให้เตือนเรื่องการไล่ตามแท่งเทียนวันล่าสุด

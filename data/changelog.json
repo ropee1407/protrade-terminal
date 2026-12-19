@@ -1,5 +1,5 @@
 {
-  "version": "v4.29.0",
+  "version": "v4.30.0",
   "flags": {
     "disclaimer_footer": true
   },
@@ -84,6 +84,15 @@
     "sideSplit"
   ],
   "entries": [
+    {
+      "date": "2026-12-19",
+      "version": "v4.30.0",
+      "changed": [
+        "scripts/run_protrade.py (decided_today_count split into directional and neutral; critic prompt rules; SYSTEM_VERSION v4.30.0-FairNeutral)",
+        "js/overview.js (previous-round result for neutral reads 'ยืนดู'; shield icon on guarded calls in the overview table)"
+      ],
+      "why": "A neutral call was graded 'hit' only when the price stayed within ~0.5 ATR over 3 days, which happens about 30% of the time by chance, and the critic reported it as 'hit 0, miss 13'. With the bear guard producing more neutrals, that would push the AI toward directional calls that lose money. Neutral now means 'no edge, stand aside': the critic counts hits and misses from directional calls only and is told not to push neutrals into bull/bear; the dashboard shows a neutral's result as 'stood aside' and marks guarded calls in the overview table."
+    },
     {
       "date": "2026-12-19",
       "version": "v4.29.0",

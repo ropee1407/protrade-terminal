@@ -84,7 +84,7 @@ function overviewRows() {
         return {
             ticker: t, sector: sectors[t] || '', close: isNum(d.close) ? d.close : (closeSeries(t).slice(-1)[0] || [])[1],
             ret_1d: f.ret_1d, ret_5d: f.ret_5d, ret_20d: f.ret_20d, rs: f.rs_20d_vs_spy, rsi: d.rsi14,
-            regime: f.trend_regime, ai: d.status === 'ไม่มีข้อมูล' ? null : d.bias, conf: d.confidence,
+            regime: f.trend_regime, ai: d.status === 'ไม่มีข้อมูล' ? null : d.bias, conf: d.confidence, guard: d.guard,
             quant: d.quant ? d.quant.bias : null, tr: tt ? tt.rate : null, trN: tt ? tt.n : 0, trH: tt ? tt.hits : 0,
             earn: d.events && isNum(d.events.trading_days_to_earnings) ? d.events.trading_days_to_earnings : null,
             earnDate: d.events ? d.events.earnings_date : null, earnIn: !!d.earnings_in_window,
@@ -120,7 +120,7 @@ function renderOverview() {
             <td class="px-3 py-2 text-right ${isNum(r.rs) ? (r.rs >= 0 ? 'text-emerald-400' : 'text-red-400') : 'text-slate-600'}">${sgn(r.rs, 1, 'pp')}</td>
             <td class="px-3 py-2 text-right ${isNum(r.rsi) ? (r.rsi >= 70 ? 'text-red-400' : r.rsi <= 30 ? 'text-emerald-400' : 'text-slate-300') : 'text-slate-600'}">${isNum(r.rsi) ? r.rsi.toFixed(0) : '—'}</td>
             <td class="px-3 py-2 font-sans ${rgc}">${rg}</td>
-            <td class="px-3 py-2">${chip(r.ai, isNum(r.conf) ? ` ${r.conf}%` : '')}</td>
+            <td class="px-3 py-2">${chip(r.ai, isNum(r.conf) ? ` ${r.conf}%` : '')}${r.guard ? ' <i class="ph-fill ph-shield-check text-sky-400" title="AI เสนอขาลง ระบบปรับเป็นยืนดูตามสถิติ 15 ปี"></i>' : ''}</td>
             <td class="px-3 py-2">${chip(r.quant)}${agreeIcon}</td>
             <td class="px-3 py-2 text-right ${r.earnIn ? 'text-amber-400 font-bold' : isNum(r.earn) && r.earn <= 10 ? 'text-amber-300' : 'text-slate-500'}" title="${esc(r.earnDate || 'ไม่มีวันประกาศงบ (ETF หรือยังไม่ประกาศ)')}">${isNum(r.earn) ? `${r.earn} วัน${r.earnIn ? ' <i class="ph-fill ph-lightning"></i>' : ''}` : '—'}</td>
             <td class="px-3 py-2 text-right ${isNum(r.mos) ? (r.mos >= 30 ? 'text-emerald-400 font-bold' : r.mos >= 0 ? 'text-emerald-300' : 'text-red-400') : 'text-slate-600'}" title="Margin of safety จากมูลค่าที่แท้จริง (แท็บ Value)">${isNum(r.mos) ? sgn(r.mos, 0) : '—'}</td>
@@ -201,7 +201,7 @@ function renderInsight() {
             ${heads.length ? `<div class="${lt ? 'mt-5 pt-5 border-t border-slate-800' : ''}"><h3 class="section-h"><i class="ph-duotone ph-newspaper text-sky-400"></i> ข่าวที่ AI อ่านรอบนี้</h3><p class="text-xs text-slate-400 mb-3">จาก Yahoo Finance บางข่าวเป็นบทความความเห็น</p><ul class="space-y-2">${heads.map(h => `<li class="text-sm text-slate-300 flex gap-3"><span class="font-mono text-xs text-slate-500 shrink-0 pt-0.5">${esc(h.published || '')}</span><span>${esc(h.title || '')}${h.publisher ? ` <span class="text-slate-500">· ${esc(h.publisher)}</span>` : ''}</span></li>`).join('')}</ul></div>` : ''}
         </div>` : ''}
         <div class="flex flex-wrap gap-x-5 gap-y-1 text-xs text-slate-500 font-mono px-1">
-            ${data.yesterday && data.yesterday.call ? `<span>รอบก่อน (${esc(data.yesterday.call)}): <b class="uppercase ${data.yesterday.result === 'hit' ? 'text-emerald-400' : data.yesterday.result === 'miss' ? 'text-red-400' : 'text-slate-300'}">${esc(data.yesterday.result || 'n/a')}</b> ${esc(data.yesterday.note || '')}</span>` : ''}
+            ${data.yesterday && data.yesterday.call ? `<span>รอบก่อน (${esc(data.yesterday.call)}): ${/^neutral/.test(data.yesterday.call) ? `<b class="text-slate-300">ยืนดู</b> <span class="text-slate-500">(${data.yesterday.result === 'hit' ? 'ราคาอยู่ในกรอบ' : data.yesterday.result === 'miss' ? 'ราคาขยับเกินกรอบ ไม่นับเป็นทายผิด' : 'n/a'})</span>` : `<b class="uppercase ${data.yesterday.result === 'hit' ? 'text-emerald-400' : data.yesterday.result === 'miss' ? 'text-red-400' : 'text-slate-300'}">${esc(data.yesterday.result || 'n/a')}</b>`} ${esc(data.yesterday.note || '')}</span>` : ''}
             ${data.analysis_mode ? `<span>โหมด: ${esc(data.analysis_mode)}</span>` : ''}
             ${data.model || meta.model ? `<span>โมเดล: ${esc(data.model || meta.model)}</span>` : ''}
             <span>แหล่งราคา: ${esc(data.source || '-')}</span>
