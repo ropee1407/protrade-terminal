@@ -1,5 +1,5 @@
 {
-  "version": "v4.38.0",
+  "version": "v4.39.0",
   "flags": {
     "disclaimer_footer": true
   },
@@ -90,6 +90,14 @@
     "tickerCalls"
   ],
   "entries": [
+    {
+      "date": "2026-12-19",
+      "version": "v4.39.0",
+      "changed": [
+        "js/brief.js (dailyBrief guard bullet)"
+      ],
+      "why": "With the bear guard most bear ideas now end as neutral, and the Overview summary did not say so. It now lists the tickers where the AI proposed a bear call that the guard turned into stand-aside."
+    },
     {
       "date": "2026-12-19",
       "version": "v4.38.0",

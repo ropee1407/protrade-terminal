@@ -80,7 +80,12 @@ function dailyBrief() {
     const bullets = [
         li('ph-calendar-star', 'text-amber-400', 'งบใน 10 วัน:', earnSoon.length ? earnSoon.map(r => `${esc(r.ticker)} (อีก ${r.earn} วัน)`).join(' · ') + ' ช่วงงบราคาแกว่งแรง ระบบลดความมั่นใจให้อัตโนมัติ' : 'ไม่มีหุ้นในรายการที่ประกาศงบเร็วๆ นี้'),
         li('ph-target', TONE[vTone], 'ผลงาน AI:', vTxt),
-        li('ph-chart-bar', 'text-blue-400', 'ทดสอบกับอนาคตจริง:', flTxt)
+        li('ph-chart-bar', 'text-blue-400', 'ทดสอบกับอนาคตจริง:', flTxt),
+        (() => {
+            const T = (appData.analysis && appData.analysis.tickers) || {};
+            const g = Object.keys(T).filter(k => T[k] && T[k].guard);
+            return g.length ? li('ph-shield-check', 'text-sky-400', 'ตัวกันขาลง:', `AI เสนอขาลง ${g.length} ตัว (${g.map(esc).join(', ')}) ระบบปรับเป็นยืนดู เพราะสถิติ 15 ปีของหุ้นในสภาพนี้ขึ้นมากกว่าลง`) : '';
+        })()
     ].join('');
 
     return `<div class="card brief p-5 lg:p-6">
