@@ -34,14 +34,14 @@ function riskTable(rows) {
     if (!rs.length) return '';
     const f = (x, d = 2) => isNum(x) ? x.toFixed(d) : '—';
     const short = rs.find(r => r[2].risk.too_short);
-    const cell = (x, good, d = 2) => `<td class="text-right ${!isNum(x) ? 'text-slate-600' : good(x) ? 'text-emerald-400' : 'text-red-400'}">${f(x, d)}</td>`;
+    const cell = (x, good, d = 2) => `<td class="text-right ${!isNum(x) ? 'text-slate-500' : good(x) ? 'text-emerald-400' : 'text-red-400'}">${f(x, d)}</td>`;
     return `<div class="overflow-x-auto"><table class="w-full text-xs font-mono mt-3 whitespace-nowrap"><thead class="text-slate-500"><tr>
             <th class="text-left font-normal pr-3">ความเสี่ยง</th><th class="text-right font-normal" title="ผลตอบแทนต่อความผันผวน ต่อปี">Sharpe</th><th class="text-right font-normal" title="เหมือน Sharpe แต่นับแค่ขาลง">Sortino</th><th class="text-right font-normal">Vol/ปี</th><th class="text-right font-normal" title="ขยับตาม SPY กี่เท่า">Beta</th><th class="text-right font-normal" title="long − short เฉลี่ย">Net</th><th class="text-right font-normal" title="กำไรรวม ÷ ขาดทุนรวม">PF</th><th class="text-right font-normal">ค่าเทรด</th></tr></thead><tbody>
         ${rs.map(([name, color, s]) => { const k = s.risk; return `<tr class="border-t border-slate-800"><td class="py-1.5 pr-3"><span class="inline-block w-2 h-2 rounded-full mr-1.5" style="background:${color}"></span>${name}</td>
             ${cell(k.sharpe, x => x >= 0.5)}${cell(k.sortino, x => x >= 0.5)}
             <td class="text-right text-slate-300">${isNum(k.ann_vol_pct) ? k.ann_vol_pct.toFixed(1) + '%' : '—'}</td>
             <td class="text-right text-slate-300">${f(k.beta)}</td>
-            <td class="text-right ${isNum(k.avg_net_exposure_pct) ? (Math.abs(k.avg_net_exposure_pct) > 50 ? 'text-amber-300' : 'text-slate-300') : 'text-slate-600'}">${isNum(k.avg_net_exposure_pct) ? sgn(k.avg_net_exposure_pct, 0) : '—'}</td>
+            <td class="text-right ${isNum(k.avg_net_exposure_pct) ? (Math.abs(k.avg_net_exposure_pct) > 50 ? 'text-amber-300' : 'text-slate-300') : 'text-slate-500'}">${isNum(k.avg_net_exposure_pct) ? sgn(k.avg_net_exposure_pct, 0) : '—'}</td>
             ${cell(k.profit_factor, x => x >= 1)}
             <td class="text-right text-slate-400">${isNum(s.costs_paid_pct) ? '-' + s.costs_paid_pct.toFixed(2) + '%' : '—'}</td></tr>`; }).join('')}
         </tbody></table></div>
@@ -127,7 +127,7 @@ function renderPortfolio() {
         <td class="text-right font-bold ${s.total_return_pct >= 0 ? 'text-emerald-400' : 'text-red-400'}">${sgn(s.total_return_pct)}</td>
         <td class="text-right ${isNum(s.benchmark_return_pct) && s.total_return_pct >= s.benchmark_return_pct ? 'text-emerald-400' : 'text-red-400'}">${isNum(s.benchmark_return_pct) ? sgn(s.total_return_pct - s.benchmark_return_pct) : '—'}</td>
         <td class="text-right text-red-300">${sgn(s.max_drawdown_pct)}</td>
-        <td class="text-right text-slate-400">${s.trades_closed}${s.open_positions ? ` <span class="text-slate-600">(+${s.open_positions} เปิด)</span>` : ''}</td>
+        <td class="text-right text-slate-400">${s.trades_closed}${s.open_positions ? ` <span class="text-slate-500">(+${s.open_positions} เปิด)</span>` : ''}</td>
         <td class="text-right text-slate-400">${pctTxt(s.win_rate)}</td></tr>` : '';
     const table = rows => `<div class="overflow-x-auto"><table class="w-full text-xs font-mono mt-3 whitespace-nowrap"><thead class="text-slate-500"><tr><th class="text-left font-normal pr-3">กลยุทธ์</th><th class="text-right font-normal">ผลตอบแทน</th><th class="text-right font-normal">เทียบ SPY</th><th class="text-right font-normal">ร่วงสุด</th><th class="text-right font-normal">เทรด</th><th class="text-right font-normal">ชนะ</th></tr></thead><tbody>${rows}</tbody></table></div>`;
     const uniOk = !!(pf.backtest_universe && pf.backtest_universe.summary);
@@ -269,7 +269,7 @@ function renderScore() {
     const attrBox = attributionPanel(tr.fair.ai, ex);
     const eIn = tr.earn.in, eOut = tr.earn.out;
     const earnBox = (eIn || eOut) ? `<div class="mb-5"><div class="text-xs font-bold text-slate-300 mb-2 flex items-center gap-1"><i class="ph-fill ph-calendar-star text-amber-400"></i> มีงบออกในช่วงถือ vs ไม่มี</div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs font-mono">${[['มีงบในช่วงถือ (เพดาน 60%)', eIn], ['ไม่มีงบ', eOut]].map(([l, e]) => `<div class="bg-slate-950 p-3 rounded border border-slate-800"><div class="text-[10px] text-slate-500 mb-1 font-sans">${l}</div>${e ? `<div class="text-white">ทิศถูก ${pctTxt(e.ok / e.n)} <span class="text-slate-500">(${e.ok}/${e.n})</span></div><div class="${e.exc / e.n >= 0 ? 'text-emerald-400' : 'text-red-400'}">เกิน SPY ${sgn(e.exc / e.n)} / call</div>${ciTxt(wilsonCi(e.ok, e.n))}` : '<span class="text-slate-600">ยังไม่มี</span>'}</div>`).join('')}</div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs font-mono">${[['มีงบในช่วงถือ (เพดาน 60%)', eIn], ['ไม่มีงบ', eOut]].map(([l, e]) => `<div class="bg-slate-950 p-3 rounded border border-slate-800"><div class="text-[10px] text-slate-500 mb-1 font-sans">${l}</div>${e ? `<div class="text-white">ทิศถูก ${pctTxt(e.ok / e.n)} <span class="text-slate-500">(${e.ok}/${e.n})</span></div><div class="${e.exc / e.n >= 0 ? 'text-emerald-400' : 'text-red-400'}">เกิน SPY ${sgn(e.exc / e.n)} / call</div>${ciTxt(wilsonCi(e.ok, e.n))}` : '<span class="text-slate-500">ยังไม่มี</span>'}</div>`).join('')}</div>
         <p class="text-[10px] text-slate-500 mt-1">เริ่มบันทึกตั้งแต่ v4.5 — ใช้ดูว่าการลด confidence ช่วงงบช่วยจริงไหม</p></div>` : '';
 
     const rateCls = (r, base = 0.5) => !isNum(r) ? 'text-slate-500' : r >= base + 0.05 ? 'text-emerald-400' : r < base - 0.05 ? 'text-red-400' : 'text-amber-400';
@@ -277,7 +277,7 @@ function renderScore() {
     const d = tr.dir;
     const beat = isNum(d.ai) && isNum(d.bull) ? d.ai - d.bull : null;
     const bb = tr.byBias;
-    const biasBox = (k, label, cls) => { const v = bb[k]; return `<div class="bg-slate-950 p-2 sm:p-3 rounded border border-slate-800"><div class="text-[10px] text-slate-500 uppercase mb-1">${label}</div><div class="${cls} font-bold text-base sm:text-lg font-mono">${v ? pctTxt(v.rate) : '—'} <span class="text-xs text-slate-600 font-normal">${v ? `(${v.hits}/${v.n})` : ''}</span></div></div>`; };
+    const biasBox = (k, label, cls) => { const v = bb[k]; return `<div class="bg-slate-950 p-2 sm:p-3 rounded border border-slate-800"><div class="text-[10px] text-slate-500 uppercase mb-1">${label}</div><div class="${cls} font-bold text-base sm:text-lg font-mono">${v ? pctTxt(v.rate) : '—'} <span class="text-xs text-slate-500 font-normal">${v ? `(${v.hits}/${v.n})` : ''}</span></div></div>`; };
 
     $('#score-output').innerHTML = `
         <h3 class="text-lg font-bold text-white flex items-center gap-2 mb-1"><i class="ph-fill ph-target text-emerald-500 text-xl"></i> AI Scorecard</h3>
@@ -309,7 +309,7 @@ function renderScore() {
             <p class="text-[10px] text-slate-500 mb-2">วัดขนาดกำไร/ขาดทุนจริงต่อ call (ไม่ใช่แค่ถูกทิศ) และหักการเคลื่อนไหวของตลาดออก — ค่าเกิน SPY เป็นบวก = มีฝีมือจริง</p>
             <div class="overflow-x-auto"><table class="w-full text-xs font-mono whitespace-nowrap">
                 <thead><tr class="text-slate-500 text-left"><th class="py-1 pr-3">กลยุทธ์</th><th class="pr-3 text-right">Calls</th><th class="pr-3 text-right">ผลตอบแทนเฉลี่ย/call</th><th class="pr-3 text-right">เกิน SPY เฉลี่ย</th><th class="text-right">ชนะ SPY</th></tr></thead>
-                <tbody>${[['AI', tr.fair.ai, 'text-white'], ['ทายขึ้นทุกตัว', tr.fair.bull, 'text-slate-400'], ['Rules (SMA/RSI)', tr.fair.quant, 'text-slate-400']].map(([l, f, c]) => `<tr class="border-t border-slate-800/60"><td class="py-1.5 pr-3 font-sans ${c}">${l}</td><td class="pr-3 text-right text-slate-400">${f.n || '—'}</td><td class="pr-3 text-right ${isNum(f.avgRet) ? (f.avgRet >= 0 ? 'text-emerald-400' : 'text-red-400') : 'text-slate-600'}">${sgn(f.avgRet)}</td><td class="pr-3 text-right font-bold ${isNum(f.avgExc) ? (f.avgExc >= 0 ? 'text-emerald-400' : 'text-red-400') : 'text-slate-600'}">${sgn(f.avgExc)}</td><td class="text-right ${rateCls(f.beat)}">${pctTxt(f.beat)}</td></tr>`).join('')}</tbody>
+                <tbody>${[['AI', tr.fair.ai, 'text-white'], ['ทายขึ้นทุกตัว', tr.fair.bull, 'text-slate-400'], ['Rules (SMA/RSI)', tr.fair.quant, 'text-slate-400']].map(([l, f, c]) => `<tr class="border-t border-slate-800/60"><td class="py-1.5 pr-3 font-sans ${c}">${l}</td><td class="pr-3 text-right text-slate-400">${f.n || '—'}</td><td class="pr-3 text-right ${isNum(f.avgRet) ? (f.avgRet >= 0 ? 'text-emerald-400' : 'text-red-400') : 'text-slate-500'}">${sgn(f.avgRet)}</td><td class="pr-3 text-right font-bold ${isNum(f.avgExc) ? (f.avgExc >= 0 ? 'text-emerald-400' : 'text-red-400') : 'text-slate-500'}">${sgn(f.avgExc)}</td><td class="text-right ${rateCls(f.beat)}">${pctTxt(f.beat)}</td></tr>`).join('')}</tbody>
             </table></div>
             ${!tr.fair.quant.n ? '<p class="text-[10px] text-slate-500 mt-1">Rules เริ่มมีผลหลังรอบรายวันของ v4.3 ครบกำหนด (~3 วันทำการ)</p>' : ''}
         </div>
@@ -332,7 +332,7 @@ function renderScore() {
         <p class="text-[10px] text-slate-500 mb-4">AI บอกมั่นใจเท่าไร เทียบกับถูกจริงเท่าไร — ระบบที่ดี ยิ่งมั่นใจต้องยิ่งถูก</p>
         <div class="space-y-3">${CONF_BUCKETS.map(([, , lbl]) => {
             const v = tr.byConf[lbl];
-            return `<div><div class="flex justify-between text-xs font-mono mb-1"><span class="text-slate-400">มั่นใจ ${lbl}%</span><span class="${v ? rateCls(v.rate) : 'text-slate-600'}">${v ? `${pctTxt(v.rate)} (${v.hits}/${v.n})` : '—'}</span></div>${bar(v ? v.rate : null, v && v.rate >= 0.5 ? 'bg-emerald-500' : 'bg-red-500')}</div>`;
+            return `<div><div class="flex justify-between text-xs font-mono mb-1"><span class="text-slate-400">มั่นใจ ${lbl}%</span><span class="${v ? rateCls(v.rate) : 'text-slate-500'}">${v ? `${pctTxt(v.rate)} (${v.hits}/${v.n})` : '—'}</span></div>${bar(v ? v.rate : null, v && v.rate >= 0.5 ? 'bg-emerald-500' : 'bg-red-500')}</div>`;
         }).join('')}</div>
         ${(appData.analysis && appData.analysis.meta && appData.analysis.meta.track_record && appData.analysis.meta.track_record.confidence_cap) ? `<p class="text-[10px] text-amber-400 mt-4"><i class="ph-fill ph-lock mr-1"></i>เพดาน confidence รอบล่าสุด: ${appData.analysis.meta.track_record.confidence_cap}% (ปรับอัตโนมัติตามผลงานจริง)</p>` : ''}
         ${baseRateBox()}
@@ -341,7 +341,7 @@ function renderScore() {
     const tick = Object.entries(tr.byTicker).sort((a, b) => (b[1].rate - a[1].rate) || (b[1].n - a[1].n));
     $('#ticker-output').innerHTML = `
         <h3 class="text-sm font-bold text-white flex items-center gap-2 mb-4"><i class="ph-fill ph-list-numbers text-purple-400"></i> แม่นยำรายตัว</h3>
-        <div class="space-y-2">${tick.map(([t, v]) => `<button data-t="${esc(t)}" class="w-full text-left"><div class="flex justify-between text-xs font-mono mb-1"><span class="text-slate-300 font-bold">${esc(t)}</span><span class="${rateCls(v.rate)}">${pctTxt(v.rate)} <span class="text-slate-600">(${v.hits}/${v.n})${v.n < 20 ? ' · น้อยเกินสรุป' : ''}</span></span></div>${bar(v.rate, v.rate >= 0.5 ? 'bg-emerald-500' : 'bg-red-500')}</button>`).join('')}</div>`;
+        <div class="space-y-2">${tick.map(([t, v]) => `<button data-t="${esc(t)}" class="w-full text-left"><div class="flex justify-between text-xs font-mono mb-1"><span class="text-slate-300 font-bold">${esc(t)}</span><span class="${rateCls(v.rate)}">${pctTxt(v.rate)} <span class="text-slate-500">(${v.hits}/${v.n})${v.n < 20 ? ' · น้อยเกินสรุป' : ''}</span></span></div>${bar(v.rate, v.rate >= 0.5 ? 'bg-emerald-500' : 'bg-red-500')}</button>`).join('')}</div>`;
     $('#ticker-output').querySelectorAll('button[data-t]').forEach(btn => btn.onclick = () => { pick(btn.dataset.t); setTab('insight'); });
 
     const P = appData.prices || {};
@@ -356,7 +356,7 @@ function renderScore() {
                 const x1 = P[r.target_date] && P[r.target_date][r.ticker] ? P[r.target_date][r.ticker][1] : null;
                 const b0 = P[r.date] && P[r.date].SPY ? P[r.date].SPY[1] : null, b1 = P[r.target_date] && P[r.target_date].SPY ? P[r.target_date].SPY[1] : null;
                 const vs = sign && isNum(x1) && isNum(b0) && isNum(b1) && isNum(r.entry_close) ? sign * (((x1 / r.entry_close) - (b1 / b0)) * 100) : null;
-                return `<tr class="border-t border-slate-800/60"><td class="py-1.5 pr-3 text-slate-400">${esc(r.date)}</td><td class="pr-3 text-white font-bold">${esc(r.ticker)}</td><td class="pr-3">${chip(r.bias, ` ${r.confidence || 0}% ${esc(r.horizon || '')}`)}</td><td class="pr-3 text-right">${num(r.entry_close)}</td><td class="pr-3 text-right">${num(out)}</td><td class="pr-3 text-right ${isNum(chg) ? (chg >= 0 ? 'text-emerald-400' : 'text-red-400') : ''}">${sgn(chg)}</td><td class="pr-3 text-right ${isNum(vs) ? (vs >= 0 ? 'text-emerald-400' : 'text-red-400') : 'text-slate-600'}">${sgn(vs)}</td><td>${r.outcome === 'hit' ? '<span class="text-emerald-400 font-bold">HIT</span>' : '<span class="text-red-400 font-bold">MISS</span>'}</td></tr>`;
+                return `<tr class="border-t border-slate-800/60"><td class="py-1.5 pr-3 text-slate-400">${esc(r.date)}</td><td class="pr-3 text-white font-bold">${esc(r.ticker)}</td><td class="pr-3">${chip(r.bias, ` ${r.confidence || 0}% ${esc(r.horizon || '')}`)}</td><td class="pr-3 text-right">${num(r.entry_close)}</td><td class="pr-3 text-right">${num(out)}</td><td class="pr-3 text-right ${isNum(chg) ? (chg >= 0 ? 'text-emerald-400' : 'text-red-400') : ''}">${sgn(chg)}</td><td class="pr-3 text-right ${isNum(vs) ? (vs >= 0 ? 'text-emerald-400' : 'text-red-400') : 'text-slate-500'}">${sgn(vs)}</td><td>${r.outcome === 'hit' ? '<span class="text-emerald-400 font-bold">HIT</span>' : '<span class="text-red-400 font-bold">MISS</span>'}</td></tr>`;
             }).join('')}</tbody></table></div>`;
 
     setTimeout(() => {

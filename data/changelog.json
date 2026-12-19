@@ -1,5 +1,5 @@
 {
-  "version": "v4.51.0",
+  "version": "v4.52.0",
   "flags": {
     "disclaimer_footer": true
   },
@@ -103,6 +103,14 @@
     "viewStability"
   ],
   "entries": [
+    {
+      "date": "2026-12-19",
+      "version": "v4.52.0",
+      "changed": [
+        "js/*.js, index.html (text-slate-600 to text-slate-500)"
+      ],
+      "why": "Sample sizes such as (15/42) and the note 'too few to conclude' were drawn in the faintest grey, below the 4.5:1 contrast readers need. All text-slate-600 text is now text-slate-500, which passes; a contrast sweep of all eight tabs finds no text below 4.5:1."
+    },
     {
       "date": "2026-12-19",
       "version": "v4.51.0",

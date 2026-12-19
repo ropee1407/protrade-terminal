@@ -102,7 +102,7 @@ function stateBaseChip(sb) {
     const cls = sb.thin ? 'text-slate-500' : lo >= 55 ? 'text-emerald-400' : hi < 50 ? 'text-red-400' : 'text-slate-300';
     const exc = Array.isArray(sb.excess_vs_spy_pct) ? sb.excess_vs_spy_pct.map(v => (v >= 0 ? '+' : '') + v.toFixed(2) + '%').join(' / ') : '—';
     const tip = `หุ้นใหญ่ที่อยู่ในสภาพเดียวกัน (${STATE_TH[t] || t} · ${STATE_TH[z] || z}) ราคาขึ้นใน 3 วันกี่ % ช่วง 2012–2020 / 2021–2026 · เฉลี่ยเกิน SPY ${exc} ต่อครั้ง${sb.thin ? ' · ตัวอย่างน้อย อย่าพึ่งมาก' : ''} — เป็นฐานเริ่มต้น ไม่ใช่คำแนะนำ`;
-    return `<span class="text-xs px-2 py-1 bg-slate-950 rounded border border-slate-800 text-slate-400" title="${esc(tip)}">ฐาน 15 ปี: ขึ้น <span class="${cls} font-mono">${lo === hi ? lo : lo + '–' + hi}%</span>${sb.thin ? ' <span class="text-slate-600">(น้อย)</span>' : ''}</span>`;
+    return `<span class="text-xs px-2 py-1 bg-slate-950 rounded border border-slate-800 text-slate-400" title="${esc(tip)}">ฐาน 15 ปี: ขึ้น <span class="${cls} font-mono">${lo === hi ? lo : lo + '–' + hi}%</span>${sb.thin ? ' <span class="text-slate-500">(น้อย)</span>' : ''}</span>`;
 }
 
 function baseRateBox() {
@@ -137,7 +137,7 @@ function calibrationTable() {
         <p class="text-[11px] text-slate-300 font-bold mb-1">ทายทิศถูกจริง (เฉพาะ bull/bear)</p>
         <p class="text-[10px] text-slate-500 mb-2">ค่า "ปรับแล้ว" = ผลจริงของระดับนั้น ดึงเข้าหาค่าเฉลี่ยรวม ${pctTxt(tr.directional && tr.directional.ai_rate)} ตามจำนวนวันที่มีข้อมูล (call วันเดียวกันขึ้นลงพร้อมกัน จึงนับเป็นวัน) — ใช้เป็นตัวเลข "ผลจริงระดับนี้" บนการ์ดหุ้น</p>
         <table class="w-full text-[11px] font-mono"><thead><tr class="text-slate-500"><th class="text-left font-normal">มั่นใจ</th><th class="text-right font-normal">ถูก</th><th class="text-right font-normal">95%</th><th class="text-right font-normal">วัน</th><th class="text-right font-normal">ปรับแล้ว</th></tr></thead>
-        <tbody>${rows.map(([lbl, v]) => `<tr class="border-t border-slate-800/60"><td class="py-1 text-slate-400">${esc(lbl)}%</td><td class="text-right ${v.rate >= 0.55 ? 'text-emerald-400' : v.rate < 0.45 ? 'text-red-400' : 'text-amber-400'}">${pctTxt(v.rate)} <span class="text-slate-600">(${v.n})</span></td><td class="text-right text-slate-500">${v.ci95 ? `${Math.round(v.ci95[0] * 100)}–${Math.round(v.ci95[1] * 100)}%` : '—'}</td><td class="text-right text-slate-500">${v.days}</td><td class="text-right text-white">${pctTxt(v.calibrated)}</td></tr>`).join('')}</tbody></table></div>`;
+        <tbody>${rows.map(([lbl, v]) => `<tr class="border-t border-slate-800/60"><td class="py-1 text-slate-400">${esc(lbl)}%</td><td class="text-right ${v.rate >= 0.55 ? 'text-emerald-400' : v.rate < 0.45 ? 'text-red-400' : 'text-amber-400'}">${pctTxt(v.rate)} <span class="text-slate-500">(${v.n})</span></td><td class="text-right text-slate-500">${v.ci95 ? `${Math.round(v.ci95[0] * 100)}–${Math.round(v.ci95[1] * 100)}%` : '—'}</td><td class="text-right text-slate-500">${v.days}</td><td class="text-right text-white">${pctTxt(v.calibrated)}</td></tr>`).join('')}</tbody></table></div>`;
 }
 
 function nextTradingDay(dStr, holidays = []) {

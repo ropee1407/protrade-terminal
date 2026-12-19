@@ -84,7 +84,7 @@ function renderWL() {
         b.onclick = () => pick(t);
 
         const d = document.createElement('button');
-        d.className = 'p-2 text-slate-600 hover:text-red-400 opacity-0 md:opacity-100 group-hover:opacity-100';
+        d.className = 'p-2 text-slate-500 hover:text-red-400 opacity-0 md:opacity-100 group-hover:opacity-100';
         d.innerHTML = '<i class="ph-fill ph-trash" aria-hidden="true"></i>';
         d.setAttribute('aria-label', `ลบ ${t} ออกจาก watchlist`);
         d.title = `ลบ ${t}`;
@@ -230,7 +230,7 @@ async function loadTab() {
         }
         if (tvSym) inj('tv-ta', 'embed-widget-technical-analysis', { ...o, interval: '1D' });
         else $('#tv-ta').innerHTML = `<div class="h-full w-full flex flex-col items-center justify-center text-center p-6 text-slate-400 text-sm">
-                <i class="ph-duotone ph-gauge text-4xl text-slate-600 mb-2"></i>
+                <i class="ph-duotone ph-gauge text-4xl text-slate-500 mb-2"></i>
                 <p>เกจ Technical Analysis ต้องรู้ว่า ${esc(cur)} อยู่ตลาดไหน</p>
                 <p class="text-xs text-slate-500 mt-1">ลบแล้วเพิ่มใหม่แบบ <span class="font-mono text-slate-300">NASDAQ:${esc(cur)}</span> หรือ <span class="font-mono text-slate-300">NYSE:${esc(cur)}</span></p></div>`;
     } else if (tab === 'fundamental') {

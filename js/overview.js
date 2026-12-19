@@ -117,14 +117,14 @@ function renderOverview() {
             <td class="px-3 py-2 text-right" style="${heat(r.ret_1d, 3)}">${sgn(r.ret_1d)}</td>
             <td class="px-3 py-2 text-right" style="${heat(r.ret_5d, 6)}">${sgn(r.ret_5d)}</td>
             <td class="px-3 py-2 text-right" style="${heat(r.ret_20d, 12)}">${sgn(r.ret_20d)}</td>
-            <td class="px-3 py-2 text-right ${isNum(r.rs) ? (r.rs >= 0 ? 'text-emerald-400' : 'text-red-400') : 'text-slate-600'}">${sgn(r.rs, 1, 'pp')}</td>
-            <td class="px-3 py-2 text-right ${isNum(r.rsi) ? (r.rsi >= 70 ? 'text-red-400' : r.rsi <= 30 ? 'text-emerald-400' : 'text-slate-300') : 'text-slate-600'}">${isNum(r.rsi) ? r.rsi.toFixed(0) : '—'}</td>
+            <td class="px-3 py-2 text-right ${isNum(r.rs) ? (r.rs >= 0 ? 'text-emerald-400' : 'text-red-400') : 'text-slate-500'}">${sgn(r.rs, 1, 'pp')}</td>
+            <td class="px-3 py-2 text-right ${isNum(r.rsi) ? (r.rsi >= 70 ? 'text-red-400' : r.rsi <= 30 ? 'text-emerald-400' : 'text-slate-300') : 'text-slate-500'}">${isNum(r.rsi) ? r.rsi.toFixed(0) : '—'}</td>
             <td class="px-3 py-2 font-sans ${rgc}">${rg}</td>
             <td class="px-3 py-2">${chip(r.ai, isNum(r.conf) ? ` ${r.conf}%` : '')}${r.guard ? ' <i class="ph-fill ph-shield-check text-sky-400" title="AI เสนอขาลง ระบบปรับเป็นยืนดูตามสถิติ 15 ปี"></i>' : ''}</td>
             <td class="px-3 py-2">${chip(r.quant)}${agreeIcon}</td>
             <td class="px-3 py-2 text-right ${r.earnIn ? 'text-amber-400 font-bold' : isNum(r.earn) && r.earn <= 10 ? 'text-amber-300' : 'text-slate-500'}" title="${esc(r.earnDate || 'ไม่มีวันประกาศงบ (ETF หรือยังไม่ประกาศ)')}">${isNum(r.earn) ? `${r.earn} วัน${r.earnIn ? ' <i class="ph-fill ph-lightning"></i>' : ''}` : '—'}</td>
-            <td class="px-3 py-2 text-right ${isNum(r.mos) ? (r.mos >= 30 ? 'text-emerald-400 font-bold' : r.mos >= 0 ? 'text-emerald-300' : 'text-red-400') : 'text-slate-600'}" title="Margin of safety จากมูลค่าที่แท้จริง (แท็บ Value)">${isNum(r.mos) ? sgn(r.mos, 0) : '—'}</td>
-            <td class="px-3 py-2 text-right ${r.trN ? (r.tr >= 0.5 ? 'text-emerald-400' : 'text-red-400') : 'text-slate-600'}" title="${r.trH}/${r.trN} calls">${r.trN ? `${pctTxt(r.tr)} <span class="text-slate-600">(${r.trN})</span>` : '—'}</td>
+            <td class="px-3 py-2 text-right ${isNum(r.mos) ? (r.mos >= 30 ? 'text-emerald-400 font-bold' : r.mos >= 0 ? 'text-emerald-300' : 'text-red-400') : 'text-slate-500'}" title="Margin of safety จากมูลค่าที่แท้จริง (แท็บ Value)">${isNum(r.mos) ? sgn(r.mos, 0) : '—'}</td>
+            <td class="px-3 py-2 text-right ${r.trN ? (r.tr >= 0.5 ? 'text-emerald-400' : 'text-red-400') : 'text-slate-500'}" title="${r.trH}/${r.trN} calls">${r.trN ? `${pctTxt(r.tr)} <span class="text-slate-500">(${r.trN})</span>` : '—'}</td>
         </tr>`;
     }).join('');
     const tbl = $('#ov-table');
@@ -146,7 +146,7 @@ function renderInsight() {
     const data = appData.analysis && appData.analysis.tickers ? appData.analysis.tickers[cur] : null;
 
     if (!data) {
-        o.innerHTML = `<div class="card p-8 text-center flex flex-col items-center justify-center border-dashed border-slate-700 bg-slate-900/50 min-h-[300px]"><i class="ph-duotone ph-robot text-4xl text-slate-600 mb-2"></i><p class="text-slate-400">ยังไม่ได้วิเคราะห์ <span class="text-white">${esc(cur)}</span></p></div>`;
+        o.innerHTML = `<div class="card p-8 text-center flex flex-col items-center justify-center border-dashed border-slate-700 bg-slate-900/50 min-h-[300px]"><i class="ph-duotone ph-robot text-4xl text-slate-500 mb-2"></i><p class="text-slate-400">ยังไม่ได้วิเคราะห์ <span class="text-white">${esc(cur)}</span></p></div>`;
         return;
     }
 

@@ -25,7 +25,7 @@ function renderResearch() {
     const badge = v => { const x = V[v] || V.none; return `<span class="text-[10px] px-2 py-0.5 rounded border ${x[1]} whitespace-nowrap" title="${esc(x[2])}">${x[0]}</span>`; };
     const pct = (x, d = 2) => typeof x === 'number' ? (x > 0 ? '+' : '') + x.toFixed(d) + '%' : '—';
     const cell = st => {
-        if (!st) return '<span class="text-slate-600">—</span>';
+        if (!st) return '<span class="text-slate-500">—</span>';
         const ci = Array.isArray(st.ci95) && st.ci95[0] != null ? `<div class="text-[10px] text-slate-500">${pct(st.ci95[0])} ถึง ${pct(st.ci95[1])}</div>` : '';
         const clear = Array.isArray(st.ci95) && (st.ci95[0] > 0 || st.ci95[1] < 0);
         return `<div class="${clear ? (st.diff > 0 ? 'text-emerald-400' : 'text-red-400') : 'text-slate-300'}">${pct(st.diff, 3)}</div>${ci}`;
@@ -34,12 +34,12 @@ function renderResearch() {
     const tests = [...R.tests].sort((a, b) => (order[a.verdict] - order[b.verdict]) || ((b.holdout_only ? 1 : 0) - (a.holdout_only ? 1 : 0)));
     const shown = researchShowAll ? tests : tests.filter(t => t.verdict !== 'none' || t.holdout_only);
     const today = t => t.today_on === true ? '<span class="text-blue-300">เปิด</span>' : t.today_on === false ? '<span class="text-slate-500">ปิด</span>'
-        : Array.isArray(t.today_top) && t.today_top.length ? `<span class="text-blue-300">${t.today_top.map(esc).join(', ')}</span>` : '<span class="text-slate-600">—</span>';
+        : Array.isArray(t.today_top) && t.today_top.length ? `<span class="text-blue-300">${t.today_top.map(esc).join(', ')}</span>` : '<span class="text-slate-500">—</span>';
     const decades = t => Object.entries(t.by_decade || {}).map(([d, v]) =>
         `<span class="inline-block mr-1 ${v > 0 ? 'text-emerald-500/80' : 'text-red-400/80'}">${esc(d)} ${pct(v, 2)}</span>`).join('');
     const rows = shown.map(t => `<tr class="border-t border-slate-800/70 align-top">
         <td class="py-2 pr-3 sticky left-0 z-10 bg-slate-900"><div class="font-bold text-slate-200 whitespace-normal max-w-[200px] sm:max-w-none">${esc(t.name)}</div><div class="text-[11px] text-slate-500 max-w-[280px] whitespace-normal">${esc(t.desc)}</div>
-            <div class="text-[10px] text-slate-600 font-mono mt-1 whitespace-normal max-w-[320px]">${decades(t)}</div></td>
+            <div class="text-[10px] text-slate-500 font-mono mt-1 whitespace-normal max-w-[320px]">${decades(t)}</div></td>
         <td class="py-2 pr-3 text-slate-400">${t.horizon_days} วัน</td>
         <td class="py-2 pr-3 font-mono">${cell(t.discovery)}</td>
         <td class="py-2 pr-3 font-mono">${cell(t.holdout)}</td>
