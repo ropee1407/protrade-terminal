@@ -1,5 +1,5 @@
 {
-  "version": "v4.41.0",
+  "version": "v4.42.0",
   "flags": {
     "disclaimer_footer": true
   },
@@ -37,7 +37,8 @@
     "leaderboard",
     "savings-sim",
     "fund-brief",
-    "review-dd"
+    "review-dd",
+    "tech-levels"
   ],
   "required_functions": [
     "loadData",
@@ -96,6 +97,16 @@
     "renderDrawdown"
   ],
   "entries": [
+    {
+      "date": "2026-12-19",
+      "version": "v4.42.0",
+      "changed": [
+        "js/shell.js (renders priceLevels above the chart)",
+        "index.html (tech-levels container)",
+        "tests/browser_smoke.mjs (drawdownStats known answer)"
+      ],
+      "why": "The Chart tab is TradingView's chart, which cannot show the system's own support, resistance and invalidation levels. Those levels (with distance from the close and a range bar) now sit above the chart, the same block as on the per-stock page."
+    },
     {
       "date": "2026-12-19",
       "version": "v4.41.0",

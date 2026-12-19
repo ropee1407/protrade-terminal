@@ -206,6 +206,10 @@ async function loadTab() {
     const tvSym = tvSymbol(cur);
     const o = { colorTheme: 'dark', isTransparent: true, width: '100%', height: '100%', symbol: tvSym || cur };
     if (tab === 'technical') {
+        // v4.42: the system's own levels above the TradingView chart, which cannot draw them
+        const td = appData.analysis && appData.analysis.tickers && appData.analysis.tickers[cur];
+        const tl = $('#tech-levels');
+        if (tl) tl.innerHTML = td && td.levels ? priceLevels(td) : '';
         const c = $('#tv-chart'); c.replaceChildren();
         loaded[tab] = cur;
         const sym = cur;

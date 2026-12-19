@@ -106,6 +106,8 @@ try {
         if (step.put !== 12 * 100 + 12 * 500) out.push('savePath step-up');
         const up = savingsSim(Array(120).fill(1), 0, 100, 5, 0, 50, 0, 0, 1);
         if (!(up.p50 > up.put && up.pGoal === 1)) out.push('savingsSim growth/goal');
+        const d = drawdownStats([10, -50, 100]);
+        if (!(Math.abs(d.worst + 50) < 1e-9 && d.s30 === 0.25)) out.push('drawdownStats');
         return out;
       });
       if (math.length) fail(name, `math checks failed: ${math.join(', ')}`);
