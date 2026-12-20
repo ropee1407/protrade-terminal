@@ -96,7 +96,7 @@ function valueDetail(sym, x, bar) {
     if (!x) return `<p class="text-sm text-slate-500">${esc(sym)} ไม่อยู่ในรายการประเมินมูลค่า (เฉพาะ watchlist หลัก)</p>`;
     const title = `<div class="eyebrow">รายละเอียดรายตัว · คลิกแถวในตารางด้านบนเพื่อเปลี่ยนหุ้น</div><h3 class="text-xl font-bold text-white mt-1 mb-2">${esc(sym)} <span class="text-sm font-normal text-slate-400">${esc(x.name || '')}</span></h3>`;
     if (x.kind === 'etf') return title + `<p class="text-sm text-slate-300">ETF: P/E ${isNum(x.pe) ? x.pe.toFixed(1) : '—'} · earnings yield ${isNum(x.earnings_yield_pct) ? x.earnings_yield_pct.toFixed(2) : '—'}% เทียบพันธบัตร 10 ปี ${isNum(x.spread_vs_10y_pct) ? sgn(x.spread_vs_10y_pct) : '—'} — ไม่คำนวณมูลค่าที่แท้จริงรายตัวสำหรับ ETF</p>`;
-    if (x.kind === 'na') return title + `<p class="text-sm text-amber-300">${esc(x.reason)}</p>${isNum(x.cash_runway_years) ? `<p class="text-xs text-slate-400 mt-1">เงินสดพอเผาได้อีก ~${x.cash_runway_years} ปีที่อัตราเผาปีล่าสุด${isNum(x.pb) ? ` · P/B ${x.pb}` : ''} — นักลงทุน VI มักรอจนกว่าจะมีกระแสเงินสดเป็นบวก</p>` : ''}`;
+    if (x.kind === 'na') return title + `<p class="text-sm text-amber-300">${esc(x.reason)}</p>${altView(x)}${isNum(x.cash_runway_years) ? `<p class="text-xs text-slate-400 mt-1">เงินสดพอเผาได้อีก ~${x.cash_runway_years} ปีที่อัตราเผาปีล่าสุด${isNum(x.pb) ? ` · P/B ${x.pb}` : ''} — นักลงทุน VI มักรอจนกว่าจะมีกระแสเงินสดเป็นบวก</p>` : ''}`;
     const a = x.assumptions, q = x.quality, c = x.checks;
     const [vl, vc] = VERDICT[x.verdict] || ['—', 'text-slate-300 border-slate-700'];
     const g = x.implied_growth_pct, h = a.revenue_growth_3y_pct;
@@ -110,6 +110,7 @@ function valueDetail(sym, x, bar) {
         <h4 class="section-h mt-6">ราคาอยู่ตรงไหนเทียบกับมูลค่า</h4>
         ${valueRange(x, bar)}
         ${valueHistory(x.margin_of_safety_pct)}
+        ${altView(x)}
         ${story ? `<p class="text-sm text-slate-200 mt-4">${story}</p>` : ''}
         ${x.cyclical ? '<p class="text-xs text-amber-300 mt-2"><i class="ph-fill ph-arrows-clockwise mr-1"></i>กำไรเจ้าของเคยติดลบใน 4 ปีล่าสุด: ธุรกิจวัฏจักร ปีล่าสุดอาจเป็นจุดสูงสุด — มูลค่าแบบไม่โต (EPV) ' + (isNum(x.epv) ? money(x.epv) : '—') + ' ใกล้ความจริงกว่าในช่วงขาลง</p>' : ''}
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-5">
@@ -184,6 +185,25 @@ const RATE_LABEL = {
 };
 const pcSigned = (v, d = 1) => isNum(v) ? `${v > 0 ? '+' : ''}${v.toFixed(d)}%` : '—';
 
+// v4.64: a second view for companies that spend heavily to grow: Greenwald's split of capex, with future growth paying
+// for its own capex. The backtest ranked stocks worse with it than with plain FCF, so it explains the main value only.
+const OE_LABEL = { oe_fcf: 'FCF − SBC', oe_funded: 'แยกเงินลงทุนเพื่อโต + การเติบโตจ่ายเงินลงทุนเอง', oe_maint: 'แยกเงินลงทุนเพื่อโต (ไม่นับเป็นต้นทุนเลย)' };
+function altView(x) {
+    const v = x && x.alt_funded;
+    if (!v || !isNum(v.base) || !isNum(v.growth_capex_ps) || v.growth_capex_ps <= 0) return '';
+    const OV = (appData.valueBacktest || {}).oe_variants || {};
+    const top = k => (((OV[k] || {}).buckets || {})['5'] || [])[0];
+    const tm = top('oe_fcf'), tf = top('oe_funded');
+    const ev = tm && tf && isNum(tm.excess_ann_pct) && isNum(tf.excess_ann_pct)
+        ? ` (ย้อนหลัง 2010–2025 หุ้นที่วิธีนี้บอกว่าถูก ≥ 30% นำ SPY ${pcSigned(tf.excess_ann_pct)} ต่อปีใน 5 ปี เทียบวิธีหลัก ${pcSigned(tm.excess_ann_pct)})` : '';
+    const m = isNum(v.mos) ? (v.mos >= 0 ? `ต่ำกว่ามูลค่า ${Math.round(v.mos)}%` : `แพงกว่ามูลค่า ${Math.round(-v.mos)}%`) : '—';
+    return `<div class="mt-3 p-3 rounded border border-sky-500/30 bg-sky-500/5 text-xs text-slate-300 leading-relaxed">
+        <div class="font-bold text-sky-300 mb-1"><i class="ph-fill ph-scales mr-1"></i>มุมมองที่สอง: แยกเงินลงทุนเพื่อการเติบโต (แบบ Greenwald)</div>
+        ปีล่าสุดจ่ายลงทุนเพื่อโตราว ${money(v.growth_capex_ps)} ต่อหุ้น (สินทรัพย์ถาวร ${isNum(v.ppe_to_sales) ? v.ppe_to_sales.toFixed(2) : '—'} เท่าของรายได้ × รายได้ที่เพิ่มขึ้น)
+        ถ้าไม่นับส่วนนี้เป็นต้นทุน กำไรเจ้าของ = ${money(v.owner_earnings_ps)} ต่อหุ้น และเมื่อให้การเติบโตข้างหน้าจ่ายเงินลงทุนของมันเอง มูลค่ากลาง = <b class="text-white">${money(v.base)}</b> (${m})
+        <div class="text-slate-500 mt-1">ใช้ประกอบเท่านั้น ไม่ใช่ตัวหลัก เพราะทดสอบย้อนหลังแล้วจัดอันดับหุ้นได้แย่กว่าวิธีหลัก${ev}</div></div>`;
+}
+
 // what happened to stocks with this margin of safety in the backtest (same discount rate as today)
 function valueHistory(m) {
     const B = appData.valueBacktest, V = appData.valuation;
@@ -228,6 +248,14 @@ function renderValueBacktest() {
             <td class="text-right px-3 text-slate-300">${sh.length ? `${Math.min(...sh)}–${Math.max(...sh)}%` : '—'}</td>
             <td class="text-right px-3 ${isNum(v.share_vs_rf_corr) && Math.abs(v.share_vs_rf_corr) >= 0.5 ? 'text-red-400' : 'text-emerald-300'}">${isNum(v.share_vs_rf_corr) ? v.share_vs_rf_corr.toFixed(2) : '—'}</td></tr>`;
     }).join('');
+    const OV = B.oe_variants || {}, mainOe = 'oe_' + (B.oe_method || 'fcf');
+    const oeRows = Object.keys(OE_LABEL).filter(k => OV[k]).map(k => {
+        const v = OV[k], ic = v.ic['5'] || {}, t = v.buckets['5'][0] || {}, main = k === mainOe;
+        return `<tr class="border-t border-slate-800 ${main ? 'bg-emerald-500/5' : ''}"><td class="py-1.5 pr-3 ${main ? 'text-emerald-300 font-bold' : 'text-slate-200'}">${OE_LABEL[k]}${main ? ' (ใช้อยู่)' : ''}</td>
+            <td class="text-right px-3">${isNum(ic.mean) ? ic.mean.toFixed(3) : '—'} <span class="text-slate-500 text-[10px]">(${ic.positive_years}/${ic.years})</span></td>
+            <td class="text-right px-3">${isNum(t.beat_spy_pct) ? t.beat_spy_pct + '%' : '—'} <span class="${cl(t.excess_ann_pct)} text-[10px]">${pc(t.excess_ann_pct)}</span></td>
+            <td class="text-right px-3 ${cl(spread(v.quintiles_5y))}">${pc(spread(v.quintiles_5y))}</td></tr>`;
+    }).join('');
     // share of stocks flagged undervalued each year: the old rate-linked method vs the one used now
     const years = Object.keys((mainV || {}).share_undervalued_by_year || B.share_undervalued_by_year || {});
     const shNew = years.map(y => ((mainV || {}).share_undervalued_by_year || B.share_undervalued_by_year)[y]);
@@ -257,6 +285,9 @@ function renderValueBacktest() {
         ${rateRows ? `<div class="mt-6"><div class="text-xs font-bold text-slate-300 mb-1">ลองเปลี่ยนอัตราคิดลด (ทดสอบกับข้อมูลชุดเดียวกัน)</div>
             <div class="overflow-x-auto"><table class="w-full text-xs font-mono whitespace-nowrap"><thead class="text-slate-500"><tr><th class="text-left font-normal pr-3">อัตราคิดลด</th><th class="text-right font-normal px-3">Rank IC 5 ปี</th><th class="text-right font-normal px-3">MoS ≥ 30% ชนะ SPY 5 ปี</th><th class="text-right font-normal px-3">ถูกสุด − แพงสุด 20%</th><th class="text-right font-normal px-3">หุ้นที่ดูถูก รายปี</th><th class="text-right font-normal px-3">สัมพันธ์กับดอกเบี้ย</th></tr></thead><tbody>${rateRows}</tbody></table></div>
             <p class="text-[10px] text-slate-500 mt-1">"สัมพันธ์กับดอกเบี้ย" = ความสัมพันธ์ระหว่างสัดส่วนหุ้นที่ดูถูกแต่ละปีกับผลตอบแทนพันธบัตร 10 ปี ใกล้ −1 = ป้ายถูก/แพงขึ้นกับดอกเบี้ยมากกว่าตัวหุ้น · ทั้ง 3 แบบที่ไม่ผูกกับดอกเบี้ยวันนั้นดีขึ้นใกล้เคียงกัน ข้อดีจึงมาจากการเลิกผูกกับดอกเบี้ย ไม่ใช่ตัวเลข 9% พอดี · เลือก 9% เพราะใกล้ผลตอบแทนระยะยาวของหุ้นสหรัฐ ส่วน 10% ทำให้หุ้นเกือบทั้งตลาดดูแพง (MoS มัธยฐาน ${RV.fixed10 ? RV.fixed10.median_mos + '%' : '—'} เทียบ ${mainV ? mainV.median_mos + '%' : '—'})</p></div>` : ''}
+        ${oeRows ? `<div class="mt-6"><div class="text-xs font-bold text-slate-300 mb-1">ลองเปลี่ยนนิยามกำไรเจ้าของ: แยกเงินลงทุนเพื่อโตช่วยไหม</div>
+            <div class="overflow-x-auto"><table class="w-full text-xs font-mono whitespace-nowrap"><thead class="text-slate-500"><tr><th class="text-left font-normal pr-3">กำไรเจ้าของ</th><th class="text-right font-normal px-3">Rank IC 5 ปี</th><th class="text-right font-normal px-3">MoS ≥ 30% ชนะ SPY 5 ปี</th><th class="text-right font-normal px-3">ถูกสุด − แพงสุด 20%</th></tr></thead><tbody>${oeRows}</tbody></table></div>
+            <p class="text-[10px] text-slate-500 mt-1">แยกเงินลงทุนเพื่อโต = ส่วนของรายจ่ายลงทุนที่เท่ากับ สินทรัพย์ถาวรต่อรายได้ × รายได้ที่เพิ่มขึ้น (Greenwald) ทำให้บริษัทที่ลงทุนหนักดูถูกลง แต่ข้อมูลย้อนหลังบอกว่าเรียงหุ้นได้แย่กว่า จึงยังใช้ FCF − SBC เป็นหลัก</p></div>` : ''}
         ${fb5.length ? `<div class="mt-6"><div class="text-xs font-bold text-slate-300 mb-1">ผลตอบแทนเทียบ SPY ต่อปี ตาม cash-flow yield ตอนซื้อ (กำไรเจ้าของ ÷ มูลค่าตลาด)</div>
             <div class="overflow-x-auto"><table class="w-full text-xs font-mono whitespace-nowrap">${bandHead('Cash-flow yield')}<tbody>${bandTable(fb5, k => B.fcf_bands[k] || [])}</tbody></table></div>
             <p class="text-[10px] text-slate-500 mt-1">ตัววัดที่ง่ายที่สุด ไม่ต้องสมมติการเติบโตหรืออัตราคิดลด (คอลัมน์ "Yield" ในตารางด้านบน) · รวมบริษัทที่ยังเผาเงินสดซึ่ง DCF ประเมินไม่ได้ · สัญญาณที่ชัดที่สุดในการทดสอบนี้คือ yield ติดลบ</p></div>` : ''}

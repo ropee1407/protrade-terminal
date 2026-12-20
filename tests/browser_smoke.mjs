@@ -151,6 +151,9 @@ try {
             { ticker: 'L', date: '2026-12-05', bias: 'neutral', outcome: null }, { ticker: 'M', date: '2026-12-05', bias: 'bear', outcome: 'hit' }];
           const s = missStreak(H, 'L');
           if (!s || s.n !== 3 || s.bias !== 'bull' || s.label !== 'ขึ้น' || missStreak(H, 'M') !== null || missStreak(H, 'Z') !== null) out.push('missStreak'); }
+        { const a = altView({ alt_funded: { base: 493.94, mos: -166.2, owner_earnings_ps: 14.2, growth_capex_ps: 5.6, ppe_to_sales: 0.378 } });
+          if (!/493\.94/.test(a) || !/แพงกว่ามูลค่า 166%/.test(a) || !/0\.38 เท่า/.test(a) || altView({}) !== ''
+              || altView({ alt_funded: { base: 10, growth_capex_ps: 0 } }) !== '') out.push('altView'); }
         if (vixLine(null) !== '' || !/16\.0 \(ปกติ\)/.test(vixLine({ close: 16, band: 'normal', pct_rank_1y: 0.4, chg_1d_pct: 1 }))) out.push('vixLine');
         const wf = withFee([0, 12], 12);
         if (!(Math.abs(wf[0] + 1) < 1e-9 && Math.abs(wf[1] - 10.88) < 1e-9 && withFee([5], 0)[0] === 5)) out.push('withFee');

@@ -163,3 +163,38 @@ def test_repo_files_are_consistent():
         if x["kind"] == "stock":
             fv = x["fair_value"]
             assert fv["bear"] <= fv["base"] <= fv["bull"]
+
+
+def test_growth_capex_split_greenwald():
+    # PP&E / sales = 0.5; sales rose 100 then 50 -> growth capex 50 and 25, capped at the capex spent
+    gcx, k = v.growth_capex([80.0, 20.0, 30.0], [300.0, 250.0, 225.0], [600.0, 500.0, 450.0])
+    assert k == pytest.approx(0.5) and gcx == pytest.approx([50.0, 20.0, 0.0])  # oldest year: rise unknown
+    assert v.growth_capex([80.0], [], [600.0]) == (None, None)
+    gcx, _ = v.growth_capex([80.0, 20.0], [300.0, 250.0], [400.0, 500.0])  # shrinking: no growth capex
+    assert gcx == [0.0, 0.0]
+
+
+def test_dcf_growth_capital_fades_with_growth():
+    # c = 0 is the old DCF; with c the growth years pay c x earnings x growth, the terminal years c x tg
+    assert v.dcf_value(100.0, 0.10, 0.09, c=0.0) == v.dcf_value(100.0, 0.10, 0.09)
+    flat = v.dcf_value(100.0, 0.0, 0.09, tg=0.0)
+    assert v.dcf_value(100.0, 0.0, 0.09, tg=0.0, c=2.0) == pytest.approx(flat)  # no growth, nothing to fund
+    pv, term = v.dcf_parts(100.0, 0.10, 0.09, c=1.0)
+    assert pv < v.dcf_parts(100.0, 0.10, 0.09)[0] and term < v.dcf_parts(100.0, 0.10, 0.09)[1]
+    # year 1 by hand: earnings 110, minus 1.0 x 100 x 10% = 100
+    assert v.dcf_parts(100.0, 0.10, 0.09, stage1=1, stage2=0, c=1.0)[0] == pytest.approx(100.0 / 1.09)
+
+
+def test_owner_earnings_methods():
+    # sales 500 -> 600 (+20% a year over 1 year), PP&E/sales 0.5, capex 80 of which 50 paid for growth
+    f = stock(fcf=[30.0, 110.0, 110.0, 110.0], capex=[80.0, 20.0, 20.0, 20.0], ppe=[300.0, 250.0, 250.0, 250.0],
+              revenue=[600.0, 500.0, 500.0, 500.0])
+    fcf, maint, funded = (v.value_stock(f, 10.0, oe_method=m) for m in ("fcf", "maint", "funded"))
+    assert fcf["assumptions"]["owner_earnings_ps"] == 0.2 and fcf["assumptions"]["oe_method"] == "fcf"
+    assert maint["assumptions"]["owner_earnings_ps"] == 0.7 and maint["breakdown"]["growth_capex_ps"] == 0.5
+    assert maint["assumptions"]["ppe_to_sales"] == pytest.approx(0.5)
+    assert fcf["fair_value"]["base"] < funded["fair_value"]["base"] < maint["fair_value"]["base"]
+    assert funded["breakdown"]["reinvest_ps"] > 0 and maint["breakdown"]["reinvest_ps"] is None
+    # no capex/PP&E data: both fall back to plain FCF
+    assert v.value_stock(stock(), 10.0, oe_method="funded")["assumptions"]["oe_method"] == "fcf"
+    assert v.value_stock(stock(), 10.0, oe_method="maint")["fair_value"] == v.value_stock(stock(), 10.0)["fair_value"]

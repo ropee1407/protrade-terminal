@@ -43,6 +43,7 @@ FORMATION_DAY = (4, 1)  # 1 April: December year-end 10-Ks are filed by early Ma
 HORIZONS = (1, 3, 5)
 # v4.14: the same valuation with other discount rates (the main columns use valuation.DISCOUNT_RATE):
 # rf_beta = that day's 10-year yield + beta x 5% (the method until v4.13); norm = a fixed 4.5% yield + beta x 5%
+OE_VARIANTS = {"oe_" + m: {"oe_method": m} for m in ("fcf", "maint", "funded")}  # v4.64: owner-earnings definitions
 RATE_VARIANTS = {"rf_beta": {"r_fixed": None}, "fixed10": {"r_fixed": 0.10}, "norm": {"r_fixed": None, "rf": 0.045}}
 MAIN_RATE = f"fixed{round(V.DISCOUNT_RATE * 100)}"
 FCF_BANDS = [("≥ 8%", 0.08, 1e9), ("5 ถึง 8%", 0.05, 0.08), ("3 ถึง 5%", 0.03, 0.05), ("0 ถึง 3%", 0.0, 0.03),
@@ -69,6 +70,8 @@ CONCEPTS = {
     "debt_nc": ["LongTermDebtNoncurrent", "LongTermDebtAndCapitalLeaseObligations"],
     "debt_cur": ["LongTermDebtCurrent", "DebtCurrent", "LongTermDebtAndCapitalLeaseObligationsCurrent"],
     "stb": ["ShortTermBorrowings", "CommercialPaper"],
+    "ppe": ["PropertyPlantAndEquipmentNet",
+            "PropertyPlantAndEquipmentAndFinanceLeaseRightOfUseAssetAfterAccumulatedDepreciationAndAmortization"],
 }
 DURATION = {"ocf", "capex", "sbc", "revenue", "ni", "dil_shares", "eps_dil"}
 UNITS = {"dil_shares": "shares", "eps_dil": "USD/shares"}
@@ -227,6 +230,8 @@ def fundamentals_asof(facts, asof):
         hit = [(abs((_d(k) - _d(e)).days), v[0]) for k, v in series.items() if abs((_d(k) - _d(e)).days) <= days]
         return min(hit)[1] if hit else None
     revenue = [near_end(rev, e) for e in ends]
+    ppe_s = field_series(facts, "ppe", asof)
+    ppe = [near_end(ppe_s, e) for e in ends]
     net_income = [near_end(ni, e) for e in ends]
     inst = {k: field_series(facts, k, asof) for k in ("equity", "cash", "sti", "debt_total", "debt_nc", "debt_cur", "stb")}
     both = _by_end(facts.get("CashCashEquivalentsAndShortTermInvestments") or [], asof, False)
@@ -245,6 +250,7 @@ def fundamentals_asof(facts, asof):
     sh_hist = [dil[e][0] for e in sorted(dil, reverse=True) if dil[e][1] == last_accn][:4]
     return {"quote_type": "EQUITY", "currency": "USD", "financial_currency": "USD", "fx_to_trading": 1.0,
             "fcf": fcf, "sbc": sbc_l, "revenue": revenue, "net_income": net_income,
+            "capex": [capex[e][0] if e in capex else None for e in ends], "ppe": ppe,
             "debt": debt, "cash": cash, "equity": _near(inst["equity"], fy_end), "shares_hist": sh_hist,
             "years": [e[:7] for e in ends], "fy_end": ends[0]}, None
 
@@ -347,7 +353,7 @@ def build_records(universe, prices, cache, log=print):
                             "quality": sum(1 for ok in v["checks"].values() if ok), "cyclical": v["cyclical"],
                             "terminal_share": v["breakdown"]["terminal_share_pct"]})
                 row["real_g5"] = realised_growth(facts, _d(f["fy_end"]))
-                for name, kw in RATE_VARIANTS.items():
+                for name, kw in {**RATE_VARIANTS, **OE_VARIANTS}.items():
                     vv = V.value_stock(f, price, **{"rf": rf, **kw})
                     if vv["kind"] == "stock":
                         row[f"mos_{name}"] = vv["margin_of_safety_pct"]
@@ -507,6 +513,9 @@ def summarize(df, skipped, universe_n):
                             [(MAIN_RATE, "mos", "base")] + [(n, f"mos_{n}", f"base_{n}") for n in RATE_VARIANTS]
                             if col in stocks.columns}
     out["main_rate"] = MAIN_RATE
+    # v4.64: the same test for each owner-earnings definition (FCF, Greenwald maintenance, maintenance + funded growth)
+    out["oe_variants"] = {n: rate_variant(stocks, f"mos_{n}", f"base_{n}") for n in OE_VARIANTS if f"mos_{n}" in stocks.columns}
+    out["oe_method"] = V.OE_METHOD
     out["fcf_bands"] = {str(h): bucket_table(df, h, "fcf_yield", FCF_BANDS) for h in HORIZONS}
     return out
 

@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-14T03:56:44+00:00",
+ "generated_at": "2026-12-20T15:42:37+00:00",
  "universe": "S&P 500 วันนี้ ไม่รวมการเงินและอสังหา (393 บริษัท) นับเฉพาะหลังเข้าดัชนี",
  "formation": "ทุกวันที่ 1 เมษายน 2010-2025 ใช้เฉพาะงบที่ยื่น SEC แล้ว ณ วันนั้น",
  "n_stock_years": 4020,
@@ -1445,6 +1445,702 @@
   }
  },
  "main_rate": "fixed9",
+ "oe_variants": {
+  "oe_fcf": {
+   "ic": {
+    "1": {
+     "mean": 0.034,
+     "years": 16,
+     "positive_years": 9,
+     "t_stat": 0.81,
+     "by_year": {
+      "2010": 0.009,
+      "2011": 0.282,
+      "2012": -0.024,
+      "2013": 0.241,
+      "2014": -0.199,
+      "2015": -0.205,
+      "2016": 0.095,
+      "2017": 0.036,
+      "2018": -0.152,
+      "2019": -0.1,
+      "2020": 0.374,
+      "2021": 0.087,
+      "2022": -0.002,
+      "2023": 0.038,
+      "2024": -0.079,
+      "2025": 0.144
+     }
+    },
+    "3": {
+     "mean": 0.079,
+     "years": 14,
+     "positive_years": 10,
+     "t_stat": 1.26,
+     "by_year": {
+      "2010": 0.19,
+      "2011": 0.338,
+      "2012": 0.152,
+      "2013": -0.021,
+      "2014": -0.134,
+      "2015": 0.027,
+      "2016": 0.003,
+      "2017": -0.014,
+      "2018": 0.049,
+      "2019": 0.082,
+      "2020": 0.325,
+      "2021": 0.082,
+      "2022": -0.052,
+      "2023": 0.072
+     }
+    },
+    "5": {
+     "mean": 0.085,
+     "years": 12,
+     "positive_years": 10,
+     "t_stat": 0.88,
+     "by_year": {
+      "2010": 0.131,
+      "2011": 0.227,
+      "2012": 0.158,
+      "2013": 0.184,
+      "2014": -0.158,
+      "2015": -0.156,
+      "2016": 0.007,
+      "2017": 0.001,
+      "2018": 0.022,
+      "2019": 0.154,
+      "2020": 0.346,
+      "2021": 0.101
+     }
+    }
+   },
+   "quintiles_5y": [
+    -1.1,
+    -0.7,
+    -0.2,
+    0.3,
+    1.7
+   ],
+   "buckets": {
+    "1": [
+     {
+      "bucket": "≥ 30%",
+      "n": 607,
+      "years": 16,
+      "excess_ann_pct": 2.9,
+      "median_excess_ann_pct": 1.1,
+      "beat_spy_pct": 52.0
+     },
+     {
+      "bucket": "10 ถึง 30%",
+      "n": 347,
+      "years": 16,
+      "excess_ann_pct": 2.3,
+      "median_excess_ann_pct": 1.1,
+      "beat_spy_pct": 52.0
+     },
+     {
+      "bucket": "−10 ถึง 10%",
+      "n": 356,
+      "years": 16,
+      "excess_ann_pct": 0.7,
+      "median_excess_ann_pct": 0.1,
+      "beat_spy_pct": 50.0
+     },
+     {
+      "bucket": "−50 ถึง −10%",
+      "n": 635,
+      "years": 16,
+      "excess_ann_pct": 1.0,
+      "median_excess_ann_pct": -0.2,
+      "beat_spy_pct": 50.0
+     },
+     {
+      "bucket": "< −50%",
+      "n": 1484,
+      "years": 16,
+      "excess_ann_pct": 0.6,
+      "median_excess_ann_pct": -1.7,
+      "beat_spy_pct": 47.0
+     }
+    ],
+    "3": [
+     {
+      "bucket": "≥ 30%",
+      "n": 523,
+      "years": 14,
+      "excess_ann_pct": 1.9,
+      "median_excess_ann_pct": 1.6,
+      "beat_spy_pct": 54.0
+     },
+     {
+      "bucket": "10 ถึง 30%",
+      "n": 305,
+      "years": 14,
+      "excess_ann_pct": 0.4,
+      "median_excess_ann_pct": 0.5,
+      "beat_spy_pct": 53.0
+     },
+     {
+      "bucket": "−10 ถึง 10%",
+      "n": 307,
+      "years": 14,
+      "excess_ann_pct": 0.4,
+      "median_excess_ann_pct": 0.2,
+      "beat_spy_pct": 51.0
+     },
+     {
+      "bucket": "−50 ถึง −10%",
+      "n": 532,
+      "years": 14,
+      "excess_ann_pct": -0.7,
+      "median_excess_ann_pct": -0.5,
+      "beat_spy_pct": 47.0
+     },
+     {
+      "bucket": "< −50%",
+      "n": 1192,
+      "years": 14,
+      "excess_ann_pct": -0.8,
+      "median_excess_ann_pct": -1.3,
+      "beat_spy_pct": 44.0
+     }
+    ],
+    "5": [
+     {
+      "bucket": "≥ 30%",
+      "n": 429,
+      "years": 12,
+      "excess_ann_pct": 1.6,
+      "median_excess_ann_pct": 1.8,
+      "beat_spy_pct": 58.0
+     },
+     {
+      "bucket": "10 ถึง 30%",
+      "n": 263,
+      "years": 12,
+      "excess_ann_pct": -0.1,
+      "median_excess_ann_pct": -0.3,
+      "beat_spy_pct": 50.0
+     },
+     {
+      "bucket": "−10 ถึง 10%",
+      "n": 259,
+      "years": 12,
+      "excess_ann_pct": -0.1,
+      "median_excess_ann_pct": -1.2,
+      "beat_spy_pct": 47.0
+     },
+     {
+      "bucket": "−50 ถึง −10%",
+      "n": 456,
+      "years": 12,
+      "excess_ann_pct": -0.5,
+      "median_excess_ann_pct": -0.2,
+      "beat_spy_pct": 49.0
+     },
+     {
+      "bucket": "< −50%",
+      "n": 928,
+      "years": 12,
+      "excess_ann_pct": -0.9,
+      "median_excess_ann_pct": -1.2,
+      "beat_spy_pct": 44.0
+     }
+    ]
+   },
+   "share_undervalued_by_year": {
+    "2010": 30.0,
+    "2011": 24.0,
+    "2012": 25.0,
+    "2013": 29.0,
+    "2014": 19.0,
+    "2015": 12.0,
+    "2016": 15.0,
+    "2017": 12.0,
+    "2018": 11.0,
+    "2019": 12.0,
+    "2020": 29.0,
+    "2021": 12.0,
+    "2022": 17.0,
+    "2023": 19.0,
+    "2024": 18.0,
+    "2025": 12.0
+   },
+   "share_vs_rf_corr": -0.07,
+   "median_mos": -34.0,
+   "reach5": {
+    "undervalued_n": 429,
+    "undervalued_reached_value_pct": 54.0,
+    "overvalued_n": 928,
+    "overvalued_fell_to_value_pct": 8.0
+   }
+  },
+  "oe_maint": {
+   "ic": {
+    "1": {
+     "mean": 0.022,
+     "years": 16,
+     "positive_years": 9,
+     "t_stat": 0.53,
+     "by_year": {
+      "2010": -0.003,
+      "2011": 0.215,
+      "2012": 0.0,
+      "2013": 0.233,
+      "2014": -0.173,
+      "2015": -0.22,
+      "2016": 0.044,
+      "2017": 0.006,
+      "2018": -0.181,
+      "2019": -0.179,
+      "2020": 0.367,
+      "2021": 0.109,
+      "2022": -0.013,
+      "2023": 0.047,
+      "2024": -0.055,
+      "2025": 0.156
+     }
+    },
+    "3": {
+     "mean": 0.058,
+     "years": 14,
+     "positive_years": 9,
+     "t_stat": 0.93,
+     "by_year": {
+      "2010": 0.192,
+      "2011": 0.279,
+      "2012": 0.104,
+      "2013": -0.099,
+      "2014": -0.129,
+      "2015": -0.017,
+      "2016": -0.066,
+      "2017": 0.001,
+      "2018": 0.014,
+      "2019": 0.065,
+      "2020": 0.314,
+      "2021": 0.075,
+      "2022": -0.047,
+      "2023": 0.125
+     }
+    },
+    "5": {
+     "mean": 0.06,
+     "years": 12,
+     "positive_years": 7,
+     "t_stat": 0.67,
+     "by_year": {
+      "2010": 0.135,
+      "2011": 0.164,
+      "2012": 0.1,
+      "2013": 0.085,
+      "2014": -0.121,
+      "2015": -0.156,
+      "2016": -0.029,
+      "2017": -0.017,
+      "2018": -0.015,
+      "2019": 0.133,
+      "2020": 0.362,
+      "2021": 0.085
+     }
+    }
+   },
+   "quintiles_5y": [
+    -1.5,
+    -0.3,
+    0.2,
+    0.3,
+    0.8
+   ],
+   "buckets": {
+    "1": [
+     {
+      "bucket": "≥ 30%",
+      "n": 841,
+      "years": 16,
+      "excess_ann_pct": 2.1,
+      "median_excess_ann_pct": 0.6,
+      "beat_spy_pct": 51.0
+     },
+     {
+      "bucket": "10 ถึง 30%",
+      "n": 418,
+      "years": 16,
+      "excess_ann_pct": 2.1,
+      "median_excess_ann_pct": 1.0,
+      "beat_spy_pct": 52.0
+     },
+     {
+      "bucket": "−10 ถึง 10%",
+      "n": 416,
+      "years": 16,
+      "excess_ann_pct": 0.3,
+      "median_excess_ann_pct": 1.0,
+      "beat_spy_pct": 51.0
+     },
+     {
+      "bucket": "−50 ถึง −10%",
+      "n": 603,
+      "years": 16,
+      "excess_ann_pct": 1.4,
+      "median_excess_ann_pct": -0.2,
+      "beat_spy_pct": 49.0
+     },
+     {
+      "bucket": "< −50%",
+      "n": 1212,
+      "years": 16,
+      "excess_ann_pct": 0.5,
+      "median_excess_ann_pct": -2.4,
+      "beat_spy_pct": 46.0
+     }
+    ],
+    "3": [
+     {
+      "bucket": "≥ 30%",
+      "n": 737,
+      "years": 14,
+      "excess_ann_pct": 0.9,
+      "median_excess_ann_pct": 0.2,
+      "beat_spy_pct": 51.0
+     },
+     {
+      "bucket": "10 ถึง 30%",
+      "n": 367,
+      "years": 14,
+      "excess_ann_pct": -0.2,
+      "median_excess_ann_pct": 0.1,
+      "beat_spy_pct": 50.0
+     },
+     {
+      "bucket": "−10 ถึง 10%",
+      "n": 360,
+      "years": 14,
+      "excess_ann_pct": 0.5,
+      "median_excess_ann_pct": 0.6,
+      "beat_spy_pct": 52.0
+     },
+     {
+      "bucket": "−50 ถึง −10%",
+      "n": 492,
+      "years": 14,
+      "excess_ann_pct": 0.1,
+      "median_excess_ann_pct": -0.5,
+      "beat_spy_pct": 48.0
+     },
+     {
+      "bucket": "< −50%",
+      "n": 962,
+      "years": 14,
+      "excess_ann_pct": -1.3,
+      "median_excess_ann_pct": -1.3,
+      "beat_spy_pct": 43.0
+     }
+    ],
+    "5": [
+     {
+      "bucket": "≥ 30%",
+      "n": 605,
+      "years": 12,
+      "excess_ann_pct": 0.4,
+      "median_excess_ann_pct": 0.8,
+      "beat_spy_pct": 53.0
+     },
+     {
+      "bucket": "10 ถึง 30%",
+      "n": 309,
+      "years": 12,
+      "excess_ann_pct": -0.4,
+      "median_excess_ann_pct": -0.3,
+      "beat_spy_pct": 48.0
+     },
+     {
+      "bucket": "−10 ถึง 10%",
+      "n": 304,
+      "years": 12,
+      "excess_ann_pct": 0.5,
+      "median_excess_ann_pct": 0.6,
+      "beat_spy_pct": 53.0
+     },
+     {
+      "bucket": "−50 ถึง −10%",
+      "n": 405,
+      "years": 12,
+      "excess_ann_pct": -0.4,
+      "median_excess_ann_pct": -0.6,
+      "beat_spy_pct": 48.0
+     },
+     {
+      "bucket": "< −50%",
+      "n": 761,
+      "years": 12,
+      "excess_ann_pct": -1.1,
+      "median_excess_ann_pct": -1.3,
+      "beat_spy_pct": 43.0
+     }
+    ]
+   },
+   "share_undervalued_by_year": {
+    "2010": 30.0,
+    "2011": 35.0,
+    "2012": 37.0,
+    "2013": 38.0,
+    "2014": 24.0,
+    "2015": 18.0,
+    "2016": 19.0,
+    "2017": 19.0,
+    "2018": 17.0,
+    "2019": 22.0,
+    "2020": 38.0,
+    "2021": 15.0,
+    "2022": 23.0,
+    "2023": 26.0,
+    "2024": 21.0,
+    "2025": 15.0
+   },
+   "share_vs_rf_corr": -0.21,
+   "median_mos": -14.0,
+   "reach5": {
+    "undervalued_n": 605,
+    "undervalued_reached_value_pct": 50.0,
+    "overvalued_n": 761,
+    "overvalued_fell_to_value_pct": 8.0
+   }
+  },
+  "oe_funded": {
+   "ic": {
+    "1": {
+     "mean": 0.028,
+     "years": 16,
+     "positive_years": 9,
+     "t_stat": 0.66,
+     "by_year": {
+      "2010": 0.016,
+      "2011": 0.25,
+      "2012": -0.029,
+      "2013": 0.245,
+      "2014": -0.169,
+      "2015": -0.183,
+      "2016": 0.07,
+      "2017": 0.012,
+      "2018": -0.16,
+      "2019": -0.191,
+      "2020": 0.378,
+      "2021": 0.115,
+      "2022": -0.033,
+      "2023": 0.032,
+      "2024": -0.065,
+      "2025": 0.156
+     }
+    },
+    "3": {
+     "mean": 0.063,
+     "years": 14,
+     "positive_years": 9,
+     "t_stat": 1.0,
+     "by_year": {
+      "2010": 0.202,
+      "2011": 0.293,
+      "2012": 0.091,
+      "2013": -0.08,
+      "2014": -0.117,
+      "2015": 0.024,
+      "2016": -0.032,
+      "2017": -0.008,
+      "2018": 0.05,
+      "2019": 0.031,
+      "2020": 0.333,
+      "2021": 0.07,
+      "2022": -0.09,
+      "2023": 0.116
+     }
+    },
+    "5": {
+     "mean": 0.082,
+     "years": 12,
+     "positive_years": 8,
+     "t_stat": 0.86,
+     "by_year": {
+      "2010": 0.188,
+      "2011": 0.206,
+      "2012": 0.077,
+      "2013": 0.133,
+      "2014": -0.125,
+      "2015": -0.121,
+      "2016": -0.003,
+      "2017": -0.007,
+      "2018": 0.01,
+      "2019": 0.149,
+      "2020": 0.397,
+      "2021": 0.079
+     }
+    }
+   },
+   "quintiles_5y": [
+    -1.7,
+    -0.4,
+    -0.0,
+    0.5,
+    1.0
+   ],
+   "buckets": {
+    "1": [
+     {
+      "bucket": "≥ 30%",
+      "n": 680,
+      "years": 16,
+      "excess_ann_pct": 1.7,
+      "median_excess_ann_pct": 0.5,
+      "beat_spy_pct": 51.0
+     },
+     {
+      "bucket": "10 ถึง 30%",
+      "n": 402,
+      "years": 16,
+      "excess_ann_pct": 2.4,
+      "median_excess_ann_pct": 1.3,
+      "beat_spy_pct": 52.0
+     },
+     {
+      "bucket": "−10 ถึง 10%",
+      "n": 372,
+      "years": 16,
+      "excess_ann_pct": 0.1,
+      "median_excess_ann_pct": 0.1,
+      "beat_spy_pct": 50.0
+     },
+     {
+      "bucket": "−50 ถึง −10%",
+      "n": 633,
+      "years": 16,
+      "excess_ann_pct": 1.9,
+      "median_excess_ann_pct": 1.0,
+      "beat_spy_pct": 52.0
+     },
+     {
+      "bucket": "< −50%",
+      "n": 1347,
+      "years": 16,
+      "excess_ann_pct": 0.3,
+      "median_excess_ann_pct": -2.4,
+      "beat_spy_pct": 46.0
+     }
+    ],
+    "3": [
+     {
+      "bucket": "≥ 30%",
+      "n": 597,
+      "years": 14,
+      "excess_ann_pct": 1.3,
+      "median_excess_ann_pct": 0.8,
+      "beat_spy_pct": 53.0
+     },
+     {
+      "bucket": "10 ถึง 30%",
+      "n": 354,
+      "years": 14,
+      "excess_ann_pct": -0.2,
+      "median_excess_ann_pct": 0.1,
+      "beat_spy_pct": 50.0
+     },
+     {
+      "bucket": "−10 ถึง 10%",
+      "n": 327,
+      "years": 14,
+      "excess_ann_pct": -0.3,
+      "median_excess_ann_pct": 0.1,
+      "beat_spy_pct": 50.0
+     },
+     {
+      "bucket": "−50 ถึง −10%",
+      "n": 525,
+      "years": 14,
+      "excess_ann_pct": 0.3,
+      "median_excess_ann_pct": -0.3,
+      "beat_spy_pct": 48.0
+     },
+     {
+      "bucket": "< −50%",
+      "n": 1070,
+      "years": 14,
+      "excess_ann_pct": -1.0,
+      "median_excess_ann_pct": -1.1,
+      "beat_spy_pct": 44.0
+     }
+    ],
+    "5": [
+     {
+      "bucket": "≥ 30%",
+      "n": 486,
+      "years": 12,
+      "excess_ann_pct": 0.8,
+      "median_excess_ann_pct": 1.0,
+      "beat_spy_pct": 55.0
+     },
+     {
+      "bucket": "10 ถึง 30%",
+      "n": 303,
+      "years": 12,
+      "excess_ann_pct": -0.4,
+      "median_excess_ann_pct": 0.0,
+      "beat_spy_pct": 50.0
+     },
+     {
+      "bucket": "−10 ถึง 10%",
+      "n": 269,
+      "years": 12,
+      "excess_ann_pct": -0.0,
+      "median_excess_ann_pct": -0.2,
+      "beat_spy_pct": 49.0
+     },
+     {
+      "bucket": "−50 ถึง −10%",
+      "n": 443,
+      "years": 12,
+      "excess_ann_pct": 0.1,
+      "median_excess_ann_pct": -0.1,
+      "beat_spy_pct": 50.0
+     },
+     {
+      "bucket": "< −50%",
+      "n": 843,
+      "years": 12,
+      "excess_ann_pct": -1.3,
+      "median_excess_ann_pct": -1.4,
+      "beat_spy_pct": 43.0
+     }
+    ]
+   },
+   "share_undervalued_by_year": {
+    "2010": 29.0,
+    "2011": 25.0,
+    "2012": 30.0,
+    "2013": 32.0,
+    "2014": 19.0,
+    "2015": 13.0,
+    "2016": 15.0,
+    "2017": 15.0,
+    "2018": 14.0,
+    "2019": 18.0,
+    "2020": 33.0,
+    "2021": 13.0,
+    "2022": 20.0,
+    "2023": 22.0,
+    "2024": 16.0,
+    "2025": 13.0
+   },
+   "share_vs_rf_corr": -0.19,
+   "median_mos": -24.0,
+   "reach5": {
+    "undervalued_n": 486,
+    "undervalued_reached_value_pct": 54.0,
+    "overvalued_n": 843,
+    "overvalued_fell_to_value_pct": 7.0
+   }
+  }
+ },
+ "oe_method": "fcf",
  "fcf_bands": {
   "1": [
    {

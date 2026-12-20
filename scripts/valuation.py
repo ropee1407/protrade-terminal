@@ -36,6 +36,8 @@ G_BULL_MAX = 0.25
 STAGE1, STAGE2 = 5, 5
 MOS_BAR = 30.0             # margin of safety a value investor wants, in %
 DISCOUNT_RATE = 0.09       # v4.14: one required return for every stock (see the docstring)
+OE_METHOD = "fcf"          # v4.64: owner earnings = "fcf" (FCF - SBC), "maint" or "funded" (see owner_earnings())
+OE_METHODS = ("fcf", "maint", "funded")
 REVENUE_ROWS = ("Total Revenue", "Operating Revenue")
 
 
@@ -52,23 +54,26 @@ def _r(x, nd=2):
 
 
 # ---------------------------------------------------------------- pure math
-def dcf_parts(oe0, g, r, tg=TERMINAL_G, stage1=STAGE1, stage2=STAGE2):
+def dcf_parts(oe0, g, r, tg=TERMINAL_G, stage1=STAGE1, stage2=STAGE2, c=0.0):
     """(present value of years 1..stage1+stage2, present value of everything after) for owner earnings oe0 that
-    grow g for stage1 years, fade in a straight line to tg over stage2 years, then grow tg forever."""
+    grow g for stage1 years, fade in a straight line to tg over stage2 years, then grow tg forever.
+    c (v4.64): capital the growth needs, per unit of growth, as a multiple of owner earnings; each year pays
+    c x last year's owner earnings x that year's growth (none when shrinking), so it fades with growth."""
     if r <= tg:
         raise ValueError("discount rate must exceed terminal growth")
     pv, cf = 0.0, oe0
     n = stage1 + stage2
     for t in range(1, n + 1):
         gt = g if t <= stage1 else g + (tg - g) * (t - stage1) / stage2
+        paid = cf * (1 + gt - c * max(gt, 0.0))
         cf *= 1 + gt
-        pv += cf / (1 + r) ** t
-    return pv, cf * (1 + tg) / (r - tg) / (1 + r) ** n
+        pv += paid / (1 + r) ** t
+    return pv, cf * (1 + tg - c * tg) / (r - tg) / (1 + r) ** n
 
 
-def dcf_value(oe0, g, r, tg=TERMINAL_G, stage1=STAGE1, stage2=STAGE2):
+def dcf_value(oe0, g, r, tg=TERMINAL_G, stage1=STAGE1, stage2=STAGE2, c=0.0):
     """Present value of owner earnings growing g for stage1 years, fading to tg over stage2 years, then tg forever."""
-    explicit, terminal = dcf_parts(oe0, g, r, tg, stage1, stage2)
+    explicit, terminal = dcf_parts(oe0, g, r, tg, stage1, stage2, c)
     return explicit + terminal
 
 
@@ -87,6 +92,26 @@ def implied_growth(target_pv, oe0, r, tg=TERMINAL_G, lo=-0.30, hi=0.60):
         else:
             hi = mid
     return (lo + hi) / 2, None
+
+
+def growth_capex(capex, ppe, revenue, n_ratio=3):
+    """Greenwald's split of capital spending (v4.64): the part that paid for growth = (net PP&E / sales, averaged over
+    the latest n_ratio years) x the rise in sales that year, capped at that year's capex. Newest first, aligned with
+    capex (0.0 where the rise in sales is unknown). (None, None) without PP&E or capex."""
+    ratios = [p / s for p, s in zip(ppe or [], revenue or []) if _num(p) and _num(s) and s > 0 and p >= 0][:n_ratio]
+    if not ratios or not capex:
+        return None, None
+    k = sum(ratios) / len(ratios)
+    out = []
+    for i, c in enumerate(capex):
+        if not _num(c):
+            out.append(None)
+            continue
+        s0 = revenue[i] if i < len(revenue) else None
+        s1 = revenue[i + 1] if i + 1 < len(revenue) else None
+        rise = s0 - s1 if _num(s0) and _num(s1) else 0.0
+        out.append(_clamp(k * max(0.0, rise), 0.0, abs(c)))
+    return out, k
 
 
 def cagr_span(series, years=3):
@@ -117,9 +142,29 @@ def verdict(mos_pct):
     return "overvalued"
 
 
-def value_stock(f, price, rf=RF_FALLBACK, r_fixed=DISCOUNT_RATE):
+def value_stock(f, price, rf=RF_FALLBACK, r_fixed=DISCOUNT_RATE, oe_method=None):
+    """The valuation (see _value_stock). With the plain-FCF definition, companies with capex and PP&E data also get
+    alt_funded: the "funded" value, shown beside the main one. The 2010-2025 backtest ranked stocks worse with it
+    (MoS >= 30% beat SPY by 0.8%/yr over 5 years vs 1.6% for FCF), so it explains, it does not decide (v4.64)."""
+    out = _value_stock(f, price, rf, r_fixed, oe_method)
+    if (oe_method or OE_METHOD) == "fcf" and out.get("kind") in ("stock", "na") and f.get("capex") and f.get("ppe"):
+        alt = _value_stock(f, price, rf, r_fixed, "funded")
+        if alt.get("kind") == "stock" and alt["assumptions"]["oe_method"] == "funded":
+            out["alt_funded"] = {"base": alt["fair_value"]["base"], "mos": alt["margin_of_safety_pct"],
+                                 "owner_earnings_ps": alt["assumptions"]["owner_earnings_ps"],
+                                 "growth_capex_ps": alt["breakdown"]["growth_capex_ps"],
+                                 "ppe_to_sales": alt["assumptions"]["ppe_to_sales"]}
+    return out
+
+
+def _value_stock(f, price, rf=RF_FALLBACK, r_fixed=DISCOUNT_RATE, oe_method=None):
     """f: one entry of fundamentals.json (statements newest first, in the financial currency).
-    r_fixed: the discount rate for every stock; None = the pre-v4.14 rf + beta x ERP."""
+    r_fixed: the discount rate for every stock; None = the pre-v4.14 rf + beta x ERP.
+    oe_method (v4.64): "fcf" = FCF - SBC; "maint" = FCF + growth capex - SBC (Greenwald: only the capex that keeps
+    the business as it is counts as a cost); "funded" = "maint", but the DCF then pays for its own growth: each
+    year pays net PP&E/sales x that year's rise in sales (fading with growth to the 2.5% terminal rate). Without capex/PP&E
+    data "maint"/"funded" fall back to "fcf"."""
+    method = oe_method or OE_METHOD
     mcap, p0 = f.get("market_cap"), f.get("price_at_fetch")
     if not (_num(mcap) and _num(p0) and p0 > 0 and _num(price) and price > 0):
         return {"kind": "na", "reason": "ไม่มีข้อมูลมูลค่าตลาด/ราคา"}
@@ -129,6 +174,11 @@ def value_stock(f, price, rf=RF_FALLBACK, r_fixed=DISCOUNT_RATE):
 
     fcf, sbc = f.get("fcf") or [], f.get("sbc") or []
     oe = [(v - (sbc[i] if i < len(sbc) and _num(sbc[i]) else 0.0)) if _num(v) else None for i, v in enumerate(fcf)]
+    gcx, ppe_k = growth_capex(f.get("capex"), f.get("ppe"), f.get("revenue")) if method != "fcf" else (None, None)
+    if gcx is None:
+        method = "fcf"
+    else:
+        oe = [v + (gcx[i] if i < len(gcx) and _num(gcx[i]) else 0.0) if _num(v) else None for i, v in enumerate(oe)]
     oe_known = [v for v in oe[:4] if _num(v)]
     debt = f.get("debt") if _num(f.get("debt")) else 0.0
     cash = f.get("cash") if _num(f.get("cash")) else 0.0
@@ -155,7 +205,9 @@ def value_stock(f, price, rf=RF_FALLBACK, r_fixed=DISCOUNT_RATE):
     g_bear = max(g_base - G_SPREAD, -0.10)
     g_bull = min(g_base + G_SPREAD, G_BULL_MAX)
     net_cash = cash - debt
-    iv = lambda g, rr=r: per_share(dcf_value(oe[0], g, rr) + net_cash)  # noqa: E731
+    rev0 = rev[0] if rev and _num(rev[0]) else 0.0
+    c = ppe_k * rev0 / oe[0] if method == "funded" else 0.0  # capex per unit of growth, in years of owner earnings
+    iv = lambda g, rr=r: per_share(dcf_value(oe[0], g, rr, c=c) + net_cash)  # noqa: E731
     bear, base, bull = iv(g_bear), iv(g_base), iv(g_bull)
 
     # what growth is the market paying for at today's price?
@@ -176,7 +228,7 @@ def value_stock(f, price, rf=RF_FALLBACK, r_fixed=DISCOUNT_RATE):
     pos = sum(1 for v in oe_known if v > 0)
     mos = (base - price) / base * 100 if base > 0 else None
 
-    pv_explicit, pv_terminal = dcf_parts(oe[0], g_base, r)
+    pv_explicit, pv_terminal = dcf_parts(oe[0], g_base, r, c=c)
     sbc0 = sbc[0] if sbc and _num(sbc[0]) else 0.0
     rs = [r - 0.01, r, r + 0.01]
     gs = [g_bear, g_base, g_bull]
@@ -218,10 +270,14 @@ def value_stock(f, price, rf=RF_FALLBACK, r_fixed=DISCOUNT_RATE):
             "beta_used": _r(beta_used), "terminal_growth_pct": TERMINAL_G * 100,
             "financial_currency": f.get("financial_currency"), "fx_to_trading": f.get("fx_to_trading"),
             "statement_years": f.get("years"),
+            "oe_method": method,
+            "ppe_to_sales": _r(ppe_k, 3),
         },
         # every number the dashboard's step-by-step card needs; base = years 1-10 + after year 10 + net cash
         "breakdown": {
             "fcf_ps": _r(per_share(fcf[0])), "sbc_ps": _r(per_share(sbc0)),
+            "growth_capex_ps": _r(per_share(gcx[0])) if gcx and _num(gcx[0]) else None,
+            "reinvest_ps": _r(per_share(c * oe[0] * max(g_base, 0.0))) if method == "funded" else None,
             "pv_years_1_10_ps": _r(per_share(pv_explicit)), "pv_terminal_ps": _r(per_share(pv_terminal)),
             "net_cash_ps": _r(per_share(net_cash)),
             "terminal_share_pct": _r(pv_terminal / (pv_explicit + pv_terminal) * 100, 0),
@@ -311,6 +367,8 @@ def fetch_fundamentals(symbols, ticker_factory=None, log=print):
                     "financial_currency": fin_cur, "fx_to_trading": fx(fin_cur, info.get("currency")),
                     "years": [str(c)[:7] for c in getattr(cf, "columns", [])],
                     "fcf": _series(cf, ("Free Cash Flow",)), "sbc": _series(cf, ("Stock Based Compensation",)),
+                    "capex": [abs(v) if _num(v) else None for v in _series(cf, ("Capital Expenditure",))],
+                    "ppe": _series(bs, ("Net PPE",)),
                     "revenue": _series(inc, REVENUE_ROWS), "net_income": _series(inc, ("Net Income",)),
                     "debt": debt[0] if debt else None, "cash": cash[0] if cash else None,
                     "equity": eq[0] if eq else None, "shares_hist": _series(bs, ("Ordinary Shares Number",)),
