@@ -146,6 +146,11 @@ try {
           if (u.map(x => x.t).join() !== 'B,A' || u[1].avg !== 4.3 || u[0].avg !== null) out.push('upcomingEarnings'); }
         { const e = earnMoves({ n: 8, avg_abs_move_pct: 4.32, typical_day_pct: 1.6, up: 2, moves: [{ date: '2026-11-17', move_pct: -2.89, surprise_pct: 8.3 }] });
           if (earnMoves(null) !== null || !e || !/±4\.3%/.test(e.html) || !/2\.7 เท่า/.test(e.html) || e.cls !== 'text-amber-300' || !/-2\.9%/.test(e.title)) out.push('earnMoves'); }
+        { const H = [{ ticker: 'L', date: '2026-12-01', bias: 'bull', outcome: 'hit' }, { ticker: 'L', date: '2026-12-02', bias: 'bull', outcome: 'miss' },
+            { ticker: 'L', date: '2026-12-04', bias: 'bull', outcome: 'miss' }, { ticker: 'L', date: '2026-12-03', bias: 'bull', outcome: 'miss' },
+            { ticker: 'L', date: '2026-12-05', bias: 'neutral', outcome: null }, { ticker: 'M', date: '2026-12-05', bias: 'bear', outcome: 'hit' }];
+          const s = missStreak(H, 'L');
+          if (!s || s.n !== 3 || s.bias !== 'bull' || s.label !== 'ขึ้น' || missStreak(H, 'M') !== null || missStreak(H, 'Z') !== null) out.push('missStreak'); }
         if (vixLine(null) !== '' || !/16\.0 \(ปกติ\)/.test(vixLine({ close: 16, band: 'normal', pct_rank_1y: 0.4, chg_1d_pct: 1 }))) out.push('vixLine');
         const wf = withFee([0, 12], 12);
         if (!(Math.abs(wf[0] + 1) < 1e-9 && Math.abs(wf[1] - 10.88) < 1e-9 && withFee([5], 0)[0] === 5)) out.push('withFee');

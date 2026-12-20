@@ -266,7 +266,7 @@ def test_desk_view_reaches_the_prompts(sandbox):
     assert t["SPY"]["beta_60d"] == 1.0
     assert all(isinstance(v["moves_with"], list) for v in t.values())
     meta = load("data/analysis.json")["meta"]
-    assert "today_book" in meta["book_risk"] and meta["prompt_version"] == "v4.15"
+    assert "today_book" in meta["book_risk"] and meta["prompt_version"] == "v4.16"
     assert meta["vix"] and meta["vix"]["band"] in ("calm", "normal", "elevated", "stress")
 
 

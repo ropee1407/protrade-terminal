@@ -6,7 +6,7 @@ from datetime import datetime
 
 import schedule_gate as gate
 from events import fetch_events
-from quant_features import calibrated_confidence, compute_track_record, ticker_record
+from quant_features import calibrated_confidence, compute_track_record, ticker_record, ticker_recent
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HOL = ["2026-12-25"]
@@ -145,3 +145,24 @@ def test_funds_skip_the_earnings_lookup_but_keep_headlines():
     ev = fetch_events(["SPY", "MSFT"], "2026-12-11", factory, lambda a, b: 1, log=lambda *_: None, no_earnings={"SPY"})
     assert set(ev) == {"SPY", "MSFT"}
     assert made["SPY"].calendar_reads == 0 and made["MSFT"].calendar_reads == 1
+
+
+def test_ticker_recent_counts_same_direction_misses_known_by_asof():
+    def c(d, bias, out=None, od=None, sym="LLY", ret=None):
+        return {"date": d, "ticker": sym, "bias": bias, "outcome": out, "outcome_date": od, "ret_pct": ret}
+    H = [c("2026-12-01", "bull", "hit", "2026-12-04", ret=1.2),
+         c("2026-12-02", "bull", "miss", "2026-12-07", ret=-1.0),
+         c("2026-12-03", "bull", "miss", "2026-12-08", ret=-2.0),
+         c("2026-12-04", "bull", "miss", "2026-12-09", ret=-0.5),
+         c("2026-12-08", "bull", "miss", "2026-12-11"),           # result not known on the 10th
+         c("2026-12-09", "neutral"),                               # still open
+         c("2026-12-09", "bear", "hit", "2026-12-09", sym="BSX"),  # other ticker
+         c("2026-12-10", "bull")]                                  # same day as asof: not prior
+    r = ticker_recent(H, "LLY", "2026-12-10")
+    assert r["miss_streak"] == {"bias": "bull", "n": 3}
+    assert [x["date"] for x in r["last"]] == ["2026-12-04", "2026-12-03", "2026-12-02", "2026-12-01"]
+    assert r["open_calls"] == {"neutral": 1}
+    assert ticker_recent(H, "LLY", "2026-12-12")["miss_streak"]["n"] == 4
+    assert ticker_recent(H, "BSX", "2026-12-10") == {"last": [{"date": "2026-12-09", "bias": "bear", "outcome": "hit",
+                                                               "ret_pct": None}], "miss_streak": None, "open_calls": None}
+    assert ticker_recent(H, "SPY", "2026-12-10") is None

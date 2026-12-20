@@ -498,6 +498,31 @@ def ticker_record(rec, min_n=TICKER_MIN_N):
     return {**rec, "ci95": wilson(rec["hits"], rec["n"]), "too_small": rec["n"] < min_n}
 
 
+def ticker_recent(records, sym, asof, k=5):
+    """The AI's own recent record on one name as of asof: the last k resolved calls, the current run of misses in one
+    direction, and calls still waiting for their result. Lets the next call see that it keeps repeating a losing view."""
+    own = [r for r in records if r.get("ticker") == sym and (r.get("date") or "") < asof]
+    done = sorted((r for r in own if r.get("outcome") in ("hit", "miss") and (r.get("outcome_date") or "") <= asof),
+                  key=lambda r: r["date"], reverse=True)
+    open_calls = {}
+    for r in own:
+        if r.get("outcome") is None:
+            open_calls[r["bias"]] = open_calls.get(r["bias"], 0) + 1
+    if not done and not open_calls:
+        return None
+    streak = 0
+    for r in done:
+        if r["outcome"] != "miss" or r["bias"] != done[0]["bias"]:
+            break
+        streak += 1
+    return {
+        "last": [{"date": r["date"], "bias": r["bias"], "outcome": r["outcome"], "ret_pct": r.get("ret_pct")}
+                 for r in done[:k]],
+        "miss_streak": {"bias": done[0]["bias"], "n": streak} if streak else None,
+        "open_calls": open_calls or None,
+    }
+
+
 def confidence_cap(track, min_n=20):
     """Once there is enough evidence, AI confidence may not exceed its directional hit rate + 15pp."""
     d = (track or {}).get("directional", {})

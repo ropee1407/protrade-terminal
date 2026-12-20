@@ -48,7 +48,7 @@ from google.genai import types
 
 from quant_features import (compute_features, quant_signal, compute_track_record, confidence_cap, score_call,
                             calibrated_confidence, ticker_record, LONG_RUN, BEAR_CONF_CAP, BEAR_GUARD_CHECK, apply_bear_cap, bear_guard,
-                            state_base_rate, vix_snapshot)
+                            state_base_rate, vix_snapshot, ticker_recent)
 from market_calendar import build_calendar
 from schedule_gate import expected_asof as gate_expected_asof, decide as gate_decide, next_attempt
 from events import fetch_events, earnings_reactions, earnings_in_window, apply_event_cap, EARNINGS_CONF_CAP
@@ -63,8 +63,8 @@ from desk import (daily_returns as desk_returns, book as desk_book, concentratio
 ET = ZoneInfo("America/New_York")
 BKK = ZoneInfo("Asia/Bangkok")
 DATA_DIR = "data"
-PROMPT_VERSION = "v4.15"
-SYSTEM_VERSION = "v4.60.0-Retry"
+PROMPT_VERSION = "v4.16"
+SYSTEM_VERSION = "v4.63.0-MissStreak"
 PRICE_HISTORY_PERIOD = "2y"  # SMA200 + 52-week range, and ~1.7 years of rules backtest after warm-up
 
 TRACK_WINDOW_MONTHS = 12   # track record / confidence cap look back this far
@@ -1129,6 +1129,8 @@ def main():
         if m.get("status") == "ok":
             valid_symbols.append(sym)
 
+    all_hist = [r for recs in hist_by_ym.values() for r in recs]
+    recent_by_ticker = {s: ticker_recent(all_hist, s, expected_asof) for s in valid_symbols}
     cap_note = f" — เพดาน confidence ตอนนี้คือ {conf_cap}" if conf_cap else ""
     batches = chunk_list(valid_symbols, MAX_MICRO_CALLS)
     print(f"\n[M4] Running Micro Phase ({len(batches)} Batches covering {len(valid_symbols)} valid tickers, sleep={SLEEP_SECONDS}s)...")
@@ -1162,6 +1164,7 @@ def main():
                     "quant_signal": m.get("quant"),
                     "state_base_rate": m.get("state_base"),
                     "ticker_track_record": ticker_record(track["by_ticker"].get(sym)),
+                    "ticker_recent": recent_by_ticker.get(sym),
                     "events": events_by_ticker.get(sym),
                     "rules_backtest_3d": (bt_summary or {}).get("by_ticker", {}).get(sym),
                     "beta_60d": (lambda b: round(b, 2) if b is not None else None)(desk_beta(desk_rets, sym)),
@@ -1200,6 +1203,9 @@ def main():
 5. confidence ต้องสะท้อนผลจริงใน track_record (รวม fair_vs_spy ที่วัดว่าชนะ SPY หรือไม่) และ ticker_track_record ไม่ใช่ความรู้สึก
    track_record.calibration = call ในอดีตที่ confidence ระดับนั้นทายทิศถูกจริงกี่ % (calibrated ปรับตามจำนวนวันแล้ว) ถ้าระดับสูงไม่ได้ถูกบ่อยกว่าระดับต่ำ อย่าให้ confidence สูง
    ticker_track_record ที่ too_small=true (n น้อยกว่า 20) ช่วงความเชื่อมั่น ci95 กว้างมาก ห้ามใช้เป็นเหตุผลเพิ่ม confidence หรืออ้างเป็นหลักฐานใน reasons
+   ticker_recent = call ล่าสุดของคุณกับหุ้นตัวนี้ที่รู้ผลแล้ว (last) และที่ยังรอผล (open_calls) ถ้า miss_streak.n ตั้งแต่ 3 (ทายทิศเดิมพลาดติดกัน)
+   ห้ามทายทิศเดิมซ้ำด้วยเหตุผลชุดเดิม ต้องมีหลักฐานใหม่ที่ต่างจากครั้งก่อนเป็นข้อแรกของ reasons ไม่อย่างนั้นเลือก neutral หรือ confidence ไม่เกิน 55
+   และไม่ต้องกลับทิศเพื่อแก้เกม การพลาดติดกันไม่ได้แปลว่าครั้งหน้าฝั่งตรงข้ามจะถูก
    ถ้าสัญญาณขัดแย้งกัน ให้เลือก neutral หรือ confidence ต่ำ (50-60){cap_note}
 6. reasons = หลักฐานที่ "สนับสนุน" bias ที่เลือก (2-3 ข้อ), risks = หลักฐานที่ "ค้าน" bias นั้น (1-2 ข้อ) อ้างตัวเลขจาก tickers[SYM] เสมอ
 7. events: earnings_date / trading_days_to_earnings = วันประกาศงบครั้งถัดไป ถ้าอยู่ภายใน horizon ที่เลือก ราคาอาจกระโดดได้ทั้งสองทาง
@@ -1347,6 +1353,8 @@ def main():
                     "target_date": add_trading_days(expected_asof, h_days, holidays),
                     "earnings_in_window": in_window,
                     "headlines_n": len(ev.get("headlines") or []),
+                    "repeat_after_misses": (lambda ms: ms["n"] if ms and ms["bias"] == bias else 0)(
+                        (recent_by_ticker.get(sym) or {}).get("miss_streak")),
                     "prompt_version": f"{PROMPT_VERSION}-MicroBatch",
                     "model": used_mdl,
                     "config_version": config.get("config_version", 1),

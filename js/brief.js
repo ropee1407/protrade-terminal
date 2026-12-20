@@ -188,7 +188,10 @@ function insightBrief(data, f, tt) {
         })(),
         ev.earnings_date ? pill(`<i class="ph-fill ph-calendar-star"></i> งบ ${esc(thaiDate(ev.earnings_date))}${isNum(ev.trading_days_to_earnings) ? ` (อีก ${ev.trading_days_to_earnings} วันทำการ)` : ''}`,
             data.earnings_in_window ? 'text-amber-300 !border-amber-500/50' : 'text-slate-300') : '',
-        (() => { const e = earnMoves(ev.earnings_moves); return e ? pill(e.html, e.cls, e.title) : ''; })()
+        (() => { const e = earnMoves(ev.earnings_moves); return e ? pill(e.html, e.cls, e.title) : ''; })(),
+        (() => { const ms = missStreak(appData.history, cur); return ms && ms.n >= 3
+            ? pill(`<i class="ph-fill ph-warning"></i> AI ทาย${esc(ms.label)}พลาดติดกัน ${ms.n} ครั้ง`, 'text-amber-300 !border-amber-500/50',
+                'นับเฉพาะ call ที่รู้ผลแล้ว เรียงจากล่าสุด ดูรายการเต็มในการ์ด "AI เคยทาย" ด้านล่าง') : ''; })()
     ].join('');
     return `<div class="card brief p-5 lg:p-6">
         <div class="eyebrow">สรุป ${esc(cur)}${sec ? ` · ${esc(sec)}` : ''} · ข้อมูลปิดตลาด ${thaiDate(meta.asof)}</div>
@@ -452,6 +455,17 @@ function leaderboard() {
         </tr></thead><tbody>${body}</tbody></table></div>`;
 }
 
+// v4.63: the current run of same-direction misses on one ticker (resolved calls only, newest first). The pipeline
+// feeds the AI the same count (ticker_recent.miss_streak) so it must bring new evidence before repeating the call.
+const STREAK_BIAS = { bull: 'ขึ้น', bear: 'ลง', neutral: 'ยืนดู' };
+function missStreak(H, t) {
+    const done = (Array.isArray(H) ? H : []).filter(r => r.ticker === t && (r.outcome === 'hit' || r.outcome === 'miss'))
+        .sort((a, b) => b.date.localeCompare(a.date));
+    let n = 0;
+    for (const r of done) { if (r.outcome !== 'miss' || r.bias !== done[0].bias) break; n++; }
+    return n ? { bias: done[0].bias, n, label: STREAK_BIAS[done[0].bias] || done[0].bias } : null;
+}
+
 // v4.38: the AI's last calls on this ticker, with what happened, so its record here is visible, not just a rate.
 function tickerCalls(t, n = 8) {
     const H = (Array.isArray(appData.history) ? appData.history : []).filter(r => r.ticker === t).sort((a, b) => b.date.localeCompare(a.date)).slice(0, n);
@@ -471,6 +485,8 @@ function tickerCalls(t, n = 8) {
     }).join('');
     return `<div class="card p-5 lg:p-6"><h3 class="section-h"><i class="ph-fill ph-clock-counter-clockwise text-amber-400"></i> AI เคยทาย ${esc(t)} อย่างไร</h3>
         <p class="text-xs text-slate-400 mb-3">${H.length} ครั้งล่าสุด · ราคาเปลี่ยน = จากวันที่ทายถึงวันครบกำหนด</p>
+        ${(() => { const ms = missStreak(appData.history, t); if (!ms || ms.n < 3) return '';
+            return `<p class="text-xs text-amber-300 mb-3"><i class="ph-fill ph-warning mr-1"></i>ทาย${esc(ms.label)}พลาดติดกัน ${ms.n} ครั้งล่าสุด · ตั้งแต่ v4.63 AI เห็นสถิตินี้ก่อนทาย และต้องมีหลักฐานใหม่ถ้าจะทายทิศเดิมซ้ำ</p>`; })()}
         ${(() => { const st = viewStability(appData.history, t); if (!st) return '';
             const often = st.changes * 2 > st.gaps;
             return `<p class="text-xs ${often ? 'text-amber-300' : 'text-slate-400'} mb-3">เปลี่ยนมุมมอง ${st.changes} ครั้งใน ${st.n} รอบล่าสุด${often ? ' · เปลี่ยนบ่อย มุมมองรายวันของตัวนี้จึงควรให้น้ำหนักน้อย' : ''}</p>`; })()}
