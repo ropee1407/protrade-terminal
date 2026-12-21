@@ -157,6 +157,7 @@ function setTab(t) {
     if (t === 'score') renderScore();
     if (t === 'research') renderResearch();
     if (t === 'value') renderValue();
+    if (t === 'screen') { initScreener(); renderScreener(); }
     window.dispatchEvent(new Event('resize'));
 }
 $('#tabs').onclick = e => { const b = e.target.closest('button'); if (b) setTab(b.dataset.t); };

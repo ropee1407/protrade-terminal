@@ -1,0 +1,1200 @@
+{
+ "note": "Screener universe: Nasdaq-100 plus S&P 100 members (GOOG dropped, GOOGL kept), GICS sectors. Rules only, no AI. Index members change: rebuild by hand from the Wikipedia lists a few times a year.",
+ "as_of": "2026-12-21",
+ "sources": [
+  "Nasdaq-100",
+  "S&P 100"
+ ],
+ "tickers": {
+  "AAPL": {
+   "name": "Apple Inc.",
+   "sector": "Information Technology",
+   "in": [
+    "NDX",
+    "SP100"
+   ]
+  },
+  "ABBV": {
+   "name": "AbbVie",
+   "sector": "Health Care",
+   "in": [
+    "SP100"
+   ]
+  },
+  "ABNB": {
+   "name": "Airbnb",
+   "sector": "Consumer Discretionary",
+   "in": [
+    "NDX"
+   ]
+  },
+  "ABT": {
+   "name": "Abbott Laboratories",
+   "sector": "Health Care",
+   "in": [
+    "SP100"
+   ]
+  },
+  "ACN": {
+   "name": "Accenture",
+   "sector": "Information Technology",
+   "in": [
+    "SP100"
+   ]
+  },
+  "ADBE": {
+   "name": "Adobe Inc.",
+   "sector": "Information Technology",
+   "in": [
+    "NDX",
+    "SP100"
+   ]
+  },
+  "ADI": {
+   "name": "Analog Devices",
+   "sector": "Information Technology",
+   "in": [
+    "NDX"
+   ]
+  },
+  "ADP": {
+   "name": "Automatic Data Processing",
+   "sector": "Industrials",
+   "in": [
+    "NDX"
+   ]
+  },
+  "ADSK": {
+   "name": "Autodesk",
+   "sector": "Information Technology",
+   "in": [
+    "NDX"
+   ]
+  },
+  "AEP": {
+   "name": "American Electric Power",
+   "sector": "Utilities",
+   "in": [
+    "NDX"
+   ]
+  },
+  "ALAB": {
+   "name": "Astera Labs",
+   "sector": "Information Technology",
+   "in": [
+    "NDX"
+   ]
+  },
+  "AMAT": {
+   "name": "Applied Materials",
+   "sector": "Information Technology",
+   "in": [
+    "NDX",
+    "SP100"
+   ]
+  },
+  "AMD": {
+   "name": "Advanced Micro Devices",
+   "sector": "Information Technology",
+   "in": [
+    "NDX",
+    "SP100"
+   ]
+  },
+  "AMGN": {
+   "name": "Amgen",
+   "sector": "Health Care",
+   "in": [
+    "NDX",
+    "SP100"
+   ]
+  },
+  "AMT": {
+   "name": "American Tower",
+   "sector": "Real Estate",
+   "in": [
+    "SP100"
+   ]
+  },
+  "AMZN": {
+   "name": "Amazon",
+   "sector": "Consumer Discretionary",
+   "in": [
+    "NDX",
+    "SP100"
+   ]
+  },
+  "ANET": {
+   "name": "Arista Networks",
+   "sector": "Information Technology",
+   "in": [
+    "SP100"
+   ]
+  },
+  "ANT": {
+   "name": "Anthropic",
+   "sector": "Information Technology",
+   "in": [
+    "NDX"
+   ]
+  },
+  "APP": {
+   "name": "AppLovin",
+   "sector": "Communication Services",
+   "in": [
+    "NDX"
+   ]
+  },
+  "ARM": {
+   "name": "Arm Holdings",
+   "sector": "Information Technology",
+   "in": [
+    "NDX"
+   ]
+  },
+  "ASML": {
+   "name": "ASML Holding",
+   "sector": "Information Technology",
+   "in": [
+    "NDX"
+   ]
+  },
+  "AVGO": {
+   "name": "Broadcom",
+   "sector": "Information Technology",
+   "in": [
+    "NDX",
+    "SP100"
+   ]
+  },
+  "AXON": {
+   "name": "Axon Enterprise",
+   "sector": "Industrials",
+   "in": [
+    "NDX"
+   ]
+  },
+  "AXP": {
+   "name": "American Express",
+   "sector": "Financials",
+   "in": [
+    "SP100"
+   ]
+  },
+  "BA": {
+   "name": "Boeing",
+   "sector": "Industrials",
+   "in": [
+    "SP100"
+   ]
+  },
+  "BAC": {
+   "name": "Bank of America",
+   "sector": "Financials",
+   "in": [
+    "SP100"
+   ]
+  },
+  "BKNG": {
+   "name": "Booking Holdings",
+   "sector": "Consumer Discretionary",
+   "in": [
+    "NDX",
+    "SP100"
+   ]
+  },
+  "BKR": {
+   "name": "Baker Hughes",
+   "sector": "Energy",
+   "in": [
+    "NDX"
+   ]
+  },
+  "BLK": {
+   "name": "BlackRock",
+   "sector": "Financials",
+   "in": [
+    "SP100"
+   ]
+  },
+  "BMY": {
+   "name": "Bristol Myers Squibb",
+   "sector": "Health Care",
+   "in": [
+    "SP100"
+   ]
+  },
+  "BNY": {
+   "name": "BNY Mellon",
+   "sector": "Financials",
+   "in": [
+    "SP100"
+   ]
+  },
+  "BRK-B": {
+   "name": "Berkshire Hathaway (Class B)",
+   "sector": "Financials",
+   "in": [
+    "SP100"
+   ]
+  },
+  "C": {
+   "name": "Citigroup",
+   "sector": "Financials",
+   "in": [
+    "SP100"
+   ]
+  },
+  "CAT": {
+   "name": "Caterpillar Inc.",
+   "sector": "Industrials",
+   "in": [
+    "SP100"
+   ]
+  },
+  "CCEP": {
+   "name": "Coca-Cola Europacific Partners",
+   "sector": "Consumer Staples",
+   "in": [
+    "NDX"
+   ]
+  },
+  "CDNS": {
+   "name": "Cadence Design Systems",
+   "sector": "Information Technology",
+   "in": [
+    "NDX"
+   ]
+  },
+  "CEG": {
+   "name": "Constellation Energy",
+   "sector": "Utilities",
+   "in": [
+    "NDX"
+   ]
+  },
+  "CMCSA": {
+   "name": "Comcast",
+   "sector": "Communication Services",
+   "in": [
+    "NDX",
+    "SP100"
+   ]
+  },
+  "COF": {
+   "name": "Capital One",
+   "sector": "Financials",
+   "in": [
+    "SP100"
+   ]
+  },
+  "COP": {
+   "name": "ConocoPhillips",
+   "sector": "Energy",
+   "in": [
+    "SP100"
+   ]
+  },
+  "COST": {
+   "name": "Costco",
+   "sector": "Consumer Staples",
+   "in": [
+    "NDX",
+    "SP100"
+   ]
+  },
+  "CPRT": {
+   "name": "Copart",
+   "sector": "Industrials",
+   "in": [
+    "NDX"
+   ]
+  },
+  "CRM": {
+   "name": "Salesforce",
+   "sector": "Information Technology",
+   "in": [
+    "SP100"
+   ]
+  },
+  "CRWD": {
+   "name": "CrowdStrike",
+   "sector": "Information Technology",
+   "in": [
+    "NDX"
+   ]
+  },
+  "CSCO": {
+   "name": "Cisco",
+   "sector": "Information Technology",
+   "in": [
+    "NDX",
+    "SP100"
+   ]
+  },
+  "CSX": {
+   "name": "CSX Corporation",
+   "sector": "Industrials",
+   "in": [
+    "NDX"
+   ]
+  },
+  "CTAS": {
+   "name": "Cintas",
+   "sector": "Industrials",
+   "in": [
+    "NDX"
+   ]
+  },
+  "CVS": {
+   "name": "CVS Health",
+   "sector": "Health Care",
+   "in": [
+    "SP100"
+   ]
+  },
+  "CVX": {
+   "name": "Chevron Corporation",
+   "sector": "Energy",
+   "in": [
+    "SP100"
+   ]
+  },
+  "DASH": {
+   "name": "DoorDash",
+   "sector": "Consumer Discretionary",
+   "in": [
+    "NDX"
+   ]
+  },
+  "DDOG": {
+   "name": "Datadog",
+   "sector": "Information Technology",
+   "in": [
+    "NDX"
+   ]
+  },
+  "DE": {
+   "name": "Deere & Company",
+   "sector": "Industrials",
+   "in": [
+    "SP100"
+   ]
+  },
+  "DELL": {
+   "name": "Dell Technologies",
+   "sector": "Information Technology",
+   "in": [
+    "SP100"
+   ]
+  },
+  "DHR": {
+   "name": "Danaher Corporation",
+   "sector": "Health Care",
+   "in": [
+    "SP100"
+   ]
+  },
+  "DIS": {
+   "name": "Walt Disney Company (The)",
+   "sector": "Communication Services",
+   "in": [
+    "SP100"
+   ]
+  },
+  "DUK": {
+   "name": "Duke Energy",
+   "sector": "Utilities",
+   "in": [
+    "SP100"
+   ]
+  },
+  "EMR": {
+   "name": "Emerson Electric",
+   "sector": "Industrials",
+   "in": [
+    "SP100"
+   ]
+  },
+  "EXC": {
+   "name": "Exelon",
+   "sector": "Utilities",
+   "in": [
+    "NDX"
+   ]
+  },
+  "FANG": {
+   "name": "Diamondback Energy",
+   "sector": "Energy",
+   "in": [
+    "NDX"
+   ]
+  },
+  "FAST": {
+   "name": "Fastenal",
+   "sector": "Industrials",
+   "in": [
+    "NDX"
+   ]
+  },
+  "FDX": {
+   "name": "FedEx",
+   "sector": "Industrials",
+   "in": [
+    "SP100"
+   ]
+  },
+  "FER": {
+   "name": "Ferrovial",
+   "sector": "Industrials",
+   "in": [
+    "NDX"
+   ]
+  },
+  "FTNT": {
+   "name": "Fortinet",
+   "sector": "Information Technology",
+   "in": [
+    "NDX"
+   ]
+  },
+  "GD": {
+   "name": "General Dynamics",
+   "sector": "Industrials",
+   "in": [
+    "SP100"
+   ]
+  },
+  "GE": {
+   "name": "GE Aerospace",
+   "sector": "Industrials",
+   "in": [
+    "SP100"
+   ]
+  },
+  "GEHC": {
+   "name": "GE HealthCare",
+   "sector": "Health Care",
+   "in": [
+    "NDX"
+   ]
+  },
+  "GEV": {
+   "name": "GE Vernova",
+   "sector": "Industrials",
+   "in": [
+    "SP100"
+   ]
+  },
+  "GILD": {
+   "name": "Gilead Sciences",
+   "sector": "Health Care",
+   "in": [
+    "NDX",
+    "SP100"
+   ]
+  },
+  "GM": {
+   "name": "General Motors",
+   "sector": "Consumer Discretionary",
+   "in": [
+    "NDX",
+    "SP100"
+   ]
+  },
+  "GOOGL": {
+   "name": "Alphabet Inc. (Class A)",
+   "sector": "Communication Services",
+   "in": [
+    "NDX",
+    "SP100"
+   ]
+  },
+  "GS": {
+   "name": "Goldman Sachs",
+   "sector": "Financials",
+   "in": [
+    "SP100"
+   ]
+  },
+  "HD": {
+   "name": "Home Depot",
+   "sector": "Consumer Discretionary",
+   "in": [
+    "SP100"
+   ]
+  },
+  "HLT": {
+   "name": "Hilton Worldwide",
+   "sector": "Consumer Discretionary",
+   "in": [
+    "NDX"
+   ]
+  },
+  "HON": {
+   "name": "Honeywell Technologies",
+   "sector": "Industrials",
+   "in": [
+    "NDX"
+   ]
+  },
+  "HONA": {
+   "name": "Honeywell Aerospace",
+   "sector": "Industrials",
+   "in": [
+    "NDX"
+   ]
+  },
+  "IBM": {
+   "name": "IBM",
+   "sector": "Information Technology",
+   "in": [
+    "SP100"
+   ]
+  },
+  "IDXX": {
+   "name": "Idexx Laboratories",
+   "sector": "Health Care",
+   "in": [
+    "NDX"
+   ]
+  },
+  "INTC": {
+   "name": "Intel",
+   "sector": "Information Technology",
+   "in": [
+    "NDX",
+    "SP100"
+   ]
+  },
+  "INTU": {
+   "name": "Intuit",
+   "sector": "Information Technology",
+   "in": [
+    "NDX",
+    "SP100"
+   ]
+  },
+  "ISRG": {
+   "name": "Intuitive Surgical",
+   "sector": "Health Care",
+   "in": [
+    "NDX",
+    "SP100"
+   ]
+  },
+  "JNJ": {
+   "name": "Johnson & Johnson",
+   "sector": "Health Care",
+   "in": [
+    "SP100"
+   ]
+  },
+  "JPM": {
+   "name": "JPMorgan Chase",
+   "sector": "Financials",
+   "in": [
+    "SP100"
+   ]
+  },
+  "KDP": {
+   "name": "Keurig Dr Pepper",
+   "sector": "Consumer Staples",
+   "in": [
+    "NDX"
+   ]
+  },
+  "KLAC": {
+   "name": "KLA Corporation",
+   "sector": "Information Technology",
+   "in": [
+    "NDX"
+   ]
+  },
+  "KMB": {
+   "name": "Kimberly-Clark",
+   "sector": "Consumer Staples",
+   "in": [
+    "NDX"
+   ]
+  },
+  "KO": {
+   "name": "Coca-Cola Company (The)",
+   "sector": "Consumer Staples",
+   "in": [
+    "SP100"
+   ]
+  },
+  "LIN": {
+   "name": "Linde plc",
+   "sector": "Materials",
+   "in": [
+    "NDX",
+    "SP100"
+   ]
+  },
+  "LITE": {
+   "name": "Lumentum",
+   "sector": "Information Technology",
+   "in": [
+    "NDX"
+   ]
+  },
+  "LLY": {
+   "name": "Eli Lilly and Company",
+   "sector": "Health Care",
+   "in": [
+    "SP100"
+   ]
+  },
+  "LMT": {
+   "name": "Lockheed Martin",
+   "sector": "Industrials",
+   "in": [
+    "SP100"
+   ]
+  },
+  "LOW": {
+   "name": "Lowe's",
+   "sector": "Consumer Discretionary",
+   "in": [
+    "SP100"
+   ]
+  },
+  "LRCX": {
+   "name": "Lam Research",
+   "sector": "Information Technology",
+   "in": [
+    "NDX",
+    "SP100"
+   ]
+  },
+  "MA": {
+   "name": "Mastercard",
+   "sector": "Financials",
+   "in": [
+    "SP100"
+   ]
+  },
+  "MAR": {
+   "name": "Marriott International",
+   "sector": "Consumer Discretionary",
+   "in": [
+    "NDX"
+   ]
+  },
+  "MCD": {
+   "name": "McDonald's",
+   "sector": "Consumer Discretionary",
+   "in": [
+    "SP100"
+   ]
+  },
+  "MDLN": {
+   "name": "Medline Inc.",
+   "sector": "Health Care",
+   "in": [
+    "NDX"
+   ]
+  },
+  "MDLZ": {
+   "name": "Mondelez International",
+   "sector": "Consumer Staples",
+   "in": [
+    "NDX",
+    "SP100"
+   ]
+  },
+  "MDT": {
+   "name": "Medtronic",
+   "sector": "Health Care",
+   "in": [
+    "SP100"
+   ]
+  },
+  "MELI": {
+   "name": "Mercado Libre",
+   "sector": "Consumer Discretionary",
+   "in": [
+    "NDX"
+   ]
+  },
+  "META": {
+   "name": "Meta Platforms",
+   "sector": "Communication Services",
+   "in": [
+    "NDX",
+    "SP100"
+   ]
+  },
+  "MMM": {
+   "name": "3M",
+   "sector": "Industrials",
+   "in": [
+    "SP100"
+   ]
+  },
+  "MNST": {
+   "name": "Monster Beverage",
+   "sector": "Consumer Staples",
+   "in": [
+    "NDX"
+   ]
+  },
+  "MO": {
+   "name": "Altria",
+   "sector": "Consumer Staples",
+   "in": [
+    "SP100"
+   ]
+  },
+  "MPWR": {
+   "name": "Monolithic Power Systems",
+   "sector": "Information Technology",
+   "in": [
+    "NDX"
+   ]
+  },
+  "MRK": {
+   "name": "Merck & Co.",
+   "sector": "Health Care",
+   "in": [
+    "SP100"
+   ]
+  },
+  "MRNA": {
+   "name": "Moderna",
+   "sector": "Health Care",
+   "in": [
+    "NDX"
+   ]
+  },
+  "MRVL": {
+   "name": "Marvell Technology",
+   "sector": "Information Technology",
+   "in": [
+    "NDX"
+   ]
+  },
+  "MS": {
+   "name": "Morgan Stanley",
+   "sector": "Financials",
+   "in": [
+    "SP100"
+   ]
+  },
+  "MSFT": {
+   "name": "Microsoft",
+   "sector": "Information Technology",
+   "in": [
+    "NDX",
+    "SP100"
+   ]
+  },
+  "MSTR": {
+   "name": "MicroStrategy",
+   "sector": "Information Technology",
+   "in": [
+    "NDX"
+   ]
+  },
+  "MU": {
+   "name": "Micron Technology",
+   "sector": "Information Technology",
+   "in": [
+    "NDX",
+    "SP100"
+   ]
+  },
+  "NBIS": {
+   "name": "Nebius Group",
+   "sector": "Information Technology",
+   "in": [
+    "NDX"
+   ]
+  },
+  "NEE": {
+   "name": "NextEra Energy",
+   "sector": "Utilities",
+   "in": [
+    "SP100"
+   ]
+  },
+  "NFLX": {
+   "name": "Netflix, Inc.",
+   "sector": "Communication Services",
+   "in": [
+    "NDX",
+    "SP100"
+   ]
+  },
+  "NOW": {
+   "name": "ServiceNow",
+   "sector": "Information Technology",
+   "in": [
+    "SP100"
+   ]
+  },
+  "NVDA": {
+   "name": "Nvidia",
+   "sector": "Information Technology",
+   "in": [
+    "NDX",
+    "SP100"
+   ]
+  },
+  "NXPI": {
+   "name": "NXP Semiconductors",
+   "sector": "Information Technology",
+   "in": [
+    "NDX"
+   ]
+  },
+  "ORCL": {
+   "name": "Oracle Corporation",
+   "sector": "Information Technology",
+   "in": [
+    "SP100"
+   ]
+  },
+  "ORLY": {
+   "name": "O'Reilly Automotive",
+   "sector": "Consumer Discretionary",
+   "in": [
+    "NDX"
+   ]
+  },
+  "PANW": {
+   "name": "Palo Alto Networks",
+   "sector": "Information Technology",
+   "in": [
+    "NDX",
+    "SP100"
+   ]
+  },
+  "PAYX": {
+   "name": "Paychex",
+   "sector": "Industrials",
+   "in": [
+    "NDX"
+   ]
+  },
+  "PCAR": {
+   "name": "Paccar",
+   "sector": "Industrials",
+   "in": [
+    "NDX"
+   ]
+  },
+  "PDD": {
+   "name": "PDD Holdings",
+   "sector": "Consumer Discretionary",
+   "in": [
+    "NDX"
+   ]
+  },
+  "PEP": {
+   "name": "PepsiCo",
+   "sector": "Consumer Staples",
+   "in": [
+    "NDX",
+    "SP100"
+   ]
+  },
+  "PFE": {
+   "name": "Pfizer",
+   "sector": "Health Care",
+   "in": [
+    "SP100"
+   ]
+  },
+  "PG": {
+   "name": "Procter & Gamble",
+   "sector": "Consumer Staples",
+   "in": [
+    "SP100"
+   ]
+  },
+  "PLTR": {
+   "name": "Palantir Technologies",
+   "sector": "Information Technology",
+   "in": [
+    "NDX",
+    "SP100"
+   ]
+  },
+  "PM": {
+   "name": "Philip Morris International",
+   "sector": "Consumer Staples",
+   "in": [
+    "SP100"
+   ]
+  },
+  "PYPL": {
+   "name": "PayPal",
+   "sector": "Financials",
+   "in": [
+    "NDX"
+   ]
+  },
+  "QCOM": {
+   "name": "Qualcomm",
+   "sector": "Information Technology",
+   "in": [
+    "NDX",
+    "SP100"
+   ]
+  },
+  "REGN": {
+   "name": "Regeneron Pharmaceuticals",
+   "sector": "Health Care",
+   "in": [
+    "NDX"
+   ]
+  },
+  "RKLB": {
+   "name": "Rocket Lab",
+   "sector": "Industrials",
+   "in": [
+    "NDX"
+   ]
+  },
+  "ROP": {
+   "name": "Roper Technologies",
+   "sector": "Information Technology",
+   "in": [
+    "NDX"
+   ]
+  },
+  "ROST": {
+   "name": "Ross Stores",
+   "sector": "Consumer Discretionary",
+   "in": [
+    "NDX"
+   ]
+  },
+  "RTX": {
+   "name": "RTX Corporation",
+   "sector": "Industrials",
+   "in": [
+    "SP100"
+   ]
+  },
+  "SBUX": {
+   "name": "Starbucks",
+   "sector": "Consumer Discretionary",
+   "in": [
+    "NDX",
+    "SP100"
+   ]
+  },
+  "SCHW": {
+   "name": "Charles Schwab Corporation",
+   "sector": "Financials",
+   "in": [
+    "SP100"
+   ]
+  },
+  "SHOP": {
+   "name": "Shopify",
+   "sector": "Information Technology",
+   "in": [
+    "NDX"
+   ]
+  },
+  "SNDK": {
+   "name": "Sandisk",
+   "sector": "Information Technology",
+   "in": [
+    "NDX",
+    "SP100"
+   ]
+  },
+  "SNPS": {
+   "name": "Synopsys",
+   "sector": "Information Technology",
+   "in": [
+    "NDX"
+   ]
+  },
+  "SO": {
+   "name": "Southern Company",
+   "sector": "Utilities",
+   "in": [
+    "SP100"
+   ]
+  },
+  "SPCX": {
+   "name": "SpaceX",
+   "sector": "Communication Services",
+   "in": [
+    "NDX"
+   ]
+  },
+  "STX": {
+   "name": "Seagate Technology",
+   "sector": "Information Technology",
+   "in": [
+    "NDX"
+   ]
+  },
+  "T": {
+   "name": "AT&T",
+   "sector": "Communication Services",
+   "in": [
+    "SP100"
+   ]
+  },
+  "TER": {
+   "name": "Teradyne",
+   "sector": "Information Technology",
+   "in": [
+    "NDX"
+   ]
+  },
+  "TMO": {
+   "name": "Thermo Fisher Scientific",
+   "sector": "Health Care",
+   "in": [
+    "SP100"
+   ]
+  },
+  "TMUS": {
+   "name": "T-Mobile US",
+   "sector": "Communication Services",
+   "in": [
+    "NDX",
+    "SP100"
+   ]
+  },
+  "TRI": {
+   "name": "Thomson Reuters",
+   "sector": "Industrials",
+   "in": [
+    "NDX"
+   ]
+  },
+  "TSLA": {
+   "name": "Tesla, Inc.",
+   "sector": "Consumer Discretionary",
+   "in": [
+    "NDX",
+    "SP100"
+   ]
+  },
+  "TTWO": {
+   "name": "Take-Two Interactive",
+   "sector": "Communication Services",
+   "in": [
+    "NDX"
+   ]
+  },
+  "TXN": {
+   "name": "Texas Instruments",
+   "sector": "Information Technology",
+   "in": [
+    "NDX",
+    "SP100"
+   ]
+  },
+  "UBER": {
+   "name": "Uber",
+   "sector": "Industrials",
+   "in": [
+    "SP100"
+   ]
+  },
+  "UNH": {
+   "name": "UnitedHealth Group",
+   "sector": "Health Care",
+   "in": [
+    "SP100"
+   ]
+  },
+  "UNP": {
+   "name": "Union Pacific Corporation",
+   "sector": "Industrials",
+   "in": [
+    "SP100"
+   ]
+  },
+  "UPS": {
+   "name": "United Parcel Service",
+   "sector": "Industrials",
+   "in": [
+    "SP100"
+   ]
+  },
+  "USB": {
+   "name": "U.S. Bancorp",
+   "sector": "Financials",
+   "in": [
+    "SP100"
+   ]
+  },
+  "V": {
+   "name": "Visa Inc.",
+   "sector": "Financials",
+   "in": [
+    "SP100"
+   ]
+  },
+  "VRTX": {
+   "name": "Vertex Pharmaceuticals",
+   "sector": "Health Care",
+   "in": [
+    "NDX"
+   ]
+  },
+  "VZ": {
+   "name": "Verizon",
+   "sector": "Communication Services",
+   "in": [
+    "SP100"
+   ]
+  },
+  "WDAY": {
+   "name": "Workday, Inc.",
+   "sector": "Information Technology",
+   "in": [
+    "NDX"
+   ]
+  },
+  "WDC": {
+   "name": "Western Digital",
+   "sector": "Information Technology",
+   "in": [
+    "NDX"
+   ]
+  },
+  "WFC": {
+   "name": "Wells Fargo",
+   "sector": "Financials",
+   "in": [
+    "SP100"
+   ]
+  },
+  "WMT": {
+   "name": "Walmart",
+   "sector": "Consumer Staples",
+   "in": [
+    "NDX",
+    "SP100"
+   ]
+  },
+  "XEL": {
+   "name": "Xcel Energy",
+   "sector": "Utilities",
+   "in": [
+    "NDX"
+   ]
+  },
+  "XOM": {
+   "name": "ExxonMobil",
+   "sector": "Energy",
+   "in": [
+    "SP100"
+   ]
+  }
+ }
+}

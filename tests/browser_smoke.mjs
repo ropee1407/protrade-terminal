@@ -156,6 +156,15 @@ try {
               || altView({ alt_funded: { base: 10, growth_capex_ps: 0 } }) !== '') out.push('altView'); }
         { if (yearsToTell(4.2) !== 18 || yearsToTell(14.1) !== 199 || yearsToTell(0) !== null || yearsToTell(null) !== null
             || Math.abs(luckBand(9.3, 252) - 18.6) > 1e-9 || Math.abs(luckBand(10, 63) - 10) > 1e-9 || luckBand(5, 0) !== null) out.push('yearsToTell'); }
+        { const rows = [{ s: 'AAA', name: 'Alpha', sector: 'X', in: ['NDX'], mom_12_1: 10, calm: true, trend: 'up', w: false },
+                        { s: 'BBB', name: 'Beta', sector: 'Y', in: ['SP100'], mom_12_1: 50, calm: false, trend: 'up', w: true },
+                        { s: 'CCC', name: 'Gamma', sector: 'X', in: ['NDX', 'SP100'], mom_12_1: null, calm: true, trend: 'down', w: false },
+                        { s: 'DDD', name: 'Delta', sector: 'Y', in: ['SP100'], mom_12_1: -5, calm: true, trend: 'mixed', w: false }];
+          const ids = f => screenRows(rows, f).map(r => r.s).join();
+          if (ids({ sort: 'mom_12_1', dir: -1 }) !== 'BBB,AAA,DDD,CCC' || ids({ sort: 'mom_12_1', dir: 1 }) !== 'DDD,AAA,BBB,CCC'
+            || ids({ sort: 'mom_12_1', dir: -1, calm: true }) !== 'AAA,DDD,CCC' || ids({ sort: 's', dir: 1, idx: 'NDX' }) !== 'AAA,CCC'
+            || ids({ sort: 's', dir: 1, q: 'gam' }) !== 'CCC' || ids({ sort: 's', dir: -1, sector: 'Y', up: true }) !== 'BBB'
+            || ids({ sort: 's', dir: 1, watch: true }) !== 'BBB') out.push('screenRows'); }
         if (vixLine(null) !== '' || !/16\.0 \(ปกติ\)/.test(vixLine({ close: 16, band: 'normal', pct_rank_1y: 0.4, chg_1d_pct: 1 }))) out.push('vixLine');
         const wf = withFee([0, 12], 12);
         if (!(Math.abs(wf[0] + 1) < 1e-9 && Math.abs(wf[1] - 10.88) < 1e-9 && withFee([5], 0)[0] === 5)) out.push('withFee');

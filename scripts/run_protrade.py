@@ -54,6 +54,7 @@ from schedule_gate import expected_asof as gate_expected_asof, decide as gate_de
 from events import fetch_events, earnings_reactions, earnings_in_window, apply_event_cap, EARNINGS_CONF_CAP
 from forward_test import ETF_SYMBOLS as FORWARD_ETFS, update as forward_update
 from dca_plans import FX_SYMBOL, update as dca_update
+from screener import build as build_screener
 from backtest import backtest_rules, all_days_long_trades
 from portfolio import simulate, thin, DEFAULTS as PORTFOLIO_DEFAULTS
 from valuation import build_valuation
@@ -64,7 +65,7 @@ ET = ZoneInfo("America/New_York")
 BKK = ZoneInfo("Asia/Bangkok")
 DATA_DIR = "data"
 PROMPT_VERSION = "v4.16"
-SYSTEM_VERSION = "v4.65.0-TimeToTell"
+SYSTEM_VERSION = "v4.66.0-Screener"
 PRICE_HISTORY_PERIOD = "2y"  # SMA200 + 52-week range, and ~1.7 years of rules backtest after warm-up
 
 TRACK_WINDOW_MONTHS = 12   # track record / confidence cap look back this far
@@ -80,6 +81,7 @@ OVERLOAD_RETRY_WAITS = [int(x) for x in os.getenv("OVERLOAD_RETRY_WAITS", "30,60
 GEMINI_TIMEOUT_MS = int(os.getenv("GEMINI_TIMEOUT_SECONDS", "180")) * 1000
 EVENTS_BUDGET_SECONDS = int(os.getenv("EVENTS_BUDGET_SECONDS", "240"))
 UNIVERSE_BUDGET_SECONDS = int(os.getenv("UNIVERSE_BUDGET_SECONDS", "300"))
+SCREENER_BUDGET_SECONDS = int(os.getenv("SCREENER_BUDGET_SECONDS", "240"))
 _T0 = time.monotonic()
 
 unusable_models = {}
@@ -1432,6 +1434,7 @@ def main():
         step_warning("Valuation", e)
 
     # Forward test (v4.19): fixed rule plans recorded monthly and valued only on later real closes.
+    fw_closes = {}
     try:
         fw_stocks = sorted(s for s in (watchlist_cfg.get("backtest_universe") or {}) if s not in FORWARD_ETFS)
         fw_closes = download_adjusted_closes(sorted(set(FORWARD_ETFS) | set(fw_stocks) | {FX_SYMBOL}))
@@ -1443,6 +1446,23 @@ def main():
         print("[Forward] " + ", ".join(f"{k} {v['return_pct']}% (vs SPY {v['vs_spy_pct']})" for k, v in fw_doc["summary"].items()))
     except Exception as e:
         step_warning("Forward test", e)
+
+    # Screener (v4.66): Nasdaq-100 + S&P 100 on rules only, no AI. One extra batch of adjusted closes
+    # (names the forward test already downloaded are reused); a slow or failed download never stops the run.
+    try:
+        uni_doc = load_json(f"{DATA_DIR}/screener_universe.json", None)
+        if uni_doc and uni_doc.get("tickers"):
+            have = dict(fw_closes)
+            need = sorted(s for s in set(uni_doc["tickers"]) | {"SPY"} if s not in have)
+            log_phase(f"Screener: downloading {len(need)} names (limit {SCREENER_BUDGET_SECONDS}s)...")
+            done, got = run_with_budget(lambda: download_adjusted_closes(need), SCREENER_BUDGET_SECONDS, "screener download")
+            have.update(got or {})
+            sc_doc = build_screener(uni_doc, have, expected_asof, watch=tickers_default)
+            save_json(f"{DATA_DIR}/screener.json", sc_doc)
+            print(f"[Screener] {sc_doc['priced']}/{sc_doc['count']} priced, missing {sc_doc['missing']}, "
+                  f"rule picks {sc_doc['rule']['picks']} (risk_on {sc_doc['rule']['risk_on']})")
+    except Exception as e:
+        step_warning("Screener", e)
 
     if macro_calls_used == 0 and micro_calls_used == 0:
         meta_status = "failed"
