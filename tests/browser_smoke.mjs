@@ -154,6 +154,8 @@ try {
         { const a = altView({ alt_funded: { base: 493.94, mos: -166.2, owner_earnings_ps: 14.2, growth_capex_ps: 5.6, ppe_to_sales: 0.378 } });
           if (!/493\.94/.test(a) || !/แพงกว่ามูลค่า 166%/.test(a) || !/0\.38 เท่า/.test(a) || altView({}) !== ''
               || altView({ alt_funded: { base: 10, growth_capex_ps: 0 } }) !== '') out.push('altView'); }
+        { if (yearsToTell(4.2) !== 18 || yearsToTell(14.1) !== 199 || yearsToTell(0) !== null || yearsToTell(null) !== null
+            || Math.abs(luckBand(9.3, 252) - 18.6) > 1e-9 || Math.abs(luckBand(10, 63) - 10) > 1e-9 || luckBand(5, 0) !== null) out.push('yearsToTell'); }
         if (vixLine(null) !== '' || !/16\.0 \(ปกติ\)/.test(vixLine({ close: 16, band: 'normal', pct_rank_1y: 0.4, chg_1d_pct: 1 }))) out.push('vixLine');
         const wf = withFee([0, 12], 12);
         if (!(Math.abs(wf[0] + 1) < 1e-9 && Math.abs(wf[1] - 10.88) < 1e-9 && withFee([5], 0)[0] === 5)) out.push('withFee');

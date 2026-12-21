@@ -35,6 +35,10 @@ def test_first_run_starts_every_plan_and_charges_entry_cost():
         assert abs(sum(p["rebalances"][0]["weights"].values()) - 1) < 1e-6
         assert p["curve"][0][1] == round(START_EQUITY * (1 - p["rebalances"][0]["turnover"] * COST_BPS / 1e4), 4)
     assert doc["summary"]["SPY"]["vs_spy_pct"] == 0
+    # v4.65: every plan carries its historical tracking error vs SPY (sets how long a record must run)
+    import forward_test as F
+    assert set(F.TE_PCT) == set(PLANS) and doc["plans"]["SPY"]["te_pct"] == 0.0
+    assert all(doc["plans"][k]["te_pct"] == F.TE_PCT[k] > 0 for k in PLANS if k != "SPY")
 
 
 def test_same_month_does_not_rebalance_and_follows_prices():

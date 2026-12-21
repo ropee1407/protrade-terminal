@@ -21,6 +21,12 @@ function edgeVerdict(ed) {
     return ['ยังแยกฝีมือออกจากดวงไม่ได้ (ช่วงความเชื่อมั่นคร่อม 0)', 'warn'];
 }
 
+// v4.65: how long before skill can show. A plan that truly beats SPY by `edge` % a year, whose return gap to SPY
+// swings te % a year (tracking error), needs (2 x te / edge)^2 years to reach t = 2; luckBand is the +/- gap from
+// SPY that luck alone reaches (2 sigma) after `days` trading days.
+function yearsToTell(te, edge = 2) { return isNum(te) && te > 0 && edge > 0 ? Math.round((2 * te / edge) ** 2) : null; }
+function luckBand(te, days) { return isNum(te) && te > 0 && days > 0 ? 2 * te * Math.sqrt(days / 252) : null; }
+
 function forwardLeader() {
     const fw = appData.forward;
     if (!fw || !fw.summary) return null;
@@ -434,7 +440,8 @@ function leaderboard() {
     });
     Object.entries(fs).forEach(([k, s]) => {
         if (k === 'SPY' || !isNum(s.vs_spy_pct)) return;
-        rows.push({ name: (fp[k] && fp[k].desc) || k, kind: 'ระยะยาว', from: s.from, d: s.days, vs: s.vs_spy_pct, ret: s.return_pct });
+        rows.push({ name: (fp[k] && fp[k].desc) || k, kind: 'ระยะยาว', from: s.from, d: s.days, vs: s.vs_spy_pct, ret: s.return_pct,
+                    band: luckBand((fp[k] || {}).te_pct, s.days) });
     });
     if (!rows.length) return '';
     rows.sort((a, b) => b.vs - a.vs);
@@ -445,9 +452,10 @@ function leaderboard() {
         <td class="pr-3 text-xs text-slate-400 whitespace-nowrap">${r.kind}</td>
         <td class="pr-3 text-right font-mono ${r.ret >= 0 ? 'text-emerald-400' : 'text-red-400'}">${sgn(r.ret)}</td>
         <td class="pr-3 text-right font-mono font-bold ${r.vs >= 0 ? 'text-emerald-400' : 'text-red-400'}">${sgn(r.vs)}</td>
-        <td class="text-right text-xs whitespace-nowrap ${r.d >= 120 ? 'text-slate-300' : 'text-slate-500'}">${r.d ?? '—'} วัน${r.d < 120 ? ' · ยังเร็วไป' : ''}</td></tr>`).join('');
+        <td class="text-right text-xs whitespace-nowrap ${(isNum(r.band) ? Math.abs(r.vs) > r.band : r.d >= 120) ? 'text-slate-300' : 'text-slate-500'}">${r.d ?? '—'} วัน${isNum(r.band)
+            ? (Math.abs(r.vs) > r.band ? ' · เกินระดับโชคแล้ว' : ` · โชคแกว่งได้ ±${r.band.toFixed(1)}%`) : r.d < 120 ? ' · ยังเร็วไป' : ''}</td></tr>`).join('');
     return `<div class="section-h"><i class="ph-fill ph-list-numbers text-amber-400"></i> ตารางชนะ SPY: ทุกวิธีที่ระบบติดตาม</div>
-        <p class="text-xs text-slate-400 mb-3">ตอนนี้ ${beat} จาก ${rows.length} วิธีนำ SPY ช่วงเดียวกัน · เรียงจากนำมากไปน้อย · ต่ำกว่า ~120 วันทำการ (ราว 6 เดือน) ผลยังเป็นดวงเป็นส่วนใหญ่ อย่าเพิ่งสรุป</p>
+        <p class="text-xs text-slate-400 mb-3">ตอนนี้ ${beat} จาก ${rows.length} วิธีนำ SPY ช่วงเดียวกัน · เรียงจากนำมากไปน้อย · ต่ำกว่า ~120 วันทำการ (ราว 6 เดือน) ผลยังเป็นดวงเป็นส่วนใหญ่ อย่าเพิ่งสรุป · แผนระยะยาวดูคอลัมน์สุดท้าย: ผลต่างต้องเกินช่วงที่โชคแกว่งได้ก่อนจึงจะเริ่มมีความหมาย</p>
         <div class="overflow-x-auto"><table class="w-full text-sm"><thead class="text-xs text-slate-400"><tr>
             <th class="text-left font-normal pr-2">#</th><th class="text-left font-normal pr-3">วิธี</th><th class="text-left font-normal pr-3">แบบ</th>
             <th class="text-right font-normal pr-3" title="ผลตอบแทนรวมตั้งแต่เริ่ม หักค่าธรรมเนียมแล้ว">ผลตอบแทน</th>

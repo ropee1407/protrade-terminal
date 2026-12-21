@@ -69,12 +69,14 @@ function renderForward() {
             <td class="py-2 pr-2"><span class="inline-block w-2 h-2 rounded-full mr-1" style="background:${COL[i % COL.length]}"></span><span class="text-white">${esc(k)}</span><div class="text-[10px] text-slate-500">${esc(p.desc || '')}</div><div class="text-[10px] text-slate-400 font-mono">${hold(p)}</div></td>
             <td class="text-right font-mono ${cls(s.return_pct)}">${sign(s.return_pct)}</td>
             <td class="text-right font-mono ${cls(s.vs_spy_pct)}">${k === 'SPY' ? '—' : sign(s.vs_spy_pct)}</td>
-            <td class="text-right font-mono text-slate-500 text-[10px]">${prior(p.prior_cagr_pct)}</td></tr>`;
+            <td class="text-right font-mono text-slate-500 text-[10px]">${prior(p.prior_cagr_pct)}</td>
+            <td class="text-right font-mono text-slate-300 whitespace-nowrap">${k === 'SPY' || !yearsToTell(p.te_pct) ? '—' : yearsToTell(p.te_pct) + ' ปี'}</td></tr>`;
     }).join('');
     const days = (sm.SPY && sm.SPY.days) || 0;
     o.innerHTML = head + `<p class="text-[10px] text-slate-500 mb-3">เริ่ม ${esc(fw.started)} · ถึง ${esc(fw.asof)} · ${days} วันทำการ · จัดพอร์ตใหม่ต้นเดือนจากราคาถึงสิ้นเดือนก่อน ค่าซื้อขาย ${esc(fw.cost_bps)} bps ต่อข้าง · ประวัติไม่ถูกเขียนทับ</p>
         ${equityChart(keys.map((k, i) => ({ name: k, color: COL[i % COL.length], points: fw.plans[k].curve, dash: k === 'SPY', width: k === 'SPY' ? 2.4 : 1.6 })))}
-        <div class="overflow-x-auto mt-3"><table class="w-full text-xs"><thead><tr class="text-slate-500 text-[10px]"><th class="text-left font-normal">แผน / ถืออยู่ตอนนี้</th><th class="text-right font-normal">ผลตั้งแต่เริ่ม</th><th class="text-right font-normal">เทียบ SPY</th><th class="text-right font-normal">ย้อนหลัง/ปี<br>2006–17 / 2018–26</th></tr></thead><tbody>${rows}</tbody></table></div>
+        <div class="overflow-x-auto mt-3"><table class="w-full text-xs"><thead><tr class="text-slate-500 text-[10px]"><th class="text-left font-normal">แผน / ถืออยู่ตอนนี้</th><th class="text-right font-normal">ผลตั้งแต่เริ่ม</th><th class="text-right font-normal">เทียบ SPY</th><th class="text-right font-normal">ย้อนหลัง/ปี<br>2006–17 / 2018–26</th><th class="text-right font-normal" title="ถ้าแผนนี้เก่งกว่า SPY จริงปีละ 2% ต้องเก็บผลกี่ปีจึงแยกจากโชคได้ (t = 2)">ต้องดูกี่ปี</th></tr></thead><tbody>${rows}</tbody></table></div>
+        ${keys.some(k => yearsToTell((fw.plans[k] || {}).te_pct)) ? `<p class="text-[11px] text-slate-400 mt-2"><i class="ph-fill ph-hourglass-medium text-amber-400 mr-1"></i>ต้องดูกี่ปี = ถ้าแผนนั้นเก่งกว่า SPY จริงปีละ 2% ต้องเก็บผลกี่ปีความต่างจึงจะเกินระดับที่โชคทำได้ (t = 2) คิดจากความแกว่งของผลต่างกับ SPY ช่วง 2006–2026 แผนส่วนใหญ่ต้องใช้นานกว่าช่วงลงทุนทั้งชีวิต จึงตัดสินจากผลไม่กี่เดือนหรือไม่กี่ปีไม่ได้ ซึ่งเป็นเหตุผลที่แกนหลักควรเป็น SPY ที่ค่าธรรมเนียมต่ำ</p>` : ''}
         <p class="text-[10px] ${days < 250 ? 'text-amber-400' : 'text-slate-500'} mt-3"><i class="ph ph-info mr-1"></i>${days < 250 ? `ยังไม่ถึง 1 ปี (${days}/250 วัน) ผลช่วงสั้นเป็นดวงได้มาก อย่าเพิ่งสรุปว่าแผนไหนชนะ` : 'ดูผลรวมหลายปีประกอบ ช่วงสั้นยังเป็นดวงได้'} · ตัวเลขย้อนหลังมาจากการทดสอบก่อนเริ่ม: ช่วง 2018–26 ไม่มีแผนไหนชนะ SPY · บันทึกจำลอง ไม่ใช่คำแนะนำการลงทุน</p>` + dcaSection(fw);
 }
 

@@ -18,6 +18,13 @@ START_EQUITY = 100.0
 SECTORS = ["XLK", "XLF", "XLE", "XLV", "XLY", "XLP", "XLI", "XLB", "XLU"]
 ETF_SYMBOLS = ["SPY"] + SECTORS + ["EFA", "IEF", "SHY"]
 
+# v4.65: tracking error vs SPY (std of the monthly return gap x sqrt(12), % a year), 2006-01..2026-11, these
+# plan_weights rebalanced monthly from month-end data before each rebalance (study of 2026-12-21). It sets how long
+# a record must run before skill can show: a plan that truly beats SPY by e% a year needs (2 x TE / e)^2 years
+# to reach t = 2, and after d trading days pure luck alone moves it about +/- 2 x TE x sqrt(d / 252) from SPY.
+TE_PCT = {"SPY": 0.0, "EW_SECTORS": 4.2, "LOWVOL_SECTORS": 9.3, "LOWVOL_SECTORS_TREND": 13.3,
+          "SECTOR_MOM_TREND": 12.8, "DUAL_MOMENTUM": 10.4, "STOCK_MOM_TREND": 14.1, "SPY_60_IEF_40": 6.7}
+
 # Backtest results from the 2026-12-18 protocol (design 2006-2017 / holdout 2018-2026, CAGR % a year,
 # 10 bps cost). Shown next to the forward record so the reader sees how each plan did before it was frozen.
 PRIOR = {
@@ -157,7 +164,7 @@ def update(doc, asof, closes, stocks=(), log=print):
     doc["asof"] = max(asof, doc.get("asof") or asof)
     for key, desc in PLANS.items():
         p = doc["plans"].setdefault(key, {"started": asof, "rebalances": [], "curve": []})
-        p["desc"], p["prior_cagr_pct"] = desc, PRIOR.get(key)
+        p["desc"], p["prior_cagr_pct"], p["te_pct"] = desc, PRIOR.get(key), TE_PCT.get(key)
         if p["curve"] and asof < p["curve"][-1][0]:
             continue  # an older day re-run: never rewrite history
         last = p["rebalances"][-1] if p["rebalances"] else None
