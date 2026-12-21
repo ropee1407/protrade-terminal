@@ -3,6 +3,7 @@ comes from one batch of dividend-adjusted daily closes. The pick list uses the s
 STOCK_MOM_TREND (12-1 month momentum, names above a 45%/year volatility cap left out, SPY trend filter), so the
 table shows what that rule would hold if it were set up today. Education only, not advice."""
 import math
+from datetime import date
 
 import pandas as pd
 
@@ -69,6 +70,26 @@ def spy_trend_ok(ser, asof, months=10):
     return None if len(m) < months else bool(m.iloc[-1] >= m.iloc[-months:].mean())
 
 
+def ai_adds(doc, core, asof, n=5, max_age_days=7):
+    """Up to n names for the AI layer (v4.67): the momentum rule's picks from the last screener run that are not
+    already on the watchlist, in rank order. [] when there is no screener file or it is older than max_age_days."""
+    if not doc or not doc.get("rows") or not doc.get("asof") or n <= 0:
+        return []
+    if (date.fromisoformat(asof) - date.fromisoformat(doc["asof"])).days > max_age_days:
+        return []
+    rows = {r["s"]: r for r in doc["rows"]}
+    out = []
+    for s in (doc.get("rule") or {}).get("picks") or []:
+        if s in core or s not in rows:
+            continue
+        r = rows[s]
+        out.append({"s": s, "name": r.get("name"), "sector": r.get("sector"), "ex": r.get("ex"),
+                    "mom_12_1": r.get("mom_12_1"), "mom_pct": r.get("mom_pct"), "vol_1y": r.get("vol_1y")})
+        if len(out) >= n:
+            break
+    return out
+
+
 def build(universe, closes, asof, watch=()):
     """universe: data/screener_universe.json; closes: {sym: Series}; -> data/screener.json."""
     names = universe.get("tickers") or {}
@@ -79,7 +100,7 @@ def build(universe, closes, asof, watch=()):
         if m is None:
             missing.append(s)
             continue
-        rows.append({"s": s, "name": info.get("name"), "sector": info.get("sector"), "in": info.get("in", []),
+        rows.append({"s": s, "name": info.get("name"), "sector": info.get("sector"), "in": info.get("in", []), "ex": info.get("ex"),
                      "w": s in watch, **m})
     spy = metrics(closes["SPY"], asof) if "SPY" in closes else None
     for r in rows:

@@ -22,6 +22,7 @@ class FakeYF:
     def __init__(self, asof):
         self.idx = pd.bdate_range(end=asof, periods=260)
         self.fail_batch = False
+        self.missing = set()  # symbols Yahoo has no data for
         self.calls = []
 
     def frame(self, sym):
@@ -40,7 +41,9 @@ class FakeYF:
         if isinstance(tickers, list):
             if self.fail_batch:
                 raise RuntimeError("database is locked")
-            return pd.concat({s: self.frame(s) for s in tickers}, axis=1)  # group_by='ticker' layout
+            return pd.concat({s: self.frame(s) for s in tickers if s not in self.missing}, axis=1)  # group_by='ticker' layout
+        if tickers in self.missing:
+            return pd.DataFrame()
         df = self.frame(tickers)
         if kwargs.get("multi_level_index", True):  # yfinance >= 0.2.51 default: (Price, Ticker)
             df.columns = pd.MultiIndex.from_product([df.columns, [tickers]])
@@ -117,6 +120,7 @@ def sandbox(tmp_path, monkeypatch):
     monkeypatch.setenv("GEMINI_MODEL", "model-a")
     monkeypatch.setenv("GEMINI_FALLBACK_MODELS", "model-b,model-c")
     monkeypatch.setattr(rp, "SLEEP_SECONDS", 0)
+    monkeypatch.setattr(rp, "SCREEN_ADDS", 0)  # v4.67: tests that want screener picks turn them on
     sleeps = []
     monkeypatch.setattr(rp.time, "sleep", sleeps.append)
     monkeypatch.setattr(rp, "OVERLOAD_RETRY_WAITS", [30, 60])
@@ -266,7 +270,7 @@ def test_desk_view_reaches_the_prompts(sandbox):
     assert t["SPY"]["beta_60d"] == 1.0
     assert all(isinstance(v["moves_with"], list) for v in t.values())
     meta = load("data/analysis.json")["meta"]
-    assert "today_book" in meta["book_risk"] and meta["prompt_version"] == "v4.16"
+    assert "today_book" in meta["book_risk"] and meta["prompt_version"] == "v4.17"
     assert meta["vix"] and meta["vix"]["band"] in ("calm", "normal", "elevated", "stress")
 
 
@@ -438,3 +442,22 @@ def test_bulk_download_retries_symbols_yahoo_left_empty(monkeypatch):
         raise ConnectionError("down")
     monkeypatch.setattr(rp.yf, "download", broken)
     assert rp.yf_batch(["A"], log=lambda m: None) == {}
+
+
+def test_screener_picks_join_the_ai_list_tagged_apart_and_a_missing_one_is_dropped(sandbox, monkeypatch):
+    # v4.67: up to SCREEN_ADDS rule picks not on the watchlist are analysed too; one without data is dropped
+    monkeypatch.setattr(rp, "SCREEN_ADDS", 3)
+    sandbox.yf.missing = {"ZZC"}
+    rows = [{"s": s, "name": s, "sector": "Energy", "ex": "NYSE", "mom_12_1": 40.0, "mom_pct": 99, "vol_1y": 25.0}
+            for s in ("MSFT", "ZZA", "ZZB", "ZZC")]
+    with open("data/screener.json", "w", encoding="utf-8") as f:
+        json.dump({"asof": sandbox.asof, "rule": {"picks": ["MSFT", "ZZA", "ZZB", "ZZC"]}, "rows": rows}, f)
+    rp.main()
+    a = load("data/analysis.json")
+    assert a["meta"]["status"] == "ok" and load("data/heartbeat.json")["status"] == "ok"
+    assert list(a["tickers"]) == WATCHLIST + ["ZZA", "ZZB"]
+    assert a["tickers"]["ZZA"]["from_screener"] is True and a["tickers"]["MSFT"]["from_screener"] is False
+    assert [x["s"] for x in a["meta"]["screen_adds"]] == ["ZZA", "ZZB"]
+    today = [r for r in load(f"data/history/history_{sandbox.asof[:7]}.json") if r["date"] == sandbox.asof]
+    assert {r["ticker"] for r in today if r.get("from_screener")} == {"ZZA", "ZZB"}
+    assert len(today) == len(WATCHLIST) + 2

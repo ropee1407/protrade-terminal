@@ -254,7 +254,7 @@ function renderScore() {
         (rev.risk_md ? parseMdSafe(rev.risk_md) : '<p class="text-slate-500 text-center text-sm py-4">รอรายงานความเสี่ยงของพอร์ต</p>');
 
     const tr = trackRecord(true);
-    const filtered = trackFilter.period !== 'all' || trackFilter.model !== 'all';
+    const filtered = trackFilter.period !== 'all' || trackFilter.model !== 'all' || trackFilter.src !== 'all';
     $('#tf-count').textContent = `${tr.total} calls · ${tr.resolved} มีผลแล้ว`;
     if (!tr.total) {
         const msg = filtered ? 'ไม่มี call ที่ตรงกับตัวกรองนี้' : 'รอข้อมูลประเมินผลจาก data/history/';

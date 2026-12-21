@@ -72,10 +72,13 @@ function clusteredCi(rows, h = 3, z = 1.96) {
     const half = z * Math.sqrt(dm.reduce((a, b) => a + (b - m) ** 2, 0) / (dm.length - 1) / nEff);
     return { mean, ci: [mean - half, mean + half], n: all.length, verdict: mean - half > 0 ? 'positive' : mean + half < 0 ? 'negative' : 'unclear' };
 }
-const trackFilter = { period: 'all', model: 'all' };
+const trackFilter = { period: 'all', model: 'all', src: 'all' };
 function filteredHistory(f = trackFilter) {
     let hist = Array.isArray(appData.history) ? appData.history : [];
     if (f.model !== 'all') hist = hist.filter(r => (r.model || 'ไม่ระบุ') === f.model);
+    // v4.67: calls on screener picks (from_screener) read apart from the hand-picked watchlist
+    if (f.src === 'watch') hist = hist.filter(r => !r.from_screener);
+    if (f.src === 'screen') hist = hist.filter(r => r.from_screener === true);
     if (f.period !== 'all') {
         const days = priceDays(), last = days[days.length - 1] || '';
         const from = last ? new Date(Date.parse(last) - Number(f.period) * 864e5).toISOString().slice(0, 10) : '';
@@ -93,6 +96,7 @@ function initTrackFilters() {
     sel.value = trackFilter.model;
     sel.onchange = () => { trackFilter.model = sel.value; renderScore(); };
     $('#tf-period').onchange = e => { trackFilter.period = e.target.value; renderScore(); };
+    const src = $('#tf-src'); if (src) src.onchange = e => { trackFilter.src = e.target.value; renderScore(); };
 }
 
 let _trackCache = null;
@@ -107,8 +111,8 @@ function payoffStats(v) {
 }
 
 function trackRecord(filtered = false) {
-    const f = filtered ? trackFilter : { period: 'all', model: 'all' };
-    const key = f.period + '|' + f.model;
+    const f = filtered ? trackFilter : { period: 'all', model: 'all', src: 'all' };
+    const key = f.period + '|' + f.model + '|' + (f.src || 'all');
     if (_trackCache && _trackCache.src === appData.history && _trackCache.key === key) return _trackCache.val;
     const hist = filteredHistory(f);
     const P = appData.prices || {};

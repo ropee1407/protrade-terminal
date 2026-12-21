@@ -92,6 +92,25 @@ function renderWL() {
 
         li.classList.add('group'); li.append(b, d); ul.append(li);
     });
+    // v4.67: today's screener picks the AI also analysed (they rotate daily, so they are not in the saved list)
+    const adds = ((appData.analysis && appData.analysis.meta && appData.analysis.meta.screen_adds) || []).filter(a => a && !wl.includes(a.s));
+    if (!adds.length) return;
+    const lab = document.createElement('li');
+    lab.className = 'shrink-0 flex items-center gap-1 px-2 pt-3 pb-1 text-[11px] text-slate-400 whitespace-nowrap';
+    lab.innerHTML = '<i class="ph-fill ph-funnel text-blue-400" aria-hidden="true"></i> AI จากตัวคัดกรองวันนี้';
+    ul.append(lab);
+    adds.forEach(a => {
+        const s = analysisData[a.s] || {}, on = a.s === cur;
+        const li = document.createElement('li');
+        li.className = 'shrink-0 flex items-center rounded border transition-all ' + (on ? 'bg-blue-600/10 border-blue-500/50 text-white' : 'border-transparent text-slate-400 hover:bg-slate-800');
+        const b = document.createElement('button');
+        b.className = 'flex-1 flex items-center gap-2 p-2.5 font-mono text-left outline-none';
+        b.title = `${a.name || a.s}: โมเมนตัม 12-1 ${isNum(a.mom_12_1) ? a.mom_12_1.toFixed(0) + '%' : '—'}`;
+        const dot = { bull: 'bg-emerald-500', bear: 'bg-red-500' }[s.bias] || (s.bias ? 'bg-amber-400' : 'bg-slate-700');
+        b.innerHTML = `<span class="h-2 w-2 rounded-full ${dot}"></span><span class="${on ? 'font-bold' : ''}">${esc(a.s)}</span>${s.confidence ? `<span class="text-[10px] text-slate-500 ml-auto">${s.confidence}%</span>` : ''}`;
+        b.onclick = () => pick(a.s);
+        li.append(b); ul.append(li);
+    });
 }
 
 function pick(t) {
@@ -184,7 +203,13 @@ function inj(id, name, cfg) {
 // a symbol typed as "NASDAQ:XYZ" is used as is. null = exchange unknown.
 function tvSymbol(sym) {
     if (sym.includes(':')) return sym;
-    const ex = appData.watchlist && appData.watchlist.tv_exchange && appData.watchlist.tv_exchange[sym];
+    let ex = appData.watchlist && appData.watchlist.tv_exchange && appData.watchlist.tv_exchange[sym];
+    if (!ex) {  // v4.67: screener names carry their listing exchange
+        const m = appData.analysis && appData.analysis.meta;
+        const a = ((m && m.screen_adds) || []).find(x => x && x.s === sym)
+            || ((appData.screener && appData.screener.rows) || []).find(x => x && x.s === sym);
+        ex = a && a.ex;
+    }
     return ex ? `${ex}:${sym}` : null;
 }
 

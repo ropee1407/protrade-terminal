@@ -12,35 +12,40 @@
    "in": [
     "NDX",
     "SP100"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "ABBV": {
    "name": "AbbVie",
    "sector": "Health Care",
    "in": [
     "SP100"
-   ]
+   ],
+   "ex": "NYSE"
   },
   "ABNB": {
    "name": "Airbnb",
    "sector": "Consumer Discretionary",
    "in": [
     "NDX"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "ABT": {
    "name": "Abbott Laboratories",
    "sector": "Health Care",
    "in": [
     "SP100"
-   ]
+   ],
+   "ex": "NYSE"
   },
   "ACN": {
    "name": "Accenture",
    "sector": "Information Technology",
    "in": [
     "SP100"
-   ]
+   ],
+   "ex": "NYSE"
   },
   "ADBE": {
    "name": "Adobe Inc.",
@@ -48,42 +53,48 @@
    "in": [
     "NDX",
     "SP100"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "ADI": {
    "name": "Analog Devices",
    "sector": "Information Technology",
    "in": [
     "NDX"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "ADP": {
    "name": "Automatic Data Processing",
    "sector": "Industrials",
    "in": [
     "NDX"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "ADSK": {
    "name": "Autodesk",
    "sector": "Information Technology",
    "in": [
     "NDX"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "AEP": {
    "name": "American Electric Power",
    "sector": "Utilities",
    "in": [
     "NDX"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "ALAB": {
    "name": "Astera Labs",
    "sector": "Information Technology",
    "in": [
     "NDX"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "AMAT": {
    "name": "Applied Materials",
@@ -91,7 +102,8 @@
    "in": [
     "NDX",
     "SP100"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "AMD": {
    "name": "Advanced Micro Devices",
@@ -99,7 +111,8 @@
    "in": [
     "NDX",
     "SP100"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "AMGN": {
    "name": "Amgen",
@@ -107,14 +120,16 @@
    "in": [
     "NDX",
     "SP100"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "AMT": {
    "name": "American Tower",
    "sector": "Real Estate",
    "in": [
     "SP100"
-   ]
+   ],
+   "ex": "NYSE"
   },
   "AMZN": {
    "name": "Amazon",
@@ -122,42 +137,48 @@
    "in": [
     "NDX",
     "SP100"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "ANET": {
    "name": "Arista Networks",
    "sector": "Information Technology",
    "in": [
     "SP100"
-   ]
+   ],
+   "ex": "NYSE"
   },
   "ANT": {
    "name": "Anthropic",
    "sector": "Information Technology",
    "in": [
     "NDX"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "APP": {
    "name": "AppLovin",
    "sector": "Communication Services",
    "in": [
     "NDX"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "ARM": {
    "name": "Arm Holdings",
    "sector": "Information Technology",
    "in": [
     "NDX"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "ASML": {
    "name": "ASML Holding",
    "sector": "Information Technology",
    "in": [
     "NDX"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "AVGO": {
    "name": "Broadcom",
@@ -165,35 +186,40 @@
    "in": [
     "NDX",
     "SP100"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "AXON": {
    "name": "Axon Enterprise",
    "sector": "Industrials",
    "in": [
     "NDX"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "AXP": {
    "name": "American Express",
    "sector": "Financials",
    "in": [
     "SP100"
-   ]
+   ],
+   "ex": "NYSE"
   },
   "BA": {
    "name": "Boeing",
    "sector": "Industrials",
    "in": [
     "SP100"
-   ]
+   ],
+   "ex": "NYSE"
   },
   "BAC": {
    "name": "Bank of America",
    "sector": "Financials",
    "in": [
     "SP100"
-   ]
+   ],
+   "ex": "NYSE"
   },
   "BKNG": {
    "name": "Booking Holdings",
@@ -201,77 +227,88 @@
    "in": [
     "NDX",
     "SP100"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "BKR": {
    "name": "Baker Hughes",
    "sector": "Energy",
    "in": [
     "NDX"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "BLK": {
    "name": "BlackRock",
    "sector": "Financials",
    "in": [
     "SP100"
-   ]
+   ],
+   "ex": "NYSE"
   },
   "BMY": {
    "name": "Bristol Myers Squibb",
    "sector": "Health Care",
    "in": [
     "SP100"
-   ]
+   ],
+   "ex": "NYSE"
   },
   "BNY": {
    "name": "BNY Mellon",
    "sector": "Financials",
    "in": [
     "SP100"
-   ]
+   ],
+   "ex": "NYSE"
   },
   "BRK-B": {
    "name": "Berkshire Hathaway (Class B)",
    "sector": "Financials",
    "in": [
     "SP100"
-   ]
+   ],
+   "ex": "NYSE"
   },
   "C": {
    "name": "Citigroup",
    "sector": "Financials",
    "in": [
     "SP100"
-   ]
+   ],
+   "ex": "NYSE"
   },
   "CAT": {
    "name": "Caterpillar Inc.",
    "sector": "Industrials",
    "in": [
     "SP100"
-   ]
+   ],
+   "ex": "NYSE"
   },
   "CCEP": {
    "name": "Coca-Cola Europacific Partners",
    "sector": "Consumer Staples",
    "in": [
     "NDX"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "CDNS": {
    "name": "Cadence Design Systems",
    "sector": "Information Technology",
    "in": [
     "NDX"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "CEG": {
    "name": "Constellation Energy",
    "sector": "Utilities",
    "in": [
     "NDX"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "CMCSA": {
    "name": "Comcast",
@@ -279,21 +316,24 @@
    "in": [
     "NDX",
     "SP100"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "COF": {
    "name": "Capital One",
    "sector": "Financials",
    "in": [
     "SP100"
-   ]
+   ],
+   "ex": "NYSE"
   },
   "COP": {
    "name": "ConocoPhillips",
    "sector": "Energy",
    "in": [
     "SP100"
-   ]
+   ],
+   "ex": "NYSE"
   },
   "COST": {
    "name": "Costco",
@@ -301,28 +341,32 @@
    "in": [
     "NDX",
     "SP100"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "CPRT": {
    "name": "Copart",
    "sector": "Industrials",
    "in": [
     "NDX"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "CRM": {
    "name": "Salesforce",
    "sector": "Information Technology",
    "in": [
     "SP100"
-   ]
+   ],
+   "ex": "NYSE"
   },
   "CRWD": {
    "name": "CrowdStrike",
    "sector": "Information Technology",
    "in": [
     "NDX"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "CSCO": {
    "name": "Cisco",
@@ -330,161 +374,184 @@
    "in": [
     "NDX",
     "SP100"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "CSX": {
    "name": "CSX Corporation",
    "sector": "Industrials",
    "in": [
     "NDX"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "CTAS": {
    "name": "Cintas",
    "sector": "Industrials",
    "in": [
     "NDX"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "CVS": {
    "name": "CVS Health",
    "sector": "Health Care",
    "in": [
     "SP100"
-   ]
+   ],
+   "ex": "NYSE"
   },
   "CVX": {
    "name": "Chevron Corporation",
    "sector": "Energy",
    "in": [
     "SP100"
-   ]
+   ],
+   "ex": "NYSE"
   },
   "DASH": {
    "name": "DoorDash",
    "sector": "Consumer Discretionary",
    "in": [
     "NDX"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "DDOG": {
    "name": "Datadog",
    "sector": "Information Technology",
    "in": [
     "NDX"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "DE": {
    "name": "Deere & Company",
    "sector": "Industrials",
    "in": [
     "SP100"
-   ]
+   ],
+   "ex": "NYSE"
   },
   "DELL": {
    "name": "Dell Technologies",
    "sector": "Information Technology",
    "in": [
     "SP100"
-   ]
+   ],
+   "ex": "NYSE"
   },
   "DHR": {
    "name": "Danaher Corporation",
    "sector": "Health Care",
    "in": [
     "SP100"
-   ]
+   ],
+   "ex": "NYSE"
   },
   "DIS": {
    "name": "Walt Disney Company (The)",
    "sector": "Communication Services",
    "in": [
     "SP100"
-   ]
+   ],
+   "ex": "NYSE"
   },
   "DUK": {
    "name": "Duke Energy",
    "sector": "Utilities",
    "in": [
     "SP100"
-   ]
+   ],
+   "ex": "NYSE"
   },
   "EMR": {
    "name": "Emerson Electric",
    "sector": "Industrials",
    "in": [
     "SP100"
-   ]
+   ],
+   "ex": "NYSE"
   },
   "EXC": {
    "name": "Exelon",
    "sector": "Utilities",
    "in": [
     "NDX"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "FANG": {
    "name": "Diamondback Energy",
    "sector": "Energy",
    "in": [
     "NDX"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "FAST": {
    "name": "Fastenal",
    "sector": "Industrials",
    "in": [
     "NDX"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "FDX": {
    "name": "FedEx",
    "sector": "Industrials",
    "in": [
     "SP100"
-   ]
+   ],
+   "ex": "NYSE"
   },
   "FER": {
    "name": "Ferrovial",
    "sector": "Industrials",
    "in": [
     "NDX"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "FTNT": {
    "name": "Fortinet",
    "sector": "Information Technology",
    "in": [
     "NDX"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "GD": {
    "name": "General Dynamics",
    "sector": "Industrials",
    "in": [
     "SP100"
-   ]
+   ],
+   "ex": "NYSE"
   },
   "GE": {
    "name": "GE Aerospace",
    "sector": "Industrials",
    "in": [
     "SP100"
-   ]
+   ],
+   "ex": "NYSE"
   },
   "GEHC": {
    "name": "GE HealthCare",
    "sector": "Health Care",
    "in": [
     "NDX"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "GEV": {
    "name": "GE Vernova",
    "sector": "Industrials",
    "in": [
     "SP100"
-   ]
+   ],
+   "ex": "NYSE"
   },
   "GILD": {
    "name": "Gilead Sciences",
@@ -492,7 +559,8 @@
    "in": [
     "NDX",
     "SP100"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "GM": {
    "name": "General Motors",
@@ -500,7 +568,8 @@
    "in": [
     "NDX",
     "SP100"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "GOOGL": {
    "name": "Alphabet Inc. (Class A)",
@@ -508,56 +577,64 @@
    "in": [
     "NDX",
     "SP100"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "GS": {
    "name": "Goldman Sachs",
    "sector": "Financials",
    "in": [
     "SP100"
-   ]
+   ],
+   "ex": "NYSE"
   },
   "HD": {
    "name": "Home Depot",
    "sector": "Consumer Discretionary",
    "in": [
     "SP100"
-   ]
+   ],
+   "ex": "NYSE"
   },
   "HLT": {
    "name": "Hilton Worldwide",
    "sector": "Consumer Discretionary",
    "in": [
     "NDX"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "HON": {
    "name": "Honeywell Technologies",
    "sector": "Industrials",
    "in": [
     "NDX"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "HONA": {
    "name": "Honeywell Aerospace",
    "sector": "Industrials",
    "in": [
     "NDX"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "IBM": {
    "name": "IBM",
    "sector": "Information Technology",
    "in": [
     "SP100"
-   ]
+   ],
+   "ex": "NYSE"
   },
   "IDXX": {
    "name": "Idexx Laboratories",
    "sector": "Health Care",
    "in": [
     "NDX"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "INTC": {
    "name": "Intel",
@@ -565,7 +642,8 @@
    "in": [
     "NDX",
     "SP100"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "INTU": {
    "name": "Intuit",
@@ -573,7 +651,8 @@
    "in": [
     "NDX",
     "SP100"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "ISRG": {
    "name": "Intuitive Surgical",
@@ -581,49 +660,56 @@
    "in": [
     "NDX",
     "SP100"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "JNJ": {
    "name": "Johnson & Johnson",
    "sector": "Health Care",
    "in": [
     "SP100"
-   ]
+   ],
+   "ex": "NYSE"
   },
   "JPM": {
    "name": "JPMorgan Chase",
    "sector": "Financials",
    "in": [
     "SP100"
-   ]
+   ],
+   "ex": "NYSE"
   },
   "KDP": {
    "name": "Keurig Dr Pepper",
    "sector": "Consumer Staples",
    "in": [
     "NDX"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "KLAC": {
    "name": "KLA Corporation",
    "sector": "Information Technology",
    "in": [
     "NDX"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "KMB": {
    "name": "Kimberly-Clark",
    "sector": "Consumer Staples",
    "in": [
     "NDX"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "KO": {
    "name": "Coca-Cola Company (The)",
    "sector": "Consumer Staples",
    "in": [
     "SP100"
-   ]
+   ],
+   "ex": "NYSE"
   },
   "LIN": {
    "name": "Linde plc",
@@ -631,35 +717,40 @@
    "in": [
     "NDX",
     "SP100"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "LITE": {
    "name": "Lumentum",
    "sector": "Information Technology",
    "in": [
     "NDX"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "LLY": {
    "name": "Eli Lilly and Company",
    "sector": "Health Care",
    "in": [
     "SP100"
-   ]
+   ],
+   "ex": "NYSE"
   },
   "LMT": {
    "name": "Lockheed Martin",
    "sector": "Industrials",
    "in": [
     "SP100"
-   ]
+   ],
+   "ex": "NYSE"
   },
   "LOW": {
    "name": "Lowe's",
    "sector": "Consumer Discretionary",
    "in": [
     "SP100"
-   ]
+   ],
+   "ex": "NYSE"
   },
   "LRCX": {
    "name": "Lam Research",
@@ -667,35 +758,40 @@
    "in": [
     "NDX",
     "SP100"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "MA": {
    "name": "Mastercard",
    "sector": "Financials",
    "in": [
     "SP100"
-   ]
+   ],
+   "ex": "NYSE"
   },
   "MAR": {
    "name": "Marriott International",
    "sector": "Consumer Discretionary",
    "in": [
     "NDX"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "MCD": {
    "name": "McDonald's",
    "sector": "Consumer Discretionary",
    "in": [
     "SP100"
-   ]
+   ],
+   "ex": "NYSE"
   },
   "MDLN": {
    "name": "Medline Inc.",
    "sector": "Health Care",
    "in": [
     "NDX"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "MDLZ": {
    "name": "Mondelez International",
@@ -703,21 +799,24 @@
    "in": [
     "NDX",
     "SP100"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "MDT": {
    "name": "Medtronic",
    "sector": "Health Care",
    "in": [
     "SP100"
-   ]
+   ],
+   "ex": "NYSE"
   },
   "MELI": {
    "name": "Mercado Libre",
    "sector": "Consumer Discretionary",
    "in": [
     "NDX"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "META": {
    "name": "Meta Platforms",
@@ -725,63 +824,72 @@
    "in": [
     "NDX",
     "SP100"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "MMM": {
    "name": "3M",
    "sector": "Industrials",
    "in": [
     "SP100"
-   ]
+   ],
+   "ex": "NYSE"
   },
   "MNST": {
    "name": "Monster Beverage",
    "sector": "Consumer Staples",
    "in": [
     "NDX"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "MO": {
    "name": "Altria",
    "sector": "Consumer Staples",
    "in": [
     "SP100"
-   ]
+   ],
+   "ex": "NYSE"
   },
   "MPWR": {
    "name": "Monolithic Power Systems",
    "sector": "Information Technology",
    "in": [
     "NDX"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "MRK": {
    "name": "Merck & Co.",
    "sector": "Health Care",
    "in": [
     "SP100"
-   ]
+   ],
+   "ex": "NYSE"
   },
   "MRNA": {
    "name": "Moderna",
    "sector": "Health Care",
    "in": [
     "NDX"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "MRVL": {
    "name": "Marvell Technology",
    "sector": "Information Technology",
    "in": [
     "NDX"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "MS": {
    "name": "Morgan Stanley",
    "sector": "Financials",
    "in": [
     "SP100"
-   ]
+   ],
+   "ex": "NYSE"
   },
   "MSFT": {
    "name": "Microsoft",
@@ -789,14 +897,16 @@
    "in": [
     "NDX",
     "SP100"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "MSTR": {
    "name": "MicroStrategy",
    "sector": "Information Technology",
    "in": [
     "NDX"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "MU": {
    "name": "Micron Technology",
@@ -804,21 +914,24 @@
    "in": [
     "NDX",
     "SP100"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "NBIS": {
    "name": "Nebius Group",
    "sector": "Information Technology",
    "in": [
     "NDX"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "NEE": {
    "name": "NextEra Energy",
    "sector": "Utilities",
    "in": [
     "SP100"
-   ]
+   ],
+   "ex": "NYSE"
   },
   "NFLX": {
    "name": "Netflix, Inc.",
@@ -826,14 +939,16 @@
    "in": [
     "NDX",
     "SP100"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "NOW": {
    "name": "ServiceNow",
    "sector": "Information Technology",
    "in": [
     "SP100"
-   ]
+   ],
+   "ex": "NYSE"
   },
   "NVDA": {
    "name": "Nvidia",
@@ -841,28 +956,32 @@
    "in": [
     "NDX",
     "SP100"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "NXPI": {
    "name": "NXP Semiconductors",
    "sector": "Information Technology",
    "in": [
     "NDX"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "ORCL": {
    "name": "Oracle Corporation",
    "sector": "Information Technology",
    "in": [
     "SP100"
-   ]
+   ],
+   "ex": "NYSE"
   },
   "ORLY": {
    "name": "O'Reilly Automotive",
    "sector": "Consumer Discretionary",
    "in": [
     "NDX"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "PANW": {
    "name": "Palo Alto Networks",
@@ -870,28 +989,32 @@
    "in": [
     "NDX",
     "SP100"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "PAYX": {
    "name": "Paychex",
    "sector": "Industrials",
    "in": [
     "NDX"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "PCAR": {
    "name": "Paccar",
    "sector": "Industrials",
    "in": [
     "NDX"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "PDD": {
    "name": "PDD Holdings",
    "sector": "Consumer Discretionary",
    "in": [
     "NDX"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "PEP": {
    "name": "PepsiCo",
@@ -899,21 +1022,24 @@
    "in": [
     "NDX",
     "SP100"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "PFE": {
    "name": "Pfizer",
    "sector": "Health Care",
    "in": [
     "SP100"
-   ]
+   ],
+   "ex": "NYSE"
   },
   "PG": {
    "name": "Procter & Gamble",
    "sector": "Consumer Staples",
    "in": [
     "SP100"
-   ]
+   ],
+   "ex": "NYSE"
   },
   "PLTR": {
    "name": "Palantir Technologies",
@@ -921,21 +1047,24 @@
    "in": [
     "NDX",
     "SP100"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "PM": {
    "name": "Philip Morris International",
    "sector": "Consumer Staples",
    "in": [
     "SP100"
-   ]
+   ],
+   "ex": "NYSE"
   },
   "PYPL": {
    "name": "PayPal",
    "sector": "Financials",
    "in": [
     "NDX"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "QCOM": {
    "name": "Qualcomm",
@@ -943,42 +1072,48 @@
    "in": [
     "NDX",
     "SP100"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "REGN": {
    "name": "Regeneron Pharmaceuticals",
    "sector": "Health Care",
    "in": [
     "NDX"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "RKLB": {
    "name": "Rocket Lab",
    "sector": "Industrials",
    "in": [
     "NDX"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "ROP": {
    "name": "Roper Technologies",
    "sector": "Information Technology",
    "in": [
     "NDX"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "ROST": {
    "name": "Ross Stores",
    "sector": "Consumer Discretionary",
    "in": [
     "NDX"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "RTX": {
    "name": "RTX Corporation",
    "sector": "Industrials",
    "in": [
     "SP100"
-   ]
+   ],
+   "ex": "NYSE"
   },
   "SBUX": {
    "name": "Starbucks",
@@ -986,21 +1121,24 @@
    "in": [
     "NDX",
     "SP100"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "SCHW": {
    "name": "Charles Schwab Corporation",
    "sector": "Financials",
    "in": [
     "SP100"
-   ]
+   ],
+   "ex": "NYSE"
   },
   "SHOP": {
    "name": "Shopify",
    "sector": "Information Technology",
    "in": [
     "NDX"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "SNDK": {
    "name": "Sandisk",
@@ -1008,56 +1146,64 @@
    "in": [
     "NDX",
     "SP100"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "SNPS": {
    "name": "Synopsys",
    "sector": "Information Technology",
    "in": [
     "NDX"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "SO": {
    "name": "Southern Company",
    "sector": "Utilities",
    "in": [
     "SP100"
-   ]
+   ],
+   "ex": "NYSE"
   },
   "SPCX": {
    "name": "SpaceX",
    "sector": "Communication Services",
    "in": [
     "NDX"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "STX": {
    "name": "Seagate Technology",
    "sector": "Information Technology",
    "in": [
     "NDX"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "T": {
    "name": "AT&T",
    "sector": "Communication Services",
    "in": [
     "SP100"
-   ]
+   ],
+   "ex": "NYSE"
   },
   "TER": {
    "name": "Teradyne",
    "sector": "Information Technology",
    "in": [
     "NDX"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "TMO": {
    "name": "Thermo Fisher Scientific",
    "sector": "Health Care",
    "in": [
     "SP100"
-   ]
+   ],
+   "ex": "NYSE"
   },
   "TMUS": {
    "name": "T-Mobile US",
@@ -1065,14 +1211,16 @@
    "in": [
     "NDX",
     "SP100"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "TRI": {
    "name": "Thomson Reuters",
    "sector": "Industrials",
    "in": [
     "NDX"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "TSLA": {
    "name": "Tesla, Inc.",
@@ -1080,14 +1228,16 @@
    "in": [
     "NDX",
     "SP100"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "TTWO": {
    "name": "Take-Two Interactive",
    "sector": "Communication Services",
    "in": [
     "NDX"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "TXN": {
    "name": "Texas Instruments",
@@ -1095,84 +1245,96 @@
    "in": [
     "NDX",
     "SP100"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "UBER": {
    "name": "Uber",
    "sector": "Industrials",
    "in": [
     "SP100"
-   ]
+   ],
+   "ex": "NYSE"
   },
   "UNH": {
    "name": "UnitedHealth Group",
    "sector": "Health Care",
    "in": [
     "SP100"
-   ]
+   ],
+   "ex": "NYSE"
   },
   "UNP": {
    "name": "Union Pacific Corporation",
    "sector": "Industrials",
    "in": [
     "SP100"
-   ]
+   ],
+   "ex": "NYSE"
   },
   "UPS": {
    "name": "United Parcel Service",
    "sector": "Industrials",
    "in": [
     "SP100"
-   ]
+   ],
+   "ex": "NYSE"
   },
   "USB": {
    "name": "U.S. Bancorp",
    "sector": "Financials",
    "in": [
     "SP100"
-   ]
+   ],
+   "ex": "NYSE"
   },
   "V": {
    "name": "Visa Inc.",
    "sector": "Financials",
    "in": [
     "SP100"
-   ]
+   ],
+   "ex": "NYSE"
   },
   "VRTX": {
    "name": "Vertex Pharmaceuticals",
    "sector": "Health Care",
    "in": [
     "NDX"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "VZ": {
    "name": "Verizon",
    "sector": "Communication Services",
    "in": [
     "SP100"
-   ]
+   ],
+   "ex": "NYSE"
   },
   "WDAY": {
    "name": "Workday, Inc.",
    "sector": "Information Technology",
    "in": [
     "NDX"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "WDC": {
    "name": "Western Digital",
    "sector": "Information Technology",
    "in": [
     "NDX"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "WFC": {
    "name": "Wells Fargo",
    "sector": "Financials",
    "in": [
     "SP100"
-   ]
+   ],
+   "ex": "NYSE"
   },
   "WMT": {
    "name": "Walmart",
@@ -1180,21 +1342,24 @@
    "in": [
     "NDX",
     "SP100"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "XEL": {
    "name": "Xcel Energy",
    "sector": "Utilities",
    "in": [
     "NDX"
-   ]
+   ],
+   "ex": "NASDAQ"
   },
   "XOM": {
    "name": "ExxonMobil",
    "sector": "Energy",
    "in": [
     "SP100"
-   ]
+   ],
+   "ex": "NYSE"
   }
  }
 }

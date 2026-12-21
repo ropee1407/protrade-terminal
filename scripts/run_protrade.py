@@ -54,7 +54,7 @@ from schedule_gate import expected_asof as gate_expected_asof, decide as gate_de
 from events import fetch_events, earnings_reactions, earnings_in_window, apply_event_cap, EARNINGS_CONF_CAP
 from forward_test import ETF_SYMBOLS as FORWARD_ETFS, update as forward_update
 from dca_plans import FX_SYMBOL, update as dca_update
-from screener import build as build_screener
+from screener import build as build_screener, ai_adds as screener_ai_adds
 from backtest import backtest_rules, all_days_long_trades
 from portfolio import simulate, thin, DEFAULTS as PORTFOLIO_DEFAULTS
 from valuation import build_valuation
@@ -64,8 +64,8 @@ from desk import (daily_returns as desk_returns, book as desk_book, concentratio
 ET = ZoneInfo("America/New_York")
 BKK = ZoneInfo("Asia/Bangkok")
 DATA_DIR = "data"
-PROMPT_VERSION = "v4.16"
-SYSTEM_VERSION = "v4.66.0-Screener"
+PROMPT_VERSION = "v4.17"
+SYSTEM_VERSION = "v4.67.0-ScreenerAI"
 PRICE_HISTORY_PERIOD = "2y"  # SMA200 + 52-week range, and ~1.7 years of rules backtest after warm-up
 
 TRACK_WINDOW_MONTHS = 12   # track record / confidence cap look back this far
@@ -82,6 +82,7 @@ GEMINI_TIMEOUT_MS = int(os.getenv("GEMINI_TIMEOUT_SECONDS", "180")) * 1000
 EVENTS_BUDGET_SECONDS = int(os.getenv("EVENTS_BUDGET_SECONDS", "240"))
 UNIVERSE_BUDGET_SECONDS = int(os.getenv("UNIVERSE_BUDGET_SECONDS", "300"))
 SCREENER_BUDGET_SECONDS = int(os.getenv("SCREENER_BUDGET_SECONDS", "240"))
+SCREEN_ADDS = int(os.getenv("SCREEN_ADDS", "5"))  # v4.67: screener names the AI also analyses each day
 _T0 = time.monotonic()
 
 unusable_models = {}
@@ -653,9 +654,29 @@ def main():
         save_json(f"{DATA_DIR}/heartbeat.json", heartbeat)
         sys.exit(1)
 
-    tickers_default = watchlist_cfg.get("default", [])
+    tickers_core = list(watchlist_cfg.get("default", []))
     benchmarks = watchlist_cfg.get("benchmarks", ["SPY", "QQQ"])
-    all_symbols = list(dict.fromkeys(tickers_default + benchmarks))
+    # v4.67 AI layer: the screener's top momentum names (not on the watchlist) are analysed too. They come from the
+    # last screener run, so the choice uses only closes known before this analysis. Tagged from_screener so their
+    # record reads apart; one that fails to download is dropped, never fatal.
+    screen_adds = []
+    try:
+        screen_adds = screener_ai_adds(load_json(f"{DATA_DIR}/screener.json", None), tickers_core, expected_asof, n=SCREEN_ADDS)
+    except Exception as e:
+        step_warning("Screener picks", e)
+    screen_by = {a["s"]: a for a in screen_adds}
+    for a in screen_adds:
+        watchlist_cfg.setdefault("sectors", {}).setdefault(a["s"], a.get("sector") or "Unknown")
+    tickers_default = tickers_core + [a["s"] for a in screen_adds]
+    # A name whose call still waits for its outcome keeps getting prices until it is scored (a screener pick may
+    # leave the list the next day; without its closes the call could never be decided).
+    _yms = {expected_asof[:7], (date.fromisoformat(expected_asof).replace(day=1) - timedelta(days=1)).strftime("%Y-%m")}
+    price_carry = sorted({r.get("ticker") for ym in _yms for r in (load_json(f"{DATA_DIR}/history/history_{ym}.json", []) or [])
+                          if r.get("outcome") is None and r.get("ticker")} - set(tickers_default) - set(benchmarks))
+    if screen_adds or price_carry:
+        print(f"[Screener] AI adds {[a['s'] for a in screen_adds]}; prices only for open calls {price_carry}")
+    all_symbols = list(dict.fromkeys(tickers_default + benchmarks + price_carry))
+    event_symbols = list(dict.fromkeys(tickers_default + benchmarks))
     params = config["params"]
     sr_days = int(params.get("sr_days", 10))
     inv_mult = float(params.get("invalidation_atr_mult", 0.5))
@@ -810,10 +831,16 @@ def main():
         if f and spy_ret20 is not None and f.get("ret_20d") is not None:
             f["rs_20d_vs_spy"] = round(f["ret_20d"] - spy_ret20, 2)
 
-    valid_count = sum(1 for s in tickers_default if metrics_by_ticker.get(s, {}).get("status") == "ok")
-    
-    if valid_count < len(tickers_default):
-        critical_msg = f"CRITICAL ERROR: ประมวลผลหุ้นสำเร็จเพียง {valid_count}/{len(tickers_default)} ตัว ข้อมูลไม่ครบ บังคับหยุดระบบ"
+    valid_count = sum(1 for s in tickers_core if metrics_by_ticker.get(s, {}).get("status") == "ok")
+    dropped_adds = [s for s in tickers_default if s not in tickers_core and metrics_by_ticker.get(s, {}).get("status") != "ok"]
+    if dropped_adds:
+        print(f"[Screener] dropped AI adds without data: {dropped_adds}")
+        tickers_default = [s for s in tickers_default if s not in dropped_adds]
+        screen_adds = [a for a in screen_adds if a["s"] not in dropped_adds]
+        screen_by = {a["s"]: a for a in screen_adds}
+
+    if valid_count < len(tickers_core):
+        critical_msg = f"CRITICAL ERROR: ประมวลผลหุ้นสำเร็จเพียง {valid_count}/{len(tickers_core)} ตัว ข้อมูลไม่ครบ บังคับหยุดระบบ"
         print(f"\n{critical_msg}")
         raise RuntimeError(critical_msg)
 
@@ -825,7 +852,7 @@ def main():
         # ETFs and indexes have no earnings: Yahoo answers those lookups with a 404 that only adds log noise
         funds = {s for s, sec in (watchlist_cfg.get("sectors") or {}).items() if "ETF" in sec or "Index" in sec}
         try:
-            run_with_budget(lambda: fetch_events(all_symbols, expected_asof, yf.Ticker,
+            run_with_budget(lambda: fetch_events(event_symbols, expected_asof, yf.Ticker,
                                                  lambda a, b: count_trading_days_between(a, b, holidays), out=partial,
                                                  no_earnings=funds),
                             EVENTS_BUDGET_SECONDS, "events fetch")
@@ -949,13 +976,13 @@ def main():
         print(f"  [VIX] {vix}")
     except Exception as e:
         print(f"  [Warning] VIX failed ({e})")
-    desk_rets = desk_returns(win_prices, list(dict.fromkeys(tickers_default + ["SPY"])), 60)
+    desk_rets = desk_returns(win_prices, list(dict.fromkeys(tickers_default + [r["ticker"] for r in open_calls(win_records, expected_asof)] + ["SPY"])), 60)
     open_book = desk_book([{"ticker": r["ticker"], "bias": r["bias"], "close": r["entry_close"], "atr14": r.get("atr14"),
                             "sector": sectors_map.get(r["ticker"])} for r in open_calls(win_records, expected_asof)],
                           desk_rets, tranches=int(params.get("portfolio_tranches", 3)), **book_params)
     book_risk = {
         "open_book": open_book,
-        "concentration": concentration(desk_rets, tickers_default),
+        "concentration": concentration(desk_rets, tickers_core),
         "attribution": attribution(win_records),
     }
     print(f"[Desk] open_book={ {k: v for k, v in (open_book or {}).items() if k != 'positions'} } "
@@ -965,7 +992,9 @@ def main():
     # how much the yardstick itself is worth instead of waiting weeks for live results.
     bt_summary, bt_trades = None, []
     try:
-        bt_summary, bt_trades = backtest_rules(frames_bt, horizon=3)
+        # the watchlist only: screener names change daily and would make the yardstick drift
+        frames_core = {s: f for s, f in frames_bt.items() if s in set(tickers_core) | set(benchmarks)}
+        bt_summary, bt_trades = backtest_rules(frames_core, horizon=3)
         if bt_summary:
             print(f"[Backtest] rules 3d {bt_summary['period']}: {bt_summary['rules']} vs always-bull {bt_summary['always_bull_same_days']}")
     except Exception as e:
@@ -1172,6 +1201,8 @@ def main():
                     "beta_60d": (lambda b: round(b, 2) if b is not None else None)(desk_beta(desk_rets, sym)),
                     "moves_with": moves_with(desk_rets, sym, tickers_default),
                 }
+                if sym in screen_by:
+                    batch_metrics[sym]["from_screener"] = {k: screen_by[sym].get(k) for k in ("mom_12_1", "mom_pct", "vol_1y")}
 
             micro_payload = {
                 "asof": expected_asof,
@@ -1209,6 +1240,8 @@ def main():
    ห้ามทายทิศเดิมซ้ำด้วยเหตุผลชุดเดิม ต้องมีหลักฐานใหม่ที่ต่างจากครั้งก่อนเป็นข้อแรกของ reasons ไม่อย่างนั้นเลือก neutral หรือ confidence ไม่เกิน 55
    และไม่ต้องกลับทิศเพื่อแก้เกม การพลาดติดกันไม่ได้แปลว่าครั้งหน้าฝั่งตรงข้ามจะถูก
    ถ้าสัญญาณขัดแย้งกัน ให้เลือก neutral หรือ confidence ต่ำ (50-60){cap_note}
+   from_screener = หุ้นที่ระบบคัดเข้ามาวันนี้เพราะโมเมนตัม 12-1 เดือนสูง (ไม่ได้อยู่ใน watchlist) ไม่ใช่เหตุผลให้ทาย bull:
+   โมเมนตัมเป็นผลระยะ 3-12 เดือน ไม่ได้บอกทิศ 3 วัน ให้วิเคราะห์ด้วยหลักฐานชุดเดียวกับตัวอื่น
 6. reasons = หลักฐานที่ "สนับสนุน" bias ที่เลือก (2-3 ข้อ), risks = หลักฐานที่ "ค้าน" bias นั้น (1-2 ข้อ) อ้างตัวเลขจาก tickers[SYM] เสมอ
 7. events: earnings_date / trading_days_to_earnings = วันประกาศงบครั้งถัดไป ถ้าอยู่ภายใน horizon ที่เลือก ราคาอาจกระโดดได้ทั้งสองทาง
    ให้เลือก neutral หรือ confidence ไม่เกิน {EARNINGS_CONF_CAP} (ระบบจะจำกัดให้อัตโนมัติอยู่แล้ว) และระบุใน risks
@@ -1316,6 +1349,7 @@ def main():
                     "bias": bias,
                     "bias_raw": bias_raw,
                     "guard": guard,
+                    "from_screener": sym in screen_by,
                     "confidence": conf,
                     "confidence_raw": conf_raw,
                     "confidence_calibrated": conf_cal,
@@ -1344,6 +1378,7 @@ def main():
                     "bias": bias,
                     "bias_raw": bias_raw,
                     "guard": guard,
+                    "from_screener": sym in screen_by,
                     "confidence": conf,
                     "confidence_raw": conf_raw,
                     "confidence_calibrated": conf_cal,
@@ -1488,6 +1523,7 @@ def main():
             "track_record": track_summary,
             "book_risk": book_risk,
             "vix": vix,
+            "screen_adds": screen_adds,
         },
         "market_review": macro_out,
         "tickers": ordered_final_tickers,

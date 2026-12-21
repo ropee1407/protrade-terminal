@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "scripts"))
-from screener import build, metrics, spy_trend_ok  # noqa: E402
+from screener import ai_adds, build, metrics, spy_trend_ok  # noqa: E402
 
 ROOT = os.path.join(os.path.dirname(__file__), "..")
 
@@ -64,3 +64,21 @@ def test_universe_file_is_the_two_indexes():
     assert sum("NDX" in v["in"] for v in t.values()) >= 99 and sum("SP100" in v["in"] for v in t.values()) >= 99
     assert "GOOG" not in t and "GOOGL" in t and "BRK-B" in t
     assert all(v["sector"] and v["name"] for v in t.values())
+
+
+def test_ai_adds_takes_rule_picks_not_on_the_watchlist_and_skips_stale_files():
+    doc = {"asof": "2026-12-18", "rule": {"picks": ["AAA", "MSFT", "BBB", "GONE", "CCC"]},
+           "rows": [{"s": s, "name": s.title(), "sector": "X", "ex": "NYSE", "mom_12_1": 50.0 - i, "mom_pct": 99 - i, "vol_1y": 30.0}
+                    for i, s in enumerate(["AAA", "MSFT", "BBB", "CCC"])]}
+    adds = ai_adds(doc, ["MSFT", "SPY"], "2026-12-21", n=2)
+    assert [a["s"] for a in adds] == ["AAA", "BBB"]
+    assert adds[0] == {"s": "AAA", "name": "Aaa", "sector": "X", "ex": "NYSE", "mom_12_1": 50.0, "mom_pct": 99, "vol_1y": 30.0}
+    assert [a["s"] for a in ai_adds(doc, [], "2026-12-21", n=5)] == ["AAA", "MSFT", "BBB", "CCC"]  # GONE has no row
+    assert ai_adds(doc, [], "2027-01-05") == []      # screener older than a week: no adds
+    assert ai_adds(None, [], "2026-12-21") == [] and ai_adds(doc, [], "2026-12-21", n=0) == []
+
+
+def test_universe_names_carry_a_listing_exchange():
+    u = json.load(open(os.path.join(ROOT, "data", "screener_universe.json"), encoding="utf-8"))
+    assert all(v.get("ex") in ("NASDAQ", "NYSE") for v in u["tickers"].values())
+    assert u["tickers"]["AAPL"]["ex"] == "NASDAQ" and u["tickers"]["JPM"]["ex"] == "NYSE"

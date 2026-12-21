@@ -165,6 +165,13 @@ try {
             || ids({ sort: 'mom_12_1', dir: -1, calm: true }) !== 'AAA,DDD,CCC' || ids({ sort: 's', dir: 1, idx: 'NDX' }) !== 'AAA,CCC'
             || ids({ sort: 's', dir: 1, q: 'gam' }) !== 'CCC' || ids({ sort: 's', dir: -1, sector: 'Y', up: true }) !== 'BBB'
             || ids({ sort: 's', dir: 1, watch: true }) !== 'BBB') out.push('screenRows'); }
+        { const keep = appData.history;
+          appData.history = [{ ticker: 'A', model: 'm', date: '2026-01-02' }, { ticker: 'B', model: 'm', date: '2026-01-02', from_screener: true },
+                             { ticker: 'C', model: 'm', date: '2026-01-02', from_screener: false }];
+          const ids = src => filteredHistory({ period: 'all', model: 'all', src }).map(r => r.ticker).join();
+          const bad = ids('all') !== 'A,B,C' || ids('watch') !== 'A,C' || ids('screen') !== 'B';
+          appData.history = keep;
+          if (bad) out.push('filteredHistory src'); }
         if (vixLine(null) !== '' || !/16\.0 \(ปกติ\)/.test(vixLine({ close: 16, band: 'normal', pct_rank_1y: 0.4, chg_1d_pct: 1 }))) out.push('vixLine');
         const wf = withFee([0, 12], 12);
         if (!(Math.abs(wf[0] + 1) < 1e-9 && Math.abs(wf[1] - 10.88) < 1e-9 && withFee([5], 0)[0] === 5)) out.push('withFee');
