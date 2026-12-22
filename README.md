@@ -1,4 +1,4 @@
-# ProTrade | 6-in-1 Self-Evolving Quant Terminal (GitHub Edition v4.72.0)
+# ProTrade | 6-in-1 Self-Evolving Quant Terminal (GitHub Edition v4.73.0)
 
 [![Tests](https://github.com/ropee1407/protrade-terminal/actions/workflows/tests.yml/badge.svg)](https://github.com/ropee1407/protrade-terminal/actions/workflows/tests.yml)
 
@@ -260,7 +260,7 @@ npm ci; npm run test:browser   # needs Playwright's Chromium (npx playwright ins
 | `scripts/backtest.py` | Historical test of the rules baseline (3-day horizon, vs SPY and always-bull, robustness) |
 | `scripts/forward_test.py` | Forward (live) paper test of fixed monthly rule plans vs SPY, `data/forward_test.json` (v4.19) |
 | `scripts/dca_plans.py` | Monthly-savings (DCA) plans in baht built on the forward-test plans (v4.20) |
-| `scripts/range_study.py`, `scripts/touch_study.py`, `scripts/season_study.py` | Run by hand: the 3-day price range (v4.68, reports v4.69), the chance a shown level is reached (v4.70), and calendar effects such as the Santa rally (none passed, v4.71) |
+| `scripts/range_study.py`, `scripts/touch_study.py`, `scripts/season_study.py`, `scripts/event_study.py` | Run by hand: the 3-day price range (v4.68, reports v4.69), the chance a shown level is reached (v4.70), and calendar effects such as the Santa rally (none passed, v4.71), and Fed meetings and the Christmas week (only a narrower Christmas range for single stocks passed, v4.73) |
 | `scripts/base_rate_study.py` | Run by hand: 15-year outside-view study behind `LONG_RUN`, the long/flat rules (v4.18) and `STATE_BASE_RATES` (`--states`, v4.21) |
 | `scripts/portfolio.py` → `data/portfolio.json` | Paper portfolio simulation (ATR sizing, 3 daily tranches, ticker/sector/gross caps, costs) and its risk table |
 | `scripts/desk.py` | The same desk math for the pipeline's prompts and `meta.book_risk` |

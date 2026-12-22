@@ -20,17 +20,39 @@ const RANGE_Q = [-0.815, 0.898], RANGE_Q_EARN = [-1.073, 1.174], RANGE_Q_EARN_AT
 const RANGE_TARGET = 0.8, RANGE_STUDY = 0.81, RANGE_STUDY_EARN = 0.8, EARN_MIN_N = 4;
 // A neutral call is a hit when |move| <= 0.3 x ATR x sqrt(3). Any stock on any day does that ~36% of the time.
 const NEUTRAL_CHANCE = 0.36;
+// v4.73: Christmas week is quiet (scripts/event_study.py). When 2 of the next 3 trading days fall on Dec 24-31 the usual range
+// held 89% (2012-2020) and 95% (2021-2025) of single-stock closes, so stocks get a narrower one: 81% and 87% held. Funds keep
+// the usual range: the narrow one held only 69-77% there. A neutral call then comes true by chance ~49% of the time, not 36%.
+const RANGE_Q_XMAS = [-0.626, 0.689], RANGE_STUDY_XMAS = 0.87, NEUTRAL_CHANCE_XMAS = 0.49;
+const isFund = t => /ETF|Index/.test(((appData.watchlist && appData.watchlist.sectors) || {})[t] || '');  // same rule as the pipeline
+function quietWeek(day) {
+    const d = new Date(`${day}T00:00:00Z`);
+    if (isNaN(d)) return false;
+    for (let n = 0, quiet = 0; ;) {
+        d.setUTCDate(d.getUTCDate() + 1);
+        const wd = d.getUTCDay(), dec = d.getUTCMonth() === 11 ? d.getUTCDate() : 0;
+        if (wd === 0 || wd === 6 || dec === 25 || (dec === 24 && wd === 5) || (dec === 26 && wd === 1)) continue;  // weekend, NYSE Christmas
+        if (dec >= 24) quiet++;
+        if (++n === 3) return quiet >= 2;
+    }
+}
+// How often the resolved neutral calls would have come true by chance, given when they were made
+function neutralChance(hist) {
+    const c = (hist || []).filter(r => r.bias === 'neutral' && ['hit', 'miss'].includes(r.outcome)).map(r => quietWeek(r.date) ? NEUTRAL_CHANCE_XMAS : NEUTRAL_CHANCE);
+    return c.length ? c.reduce((a, b) => a + b, 0) / c.length : NEUTRAL_CHANCE;
+}
 // v4.72: a neutral call names no direction, so its confidence is not the chance of anything (it said 57% on average, 36% came
 // true, and higher numbers were not right more often). Lists show the word instead of a percentage.
 const confTag = (bias, conf) => bias === 'neutral' ? 'กลาง' : conf ? `${conf}%` : '';
 
 // earn: null, or { move } when a report is inside the 3 days (move = average % move on past reports, null if unknown)
-function expRange(close, atr, earn = null) {
+// quiet: a single stock in Christmas week; a report ahead wins over it
+function expRange(close, atr, earn = null, quiet = false) {
     if (!isNum(close) || !isNum(atr) || close <= 0 || atr <= 0) return null;
     const s = atr / close * Math.sqrt(3);
     const known = earn && isNum(earn.move);
     const width = known ? Math.hypot(s, earn.move / 100) : s;
-    return (known ? RANGE_Q_EARN : earn ? RANGE_Q_EARN_ATR : RANGE_Q).map(q => close * Math.exp(q * width));
+    return (known ? RANGE_Q_EARN : earn ? RANGE_Q_EARN_ATR : quiet ? RANGE_Q_XMAS : RANGE_Q).map(q => close * Math.exp(q * width));
 }
 
 // Did past closes land inside the range known on the call day? 3-day calls only, every bias.
@@ -66,7 +88,7 @@ function rangeCoverage(hist) {
     let n = 0, inside = 0;
     const days = new Set(), earn = { n: 0, inside: 0 };
     (hist || []).forEach(r => {
-        const g = r.horizon === '3d' && isNum(r.outcome_close) ? expRange(r.entry_close, r.atr14, r.earnings_in_window ? { move: r.earnings_move_pct } : null) : null;
+        const g = r.horizon === '3d' && isNum(r.outcome_close) ? expRange(r.entry_close, r.atr14, r.earnings_in_window ? { move: r.earnings_move_pct } : null, quietWeek(r.date) && !isFund(r.ticker)) : null;
         if (!g) return;
         n++; days.add(r.date);
         const ok = r.outcome_close >= g[0] && r.outcome_close <= g[1];
@@ -246,7 +268,7 @@ function trackRecord(filtered = false) {
         earn,
         fair: { ai: fairOut(fair.ai), bull: fairOut(fair.bull), quant: fairOut(fair.quant) },
         payoff: Object.fromEntries(Object.entries(pay).map(([k, v]) => [k, payoffStats(v)])),
-        range: rangeCoverage(hist), stops: stopCoverage(hist),
+        range: rangeCoverage(hist), stops: stopCoverage(hist), neutralChance: neutralChance(hist),
         follows: fn ? fy / fn : null,
         followsN: fn,
         recent: resolved.slice().sort((a, b) => (b.outcome_date || b.target_date || '').localeCompare(a.outcome_date || a.target_date || '')).slice(0, 15)

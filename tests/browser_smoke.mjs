@@ -162,6 +162,16 @@ try {
           const ce = rangeCoverage([{ ...c(106), earnings_in_window: true, earnings_move_pct: 5 }, { ...c(106), earnings_in_window: true }, c(106)]);
           if (Math.abs(w[0] - 100 * Math.exp(-1.073 * s2)) > 1e-9 || Math.abs(w[1] - 100 * Math.exp(1.174 * s2)) > 1e-9 || Math.abs(u[1] - e(1.732)) > 1e-9) out.push('expRange earnings');
           if (ce.n !== 3 || ce.inside !== 2 || ce.earn.n !== 2 || ce.earn.inside !== 2) out.push('rangeCoverage earnings'); }
+        {   // v4.73 known answers: Christmas on Fri (2026), Sat (2021), Sun (2022); stocks narrower, funds and report days unchanged
+          const q = { '2026-12-21': false, '2026-12-22': true, '2026-12-29': true, '2026-12-30': false, '2021-12-22': true, '2021-12-21': false, '2022-12-21': false, '2022-12-22': true, '2026-07-01': false };
+          if (Object.entries(q).some(([d, v]) => quietWeek(d) !== v) || quietWeek(null) !== false) out.push('quietWeek');
+          const s = 0.02 * Math.sqrt(3), x = expRange(100, 2, null, true), w = expRange(100, 2, { move: 5 }, true);
+          if (Math.abs(x[0] - 100 * Math.exp(-0.626 * s)) > 1e-9 || Math.abs(x[1] - 100 * Math.exp(0.689 * s)) > 1e-9 || w[0] !== expRange(100, 2, { move: 5 })[0]) out.push('expRange Christmas');
+          const c = (t, d) => ({ ticker: t, date: d, horizon: '3d', entry_close: 100, atr14: 2, outcome_close: 102.8 });  // between the two upper ends
+          if (!isFund('SPY') || !isFund('VGT') || isFund('NVDA') || isFund('ZZZ')) out.push('isFund');
+          if (rangeCoverage([c('NVDA', '2026-12-23')]).inside !== 0 || rangeCoverage([c('SPY', '2026-12-23')]).inside !== 1 || rangeCoverage([c('NVDA', '2026-12-16')]).inside !== 1) out.push('rangeCoverage Christmas');
+          const n = (d, o = 'hit') => ({ bias: 'neutral', date: d, outcome: o });
+          if (Math.abs(neutralChance([n('2026-12-16'), n('2026-12-23', 'miss'), n('2026-12-23', null)]) - 0.425) > 1e-9 || neutralChance([]) !== 0.36) out.push('neutralChance'); }
         if (confTag('neutral', 52) !== 'กลาง' || confTag('bull', 60) !== '60%' || confTag('bear', null) !== '' || confTag(undefined, undefined) !== '') out.push('confTag');
         {   // v4.70 known answers: level 1.5 ATR away, at the close, unknown kind, report ahead with and without history
           const lg = (b, z) => 1 / (1 + Math.exp(-(b[0] + b[1] * z + b[2] * z * z))), R = [1.9771, -2.7595, 0.2638], near = (a, b) => Math.abs(a - b) < 1e-9;

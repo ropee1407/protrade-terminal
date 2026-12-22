@@ -319,7 +319,7 @@ function renderScore() {
         </div>
         ${attrBox}
         <div class="grid grid-cols-3 gap-2 sm:gap-3 mb-5">
-            ${biasBox('bull', 'Bull calls', 'text-emerald-400')}${biasBox('bear', 'Bear calls', 'text-red-400')}${biasBox('neutral', 'Neutral calls', 'text-amber-400', `สุ่มเอาก็ถูกราว ${pctTxt(NEUTRAL_CHANCE)}`)}
+            ${biasBox('bull', 'Bull calls', 'text-emerald-400')}${biasBox('bear', 'Bear calls', 'text-red-400')}${biasBox('neutral', 'Neutral calls', 'text-amber-400', `สุ่มเอาก็ถูกราว ${pctTxt(tr.neutralChance)}`)}
         </div>
         ${tr.range.n ? `<div class="p-3 rounded border border-slate-800 bg-slate-950 text-xs text-slate-400 mb-4" id="range-score"><i class="ph-fill ph-chart-bar text-blue-400 mr-1"></i> ช่วงราคา 3 วัน: ราคาจริงอยู่ในช่วง <b class="text-white">${pctTxt(tr.range.rate)}</b> จาก ${tr.range.n} ครั้ง ใน ${tr.range.days} วัน (เป้า ${pctTxt(RANGE_TARGET)})${tr.range.earn.n ? ` · เฉพาะช่วงประกาศงบ ${tr.range.earn.inside}/${tr.range.earn.n}` : ''}${tr.range.days < 60 ? ' · ยังน้อยวัน ตัวเลขแกว่งได้มาก' : ''}</div>` : ''}
         ${tr.stops.n ? `<div class="p-3 rounded border border-slate-800 bg-slate-950 text-xs text-slate-400 mb-4" id="stop-score"><i class="ph-fill ph-target text-blue-400 mr-1"></i> จุดยอมแพ้: call ที่ราคาไปถึงจริง <b class="text-white">${pctTxt(tr.stops.rate)}</b> (${tr.stops.hit}/${tr.stops.n}) ใน ${tr.stops.days} วัน · สูตรคาดไว้ ${pctTxt(tr.stops.expected)}${tr.stops.days < 60 ? ' · ข้อมูลยังน้อย' : ''}</div>` : ''}
