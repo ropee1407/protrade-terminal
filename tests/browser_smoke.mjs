@@ -151,6 +151,12 @@ try {
             { ticker: 'L', date: '2026-12-05', bias: 'neutral', outcome: null }, { ticker: 'M', date: '2026-12-05', bias: 'bear', outcome: 'hit' }];
           const s = missStreak(H, 'L');
           if (!s || s.n !== 3 || s.bias !== 'bull' || s.label !== 'ขึ้น' || missStreak(H, 'M') !== null || missStreak(H, 'Z') !== null) out.push('missStreak'); }
+        { // v4.68: 3-day range = close x exp(q x ATR/close x sqrt3), and its live coverage
+          const g = expRange(100, 2), e = x => 100 * Math.exp(x * 0.02 * Math.sqrt(3));
+          const c = (o, h = '3d') => ({ date: '2026-01-02', horizon: h, entry_close: 100, atr14: 2, outcome_close: o });
+          const v = rangeCoverage([c(100), c(102), c(110), c(90), c(100, '1d'), c(null)]);
+          if (!g || Math.abs(g[0] - e(-0.815)) > 1e-9 || Math.abs(g[1] - e(0.898)) > 1e-9 || expRange(100, null) !== null || expRange(0, 1) !== null) out.push('expRange');
+          if (v.n !== 4 || v.inside !== 2 || v.days !== 1 || rangeCoverage([]).rate !== null) out.push('rangeCoverage'); }
         { const a = altView({ alt_funded: { base: 493.94, mos: -166.2, owner_earnings_ps: 14.2, growth_capex_ps: 5.6, ppe_to_sales: 0.378 } });
           if (!/493\.94/.test(a) || !/แพงกว่ามูลค่า 166%/.test(a) || !/0\.38 เท่า/.test(a) || altView({}) !== ''
               || altView({ alt_funded: { base: 10, growth_capex_ps: 0 } }) !== '') out.push('altView'); }

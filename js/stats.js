@@ -11,6 +11,31 @@ const list = (t, a) => a && a.length ? `<h4 class="text-xs font-bold text-slate-
 const isNum = v => typeof v === 'number' && isFinite(v);
 const sgn = (v, dec = 2, unit = '%') => isNum(v) ? `${v > 0 ? '+' : ''}${v.toFixed(dec)}${unit}` : '—';
 const pctTxt = r => isNum(r) ? `${(r * 100).toFixed(0)}%` : '—';
+
+// v4.68: how far a stock usually moves in 3 trading days (scripts/range_study.py). 80% range of the 3-day log return in units
+// of ATR14/close x sqrt(3), fitted on 2012-2020; on 2021-2026 it held 79% of 73,136 closes. It says how far, not which way.
+const RANGE_Q = [-0.815, 0.898], RANGE_TARGET = 0.8, RANGE_STUDY = 0.79;
+// A neutral call is a hit when |move| <= 0.3 x ATR x sqrt(3). Any stock on any day does that ~36% of the time.
+const NEUTRAL_CHANCE = 0.36;
+
+function expRange(close, atr) {
+    if (!isNum(close) || !isNum(atr) || close <= 0 || atr <= 0) return null;
+    const s = atr / close * Math.sqrt(3);
+    return RANGE_Q.map(q => close * Math.exp(q * s));
+}
+
+// Did past closes land inside the range known on the call day? 3-day calls only, every bias.
+function rangeCoverage(hist) {
+    let n = 0, inside = 0;
+    const days = new Set();
+    (hist || []).forEach(r => {
+        const g = r.horizon === '3d' && isNum(r.outcome_close) ? expRange(r.entry_close, r.atr14) : null;
+        if (!g) return;
+        n++; days.add(r.date);
+        if (r.outcome_close >= g[0] && r.outcome_close <= g[1]) inside++;
+    });
+    return { n, inside, days: days.size, rate: n ? inside / n : null };
+}
 const heat = (v, scale = 5) => {
     if (!isNum(v) || v === 0) return '';
     const a = (Math.min(Math.abs(v) / scale, 1) * 0.35 + 0.05).toFixed(2);
@@ -182,6 +207,7 @@ function trackRecord(filtered = false) {
         earn,
         fair: { ai: fairOut(fair.ai), bull: fairOut(fair.bull), quant: fairOut(fair.quant) },
         payoff: Object.fromEntries(Object.entries(pay).map(([k, v]) => [k, payoffStats(v)])),
+        range: rangeCoverage(hist),
         follows: fn ? fy / fn : null,
         followsN: fn,
         recent: resolved.slice().sort((a, b) => (b.outcome_date || b.target_date || '').localeCompare(a.outcome_date || a.target_date || '')).slice(0, 15)

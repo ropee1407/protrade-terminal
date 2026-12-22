@@ -281,7 +281,7 @@ function renderScore() {
     const d = tr.dir;
     const beat = isNum(d.ai) && isNum(d.bull) ? d.ai - d.bull : null;
     const bb = tr.byBias;
-    const biasBox = (k, label, cls) => { const v = bb[k]; return `<div class="bg-slate-950 p-2 sm:p-3 rounded border border-slate-800"><div class="text-[10px] text-slate-500 uppercase mb-1">${label}</div><div class="${cls} font-bold text-base sm:text-lg font-mono">${v ? pctTxt(v.rate) : '—'} <span class="text-xs text-slate-500 font-normal">${v ? `(${v.hits}/${v.n})` : ''}</span></div></div>`; };
+    const biasBox = (k, label, cls, sub = '') => { const v = bb[k]; return `<div class="bg-slate-950 p-2 sm:p-3 rounded border border-slate-800"><div class="text-[10px] text-slate-500 uppercase mb-1">${label}</div><div class="${cls} font-bold text-base sm:text-lg font-mono">${v ? pctTxt(v.rate) : '—'} <span class="text-xs text-slate-500 font-normal">${v ? `(${v.hits}/${v.n})` : ''}</span></div>${sub ? `<div class="text-[10px] text-slate-500 mt-1">${sub}</div>` : ''}</div>`; };
 
     $('#score-output').innerHTML = `
         <h3 class="text-lg font-bold text-white flex items-center gap-2 mb-1"><i class="ph-fill ph-target text-emerald-500 text-xl"></i> คะแนน AI (Scorecard)</h3>
@@ -319,8 +319,9 @@ function renderScore() {
         </div>
         ${attrBox}
         <div class="grid grid-cols-3 gap-2 sm:gap-3 mb-5">
-            ${biasBox('bull', 'Bull calls', 'text-emerald-400')}${biasBox('bear', 'Bear calls', 'text-red-400')}${biasBox('neutral', 'Neutral calls', 'text-amber-400')}
+            ${biasBox('bull', 'Bull calls', 'text-emerald-400')}${biasBox('bear', 'Bear calls', 'text-red-400')}${biasBox('neutral', 'Neutral calls', 'text-amber-400', `สุ่มเอาก็ถูกราว ${pctTxt(NEUTRAL_CHANCE)}`)}
         </div>
+        ${tr.range.n ? `<div class="p-3 rounded border border-slate-800 bg-slate-950 text-xs text-slate-400 mb-4" id="range-score"><i class="ph-fill ph-chart-bar text-blue-400 mr-1"></i> ช่วงราคา 3 วัน: ราคาจริงอยู่ในช่วง <b class="text-white">${pctTxt(tr.range.rate)}</b> จาก ${tr.range.n} ครั้ง ใน ${tr.range.days} วัน (เป้า ${pctTxt(RANGE_TARGET)})${tr.range.days < 60 ? ' · ยังน้อยวัน ตัวเลขแกว่งได้มาก' : ''}</div>` : ''}
         ${payoffBox(tr.payoff)}
         ${isNum(tr.follows) ? `<div class="p-3 rounded border text-xs mb-4 ${tr.follows > 0.65 ? 'border-amber-500/40 bg-amber-500/10 text-amber-300' : 'border-slate-800 bg-slate-950 text-slate-400'}"><i class="ph-fill ph-footprints mr-1"></i> AI เลือกทิศตามแท่งเทียนวันล่าสุด <b>${pctTxt(tr.follows)}</b> ของ ${tr.followsN} calls${tr.follows > 0.65 ? ' — ไล่ตามราคาเกินไป (ระบบ v4.3 ส่งตัวเลขนี้กลับไปให้ AI ปรับตัว)' : ''}</div>` : ''}
         <div class="pt-4 border-t border-slate-800 flex flex-wrap gap-x-6 gap-y-1 text-xs text-slate-400 font-mono">
