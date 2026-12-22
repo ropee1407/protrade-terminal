@@ -74,10 +74,11 @@ function renderWL() {
             ndSpan.className = 'text-[9px] text-slate-500 ml-auto';
             ndSpan.textContent = 'ไม่มีข้อมูล';
             b.appendChild(ndSpan);
-        } else if (s && s.confidence) {
+        } else if (s && confTag(s.bias, s.confidence)) {
             const confSpan = document.createElement('span');
             confSpan.className = 'text-[10px] text-slate-500 ml-auto';
-            confSpan.textContent = `${s.confidence}%`;
+            confSpan.textContent = confTag(s.bias, s.confidence);
+            confSpan.title = s.bias === 'neutral' ? 'AI ไม่ฟันธงทิศ' : 'ความมั่นใจที่ AI ให้กับทิศนี้';
             b.appendChild(confSpan);
         }
 
@@ -107,7 +108,7 @@ function renderWL() {
         b.className = 'flex-1 flex items-center gap-2 p-2.5 font-mono text-left outline-none';
         b.title = `${a.name || a.s}: โมเมนตัม 12-1 ${isNum(a.mom_12_1) ? a.mom_12_1.toFixed(0) + '%' : '—'}`;
         const dot = { bull: 'bg-emerald-500', bear: 'bg-red-500' }[s.bias] || (s.bias ? 'bg-amber-400' : 'bg-slate-700');
-        b.innerHTML = `<span class="h-2 w-2 rounded-full ${dot}"></span><span class="${on ? 'font-bold' : ''}">${esc(a.s)}</span>${s.confidence ? `<span class="text-[10px] text-slate-500 ml-auto">${s.confidence}%</span>` : ''}`;
+        b.innerHTML = `<span class="h-2 w-2 rounded-full ${dot}"></span><span class="${on ? 'font-bold' : ''}">${esc(a.s)}</span>${confTag(s.bias, s.confidence) ? `<span class="text-[10px] text-slate-500 ml-auto">${confTag(s.bias, s.confidence)}</span>` : ''}`;
         b.onclick = () => pick(a.s);
         li.append(b); ul.append(li);
     });

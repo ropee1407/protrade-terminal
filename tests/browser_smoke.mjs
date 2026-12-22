@@ -162,6 +162,7 @@ try {
           const ce = rangeCoverage([{ ...c(106), earnings_in_window: true, earnings_move_pct: 5 }, { ...c(106), earnings_in_window: true }, c(106)]);
           if (Math.abs(w[0] - 100 * Math.exp(-1.073 * s2)) > 1e-9 || Math.abs(w[1] - 100 * Math.exp(1.174 * s2)) > 1e-9 || Math.abs(u[1] - e(1.732)) > 1e-9) out.push('expRange earnings');
           if (ce.n !== 3 || ce.inside !== 2 || ce.earn.n !== 2 || ce.earn.inside !== 2) out.push('rangeCoverage earnings'); }
+        if (confTag('neutral', 52) !== 'กลาง' || confTag('bull', 60) !== '60%' || confTag('bear', null) !== '' || confTag(undefined, undefined) !== '') out.push('confTag');
         {   // v4.70 known answers: level 1.5 ATR away, at the close, unknown kind, report ahead with and without history
           const lg = (b, z) => 1 / (1 + Math.exp(-(b[0] + b[1] * z + b[2] * z * z))), R = [1.9771, -2.7595, 0.2638], near = (a, b) => Math.abs(a - b) < 1e-9;
           const at = z => 100 * Math.exp(z * 0.02), wz = 1.5 * 0.02 / (1.31 * Math.hypot(0.02 * Math.sqrt(3), 0.05) / Math.sqrt(3));

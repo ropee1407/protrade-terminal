@@ -167,10 +167,12 @@ function insightBrief(data, f, tt) {
     const tiles = [
         kpiTile('ราคาปิด', num(data.close), `วันนี้ ${sgn(data.pct_change)} · 20 วัน ${sgn(f.ret_20d)}`,
             isNum(data.pct_change) ? (data.pct_change >= 0 ? 'good' : 'bad') : 'neutral'),
-        kpiTile('ความมั่นใจของ AI', `${data.confidence || 0}%`,
+        data.bias === 'neutral' ? kpiTile('ความมั่นใจของ AI', 'กลาง', 'AI ไม่ฟันธงทิศ ดูช่วงราคา 3 วันด้านล่างแทน', 'neutral',
+            `AI ให้คะแนนมุมมองนี้ ${data.confidence || 0}% แต่ตัวเลขของมุมมองเป็นกลางไม่ใช่โอกาสถูก จึงไม่แสดง`)
+        : kpiTile('ความมั่นใจของ AI', `${data.confidence || 0}%`,
             capped ? `AI ให้ ${data.confidence_raw}% แต่ระบบจำกัดตามผลงานจริง`
                 : isNum(data.confidence_calibrated) ? `ในอดีต ระดับนี้ทายถูกจริง ≈ ${data.confidence_calibrated}%`
-                : data.bias === 'neutral' ? 'มุมมองเป็นกลาง ไม่นับในสถิติทายทิศ' : '',
+                : '',
             'neutral', 'ความมั่นใจที่ AI ให้ หลังระบบปรับเพดานตามผลงานจริงและช่วงประกาศงบ'),
         kpiTile('ฐานสถิติ 15 ปี', sbVal, sbSub, sbTone,
             'หุ้นใหญ่ 49 ตัวที่อยู่ในสภาพเดียวกัน (เหนือ/ใต้เส้น 200 วัน และระดับ RSI) ราคาขึ้นใน 3 วันข้างหน้ากี่ % ช่วง 2012–2020 และ 2021–2026'),

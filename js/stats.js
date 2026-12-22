@@ -20,6 +20,9 @@ const RANGE_Q = [-0.815, 0.898], RANGE_Q_EARN = [-1.073, 1.174], RANGE_Q_EARN_AT
 const RANGE_TARGET = 0.8, RANGE_STUDY = 0.81, RANGE_STUDY_EARN = 0.8, EARN_MIN_N = 4;
 // A neutral call is a hit when |move| <= 0.3 x ATR x sqrt(3). Any stock on any day does that ~36% of the time.
 const NEUTRAL_CHANCE = 0.36;
+// v4.72: a neutral call names no direction, so its confidence is not the chance of anything (it said 57% on average, 36% came
+// true, and higher numbers were not right more often). Lists show the word instead of a percentage.
+const confTag = (bias, conf) => bias === 'neutral' ? 'กลาง' : conf ? `${conf}%` : '';
 
 // earn: null, or { move } when a report is inside the 3 days (move = average % move on past reports, null if unknown)
 function expRange(close, atr, earn = null) {

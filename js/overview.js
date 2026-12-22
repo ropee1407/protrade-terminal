@@ -120,7 +120,7 @@ function renderOverview() {
             <td class="px-3 py-2 text-right ${isNum(r.rs) ? (r.rs >= 0 ? 'text-emerald-400' : 'text-red-400') : 'text-slate-500'}">${sgn(r.rs, 1, 'pp')}</td>
             <td class="px-3 py-2 text-right ${isNum(r.rsi) ? (r.rsi >= 70 ? 'text-red-400' : r.rsi <= 30 ? 'text-emerald-400' : 'text-slate-300') : 'text-slate-500'}">${isNum(r.rsi) ? r.rsi.toFixed(0) : '—'}</td>
             <td class="px-3 py-2 font-sans ${rgc}">${rg}</td>
-            <td class="px-3 py-2">${chip(r.ai, isNum(r.conf) ? ` ${r.conf}%` : '')}${r.guard ? ' <i class="ph-fill ph-shield-check text-sky-400" title="AI เสนอขาลง ระบบปรับเป็นยืนดูตามสถิติ 15 ปี"></i>' : ''}</td>
+            <td class="px-3 py-2">${chip(r.ai, isNum(r.conf) && r.ai !== 'neutral' ? ` ${r.conf}%` : '')}${r.guard ? ' <i class="ph-fill ph-shield-check text-sky-400" title="AI เสนอขาลง ระบบปรับเป็นยืนดูตามสถิติ 15 ปี"></i>' : ''}</td>
             <td class="px-3 py-2">${chip(r.quant)}${agreeIcon}</td>
             <td class="px-3 py-2 text-right ${r.earnIn ? 'text-amber-400 font-bold' : isNum(r.earn) && r.earn <= 10 ? 'text-amber-300' : 'text-slate-500'}" title="${esc(r.earnDate || 'ไม่มีวันประกาศงบ (ETF หรือยังไม่ประกาศ)')}">${isNum(r.earn) ? `${r.earn} วัน${r.earnIn ? ' <i class="ph-fill ph-lightning"></i>' : ''}` : '—'}</td>
             <td class="px-3 py-2 text-right ${isNum(r.mos) ? (r.mos >= 30 ? 'text-emerald-400 font-bold' : r.mos >= 0 ? 'text-emerald-300' : 'text-red-400') : 'text-slate-500'}" title="Margin of safety จากมูลค่าที่แท้จริง (แท็บ Value)">${isNum(r.mos) ? sgn(r.mos, 0) : '—'}</td>
