@@ -65,7 +65,7 @@ ET = ZoneInfo("America/New_York")
 BKK = ZoneInfo("Asia/Bangkok")
 DATA_DIR = "data"
 PROMPT_VERSION = "v4.17"
-SYSTEM_VERSION = "v4.67.0-ScreenerAI"
+SYSTEM_VERSION = "v4.67.1-DataWait"
 PRICE_HISTORY_PERIOD = "2y"  # SMA200 + 52-week range, and ~1.7 years of rules backtest after warm-up
 
 TRACK_WINDOW_MONTHS = 12   # track record / confidence cap look back this far
@@ -417,6 +417,13 @@ def write_data_index(asof):
     return idx
 
 YF_RETRY_WAIT_SECONDS = 20
+# v4.67.1: twice (2026-12-18 01:35 and 2026-12-22 02:14 UTC, ~4.5-5 h after the close) a run failed 0/13 within
+# seconds while the next run of the same code was fine: Yahoo had no full bar yet for the close the run expected.
+# A run now checks one probe symbol first and waits a little; if the bar is still missing it ends "waiting"
+# without using up one of the gate's MAX_ATTEMPTS (three such early runs could otherwise give the day up).
+READY_PROBE = "SPY"
+READY_TRIES = int(os.getenv("READY_TRIES", "3"))
+READY_WAIT_SECONDS = int(os.getenv("READY_WAIT_SECONDS", "600"))
 
 
 def _split_batch(data, symbols):
@@ -435,6 +442,36 @@ def _split_batch(data, symbols):
             if len(df):
                 out[s] = df
     return out
+
+
+def close_published(asof, symbol=READY_PROBE):
+    """True when Yahoo already has a full daily bar (OHLC + volume, the rows Phase 1 keeps) for `asof`."""
+    try:
+        df = yf.download(symbol, period="10d", interval="1d", auto_adjust=False, progress=False,
+                         threads=False, multi_level_index=False, timeout=10)
+    except Exception as e:
+        print(f"  [Ready] {symbol} probe failed ({str(e)[:60]})")
+        return False
+    if df is None or df.empty:
+        return False
+    if isinstance(df.columns, pd.MultiIndex):
+        df.columns = df.columns.get_level_values(0)
+    cols = [c for c in ("Open", "High", "Low", "Close", "Volume") if c in df.columns]
+    df = df.dropna(subset=cols)
+    return asof in set(pd.to_datetime(df.index).strftime("%Y-%m-%d"))
+
+
+def wait_for_close(asof, tries=None, wait=None, log=print):
+    """Probe up to `tries` times, `wait` seconds apart; -> True once the close is published."""
+    tries = READY_TRIES if tries is None else tries
+    wait = READY_WAIT_SECONDS if wait is None else wait
+    for i in range(max(1, tries)):
+        if i:
+            log(f"  [Ready] no full {READY_PROBE} bar for {asof} yet; check {i + 1}/{tries} in {wait}s")
+            time.sleep(wait)
+        if close_published(asof):
+            return True
+    return False
 
 
 def yf_batch(symbols, log=print, **kw):
@@ -643,6 +680,14 @@ def main():
     if not due:
         print(f"[Phase 0] Skipped: {why}")
         return
+    if not wait_for_close(expected_asof):
+        same_day = heartbeat.get("expected_asof") == expected_asof
+        heartbeat.update({"last_checked": now_bkk_iso, "expected_asof": expected_asof, "status": "waiting",
+                          "attempts": int(heartbeat.get("attempts") or 0) if same_day else 0,
+                          "note": f"Yahoo ยังไม่มีราคาปิด {expected_asof} ({READY_PROBE}, เช็ค {READY_TRIES} ครั้ง) รอรอบถัดไป"})
+        save_json(f"{DATA_DIR}/heartbeat.json", heartbeat)
+        print(f"[Phase 0] Waiting: Yahoo has no {expected_asof} close yet; the next scheduled run tries again")
+        return
     # Record which day this attempt is for before doing anything, so a crash is counted too
     # (the gate stops hourly retries after MAX_ATTEMPTS runs that end failed/partial).
     heartbeat.update({"expected_asof": expected_asof, "attempts": next_attempt(heartbeat, expected_asof)})
@@ -750,7 +795,7 @@ def main():
             df = df[df.index <= expected_asof]
 
             if df.empty or expected_asof not in df.index:
-                print(" Failed (No data for expected date)")
+                print(f" Failed (No data for expected date; last bar {df.index[-1] if len(df) else '-'})")
                 metrics_by_ticker[sym] = {"status": "ไม่มีข้อมูล", "reason": f"ไม่พบราคาปิด ณ {expected_asof} จาก Yahoo Finance"}
                 continue
 

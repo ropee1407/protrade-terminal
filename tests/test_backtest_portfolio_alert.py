@@ -99,6 +99,7 @@ def test_always_bull_trades_and_thin():
     ("success", {"status": "ok", "warnings": ["Paper portfolio failed: division by zero"]}, "open"),
     ("success", {"status": "skipped", "warnings": ["Paper portfolio failed: division by zero"]}, "none"),
     ("success", {"status": "ok", "warnings": []}, "close"),
+    ("success", {"status": "waiting", "expected_asof": "2026-12-21"}, "none"),
     ("success", None, "none"),
 ])
 def test_alert_decision(job, hb, expected):

@@ -29,7 +29,7 @@ concurrency:
 jobs:
   run-protrade:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 70  # v4.67.1: a run may wait up to 20 min for Yahoo's close
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
@@ -79,7 +79,9 @@ jobs:
             echo "No changes to commit."
             exit 0
           fi
-          git commit -m "chore(data): autonomous ProTrade update $(date -u +'%Y-%m-%d %H:%M UTC')"
+          ST=$(python3 -c "import json;print(json.load(open('data/heartbeat.json')).get('status',''))")
+          if [ "$ST" = "waiting" ]; then MSG="chore(data): ProTrade waiting for Yahoo close"; else MSG="chore(data): autonomous ProTrade update"; fi
+          git commit -m "$MSG $(date -u +'%Y-%m-%d %H:%M UTC')"
           # Commit first, then rebase onto anything pushed meanwhile, so the push can't be rejected.
           for attempt in 1 2 3; do
             if git pull --rebase origin main && git push origin HEAD:main; then

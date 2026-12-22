@@ -45,6 +45,8 @@ def decide(job_status, heartbeat, now=None):
         return "open", f"run ok for {hb.get('expected_asof', '?')} but part of it failed: " + "; ".join(warnings)[:300]
     if status == "skipped" and warnings:  # hourly no-op runs leave that issue open without commenting
         return "none", "skipped; the last run's failed parts are still open"
+    if status == "waiting":  # v4.67.1: Yahoo had no close yet; the next run retries, nothing failed
+        return "none", f"waiting for the {hb.get('expected_asof', '?')} close"
     if status in ("ok", "skipped"):
         return "close", f"run {status} for {hb.get('expected_asof', '?')}"
     return "none", f"unknown status {status!r}"

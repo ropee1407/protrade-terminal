@@ -241,7 +241,8 @@ function evaluateBanners() {
     const overdueHrs = behind ? hoursSinceClose(firstMissing) : 0;
     const lagDays = behind ? countTradingDaysBetween(meta.asof, expectedAsof, holidays) : 0;
     const failedNote = hb && hb.status === 'failed' && hb.expected_asof === expectedAsof
-        ? ` — รอบล่าสุดล้มเหลว (${hb.attempts || 1} ครั้ง)` : '';
+        ? ` — รอบล่าสุดล้มเหลว (${hb.attempts || 1} ครั้ง)`
+        : hb && hb.status === 'waiting' && hb.expected_asof === expectedAsof ? ' — รอ Yahoo ปล่อยราคาปิด ระบบจะลองใหม่รอบถัดไป' : '';
     $('#stale-banner').classList.toggle('hidden', !(behind && overdueHrs > STALE_AFTER_HRS && overdueHrs <= STOPPED_AFTER_HRS));
     if (behind) $('#stale-msg').textContent = `ข้อมูลเก่า ${lagDays} วันทำการ (ล่าสุด ณ ${meta.asof} / คาดหวัง ${expectedAsof})${failedNote}`;
     $('#heartbeat-banner').classList.toggle('hidden', !(behind && overdueHrs > STOPPED_AFTER_HRS));

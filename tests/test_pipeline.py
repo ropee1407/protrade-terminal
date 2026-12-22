@@ -13,6 +13,7 @@ import pandas as pd
 import pytest
 
 import run_protrade as rp
+import alert
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 
@@ -461,3 +462,28 @@ def test_screener_picks_join_the_ai_list_tagged_apart_and_a_missing_one_is_dropp
     today = [r for r in load(f"data/history/history_{sandbox.asof[:7]}.json") if r["date"] == sandbox.asof]
     assert {r["ticker"] for r in today if r.get("from_screener")} == {"ZZA", "ZZB"}
     assert len(today) == len(WATCHLIST) + 2
+
+
+def test_close_not_published_yet_waits_then_ends_waiting_without_using_an_attempt(sandbox, monkeypatch):
+    # v4.67.1: Yahoo without the expected bar (2026-12-18 / 12-22 0/13 failures) -> wait, then "waiting", no alert
+    hb = load("data/heartbeat.json")
+    hb.update({"expected_asof": sandbox.asof, "attempts": 1, "status": "failed"})
+    with open("data/heartbeat.json", "w", encoding="utf-8") as f:
+        json.dump(hb, f)
+    sandbox.yf.idx = sandbox.yf.idx[:-1]  # the last close is not there yet
+    before = os.path.getmtime("data/analysis.json")
+    rp.main()
+    hb = load("data/heartbeat.json")
+    assert hb["status"] == "waiting" and hb["attempts"] == 1 and sandbox.asof in hb["note"]
+    assert sandbox.sleeps == [rp.READY_WAIT_SECONDS] * (rp.READY_TRIES - 1)
+    assert os.path.getmtime("data/analysis.json") == before
+    assert alert.decide("success", hb)[0] == "none"
+
+
+def test_close_published_reads_only_full_bars(monkeypatch):
+    idx = pd.to_datetime(["2026-12-18", "2026-12-21"])
+    df = pd.DataFrame({"Open": [1.0, 1.0], "High": 1.0, "Low": 1.0, "Close": 1.0, "Volume": [5.0, np.nan]}, index=idx)
+    monkeypatch.setattr(rp.yf, "download", lambda *a, **k: df)
+    assert rp.close_published("2026-12-18") and not rp.close_published("2026-12-21")
+    monkeypatch.setattr(rp.yf, "download", lambda *a, **k: (_ for _ in ()).throw(ConnectionError("down")))
+    assert not rp.close_published("2026-12-18")
