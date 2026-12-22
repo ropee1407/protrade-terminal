@@ -100,7 +100,8 @@ class FakeGemini:
             def generate_content(self, model, contents, config):
                 payload = json.loads(contents)
                 schema = getattr(config, "response_json_schema", None)
-                outer.calls.append({"model": model, "schema": schema, "kind": "micro" if "tickers" in payload else "macro"})
+                outer.calls.append({"model": model, "schema": schema, "kind": "micro" if "tickers" in payload else "macro",
+                                    "system": str(getattr(config, "system_instruction", ""))})
                 out = outer.responder(model, schema is not None, payload)
                 text = json.dumps(out, ensure_ascii=False)
                 if schema is None:
@@ -204,6 +205,10 @@ def test_happy_path(sandbox):
     assert hist["NVDA"]["earnings_move_pct"] == (em.get("avg_abs_move_pct") if (em.get("n") or 0) >= 4 else None)
     assert all(r["earnings_move_pct"] is None for s, r in hist.items() if s != "NVDA")
 
+    # v4.71: both prompts carry the seasonality rule, filled in (no leftover placeholder)
+    assert {c["kind"] for c in sandbox.gem.calls} == {"macro", "micro"}
+    assert all(rp.SEASON_RULE in c["system"] and "SEASON_RULE" not in c["system"] for c in sandbox.gem.calls)
+
     # every Gemini call asked for structured JSON, micro schemas require exactly the batch tickers
     assert sandbox.gem.calls and all(c["schema"] is not None for c in sandbox.gem.calls)
     micro = [c for c in sandbox.gem.calls if c["kind"] == "micro"]
@@ -280,7 +285,7 @@ def test_desk_view_reaches_the_prompts(sandbox):
     assert t["SPY"]["beta_60d"] == 1.0
     assert all(isinstance(v["moves_with"], list) for v in t.values())
     meta = load("data/analysis.json")["meta"]
-    assert "today_book" in meta["book_risk"] and meta["prompt_version"] == "v4.17"
+    assert "today_book" in meta["book_risk"] and meta["prompt_version"] == rp.PROMPT_VERSION
     assert meta["vix"] and meta["vix"]["band"] in ("calm", "normal", "elevated", "stress")
 
 

@@ -64,8 +64,14 @@ from desk import (daily_returns as desk_returns, book as desk_book, concentratio
 ET = ZoneInfo("America/New_York")
 BKK = ZoneInfo("Asia/Bangkok")
 DATA_DIR = "data"
-PROMPT_VERSION = "v4.17"
-SYSTEM_VERSION = "v4.70.0-LevelChance"
+PROMPT_VERSION = "v4.18"
+SYSTEM_VERSION = "v4.71.0-SeasonRule"
+# v4.71: the AI named the Santa rally as a catalyst for SPY, QQQ and VGT; neither idea held up when tested
+# (scripts/season_study.py; the pre-report drift was tried on 2,574 reports of 44 stocks, 2012-2020 vs 2021-2026)
+SEASON_RULE = (
+    "Santa Rally และฤดูกาลไม่ใช่เหตุผลเรื่องทิศ: ตั้งแต่ปี 2006 ช่วง 5 วันทำการท้ายปีถึง 2 วันแรกของปีใหม่ S&P 500 ขึ้นใน 3 วัน 52% "
+    "เทียบกับวันธรรมดา 57% ผลของช่วงเปลี่ยนเดือนก็หายไปหลังปี 2005 และหุ้นในช่วง 3 วันก่อนวันงบไม่ได้ขึ้นมากกว่าวันปกติของตัวเอง (ปี 2021-2026)"
+)
 PRICE_HISTORY_PERIOD = "2y"  # SMA200 + 52-week range, and ~1.7 years of rules backtest after warm-up
 
 TRACK_WINDOW_MONTHS = 12   # track record / confidence cap look back this far
@@ -1147,6 +1153,7 @@ def main():
 
 ข้อจำกัด:
 - `macro_md`: ภาษาไทย ไม่เกิน 150 คำ แยกหัวข้อ **ข้อเท็จจริง** และ **การตีความ**
+  {SEASON_RULE} ถ้าพาดหัวข่าวพูดถึงเรื่องพวกนี้ ให้บอกว่าข่าวพูดถึงได้ แต่ห้ามใช้หนุนมุมมองตลาด
 - `analyst_md`: ภาษาไทย ไม่เกิน 100 คำ สรุปธีมการถกเถียงภาพรวมระหว่างฝั่ง Bull และ Skeptic วันนี้
 - `critic_md`: ภาษาไทย ไม่เกิน 120 คำ สรุปผลตัดสินวันนี้ (hit/miss/n/a) จุดบอด และการบังคับใช้กฎ `[R...]`
   นับ hit/miss จาก decided_today_count.directional_* เท่านั้น neutral แปลว่า "ไม่มี edge จึงยืนดู" ไม่ใช่การทายว่าราคาจะไม่ขยับ
@@ -1310,6 +1317,8 @@ def main():
    ใต้ SMA200 + RSI ≤ 30 ระยะยาวขึ้นใน 3 วัน 58-62% (ทายทิศขึ้นมีฐานดี แต่ไม่ชนะ SPY อย่างมั่นใจ) ส่วน RSI ≥ 70 ไม่ใช่สัญญาณขาย (ยังขึ้นราว 52%)
    ถ้า thin = true แปลว่าตัวอย่างน้อย อย่าพึ่งตัวเลขนี้มาก
    ทายตามทิศแท่งวันล่าสุดถูกแค่ 49.9% ทั้งสองช่วง (base_rates.long_run.last_day_follow_hit) ห้ามใช้ทิศแท่งล่าสุดเป็นเหตุผลหลัก
+   {SEASON_RULE}
+   ห้ามใช้ Santa Rally, ช่วงสิ้นปี, เปลี่ยนเดือน หรือ "ใกล้วันงบ" เป็น reasons หรือ catalyst ของทิศ แม้พาดหัวข่าวจะพูดถึง (ความเสี่ยงที่ราคากระโดดตอนงบออกยังเขียนใน risks ได้)
 10. ตอบเป็น JSON ล้วน โดยมี key เป็นชื่อหุ้นทุกตัวใน {batch_syms} (horizon ต้องเป็น 1d, 3d, หรือ 5d):
 {{
   "TICKER": {{
