@@ -156,7 +156,12 @@ try {
           const c = (o, h = '3d') => ({ date: '2026-01-02', horizon: h, entry_close: 100, atr14: 2, outcome_close: o });
           const v = rangeCoverage([c(100), c(102), c(110), c(90), c(100, '1d'), c(null)]);
           if (!g || Math.abs(g[0] - e(-0.815)) > 1e-9 || Math.abs(g[1] - e(0.898)) > 1e-9 || expRange(100, null) !== null || expRange(0, 1) !== null) out.push('expRange');
-          if (v.n !== 4 || v.inside !== 2 || v.days !== 1 || rangeCoverage([]).rate !== null) out.push('rangeCoverage'); }
+          if (v.n !== 4 || v.inside !== 2 || v.days !== 1 || rangeCoverage([]).rate !== null) out.push('rangeCoverage');
+          // v4.69: a report inside the 3 days adds the usual report move; unknown history widens ATR alone
+          const s2 = Math.hypot(0.02 * Math.sqrt(3), 0.05), w = expRange(100, 2, { move: 5 }), u = expRange(100, 2, { move: null });
+          const ce = rangeCoverage([{ ...c(106), earnings_in_window: true, earnings_move_pct: 5 }, { ...c(106), earnings_in_window: true }, c(106)]);
+          if (Math.abs(w[0] - 100 * Math.exp(-1.073 * s2)) > 1e-9 || Math.abs(w[1] - 100 * Math.exp(1.174 * s2)) > 1e-9 || Math.abs(u[1] - e(1.732)) > 1e-9) out.push('expRange earnings');
+          if (ce.n !== 3 || ce.inside !== 2 || ce.earn.n !== 2 || ce.earn.inside !== 2) out.push('rangeCoverage earnings'); }
         { const a = altView({ alt_funded: { base: 493.94, mos: -166.2, owner_earnings_ps: 14.2, growth_capex_ps: 5.6, ppe_to_sales: 0.378 } });
           if (!/493\.94/.test(a) || !/แพงกว่ามูลค่า 166%/.test(a) || !/0\.38 เท่า/.test(a) || altView({}) !== ''
               || altView({ alt_funded: { base: 10, growth_capex_ps: 0 } }) !== '') out.push('altView'); }

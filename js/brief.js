@@ -223,12 +223,14 @@ function priceLevels(data) {
             <div class="flex justify-between text-xs font-mono mt-2"><span class="text-emerald-400">แนวรับ ${num(s)}</span><span class="text-slate-200">ราคาปิดอยู่ ${pos.toFixed(0)}% ของกรอบ</span><span class="text-red-400">แนวต้าน ${num(r)}</span></div></div>`;
     }
     // v4.68: the 80% range of the close 3 trading days out, with how often it really held
-    const g = expRange(c, data.atr14), live = rangeCoverage(appData.history);
+    const em = (data.events || {}).earnings_moves || {}, inE = !!data.earnings_in_window;
+    const move = inE && em.n >= EARN_MIN_N && isNum(em.avg_abs_move_pct) ? em.avg_abs_move_pct : null;
+    const g = expRange(c, data.atr14, inE ? { move } : null), live = rangeCoverage(appData.history);
     const range = g ? `<div class="kpi mb-5" id="range-3d">
             <div class="kpi-label">อีก 3 วันทำการ ราคาปิดน่าจะอยู่ในช่วง</div>
             <div class="kpi-value text-white">${num(g[0])} – ${num(g[1])}</div>
-            <div class="kpi-sub">${sgn((g[0] / c - 1) * 100, 1)} ถึง ${sgn((g[1] / c - 1) * 100, 1)} จากราคาปิด · ตั้งเป้าให้ถูก 8 ใน 10 ครั้ง (ย้อนหลังปี 2021–2026 อยู่ในช่วงจริง ${pctTxt(RANGE_STUDY)}${live.n ? `, ในระบบนี้ ${pctTxt(live.rate)} จาก ${live.n} ครั้ง` : ''})</div>
-            <div class="kpi-sub">บอกว่าราคามักแกว่งแค่ไหน ไม่ได้บอกว่าจะขึ้นหรือลง${data.earnings_in_window ? ' · <span class="text-amber-300">งบออกในช่วงนี้ ราคาอาจไปไกลกว่านี้</span>' : ''}</div>
+            <div class="kpi-sub">${sgn((g[0] / c - 1) * 100, 1)} ถึง ${sgn((g[1] / c - 1) * 100, 1)} จากราคาปิด · ตั้งเป้าให้ถูก 8 ใน 10 ครั้ง (ย้อนหลังปี 2021–2026 อยู่ในช่วงจริง ${pctTxt(inE ? RANGE_STUDY_EARN : RANGE_STUDY)}${live.n ? `, ในระบบนี้ ${pctTxt(live.rate)} จาก ${live.n} ครั้ง` : ''})</div>
+            <div class="kpi-sub">บอกว่าราคามักแกว่งแค่ไหน ไม่ได้บอกว่าจะขึ้นหรือลง${inE ? ` · <span class="text-amber-300">งบออกในช่วงนี้ ช่วงจึงกว้างกว่าปกติ${isNum(move) ? ` (หลังงบ ${em.n} ครั้งก่อน ขยับเฉลี่ย ±${move.toFixed(1)}%)` : ''}</span>` : ''}</div>
         </div>` : '';
     return `<div class="card p-5 lg:p-6">
         <h3 class="section-h"><i class="ph-fill ph-chart-bar text-blue-400"></i> ระดับราคาที่ต้องดู</h3>

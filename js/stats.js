@@ -13,28 +13,36 @@ const sgn = (v, dec = 2, unit = '%') => isNum(v) ? `${v > 0 ? '+' : ''}${v.toFix
 const pctTxt = r => isNum(r) ? `${(r * 100).toFixed(0)}%` : '—';
 
 // v4.68: how far a stock usually moves in 3 trading days (scripts/range_study.py). 80% range of the 3-day log return in units
-// of ATR14/close x sqrt(3), fitted on 2012-2020; on 2021-2026 it held 79% of 73,136 closes. It says how far, not which way.
-const RANGE_Q = [-0.815, 0.898], RANGE_TARGET = 0.8, RANGE_STUDY = 0.79;
+// of ATR14/close x sqrt(3), fitted on 2012-2020; on 2021-2026 it held 81% of closes on days with no report ahead.
+// v4.69: with a report 0-3 trading days ahead that range held only 52%. There the stock's average move on its last reports is
+// added (root of squares) with its own quantiles: 80% held. No report history: ATR alone, widened. How far, not which way.
+const RANGE_Q = [-0.815, 0.898], RANGE_Q_EARN = [-1.073, 1.174], RANGE_Q_EARN_ATR = [-1.573, 1.732];
+const RANGE_TARGET = 0.8, RANGE_STUDY = 0.81, RANGE_STUDY_EARN = 0.8, EARN_MIN_N = 4;
 // A neutral call is a hit when |move| <= 0.3 x ATR x sqrt(3). Any stock on any day does that ~36% of the time.
 const NEUTRAL_CHANCE = 0.36;
 
-function expRange(close, atr) {
+// earn: null, or { move } when a report is inside the 3 days (move = average % move on past reports, null if unknown)
+function expRange(close, atr, earn = null) {
     if (!isNum(close) || !isNum(atr) || close <= 0 || atr <= 0) return null;
     const s = atr / close * Math.sqrt(3);
-    return RANGE_Q.map(q => close * Math.exp(q * s));
+    const known = earn && isNum(earn.move);
+    const width = known ? Math.hypot(s, earn.move / 100) : s;
+    return (known ? RANGE_Q_EARN : earn ? RANGE_Q_EARN_ATR : RANGE_Q).map(q => close * Math.exp(q * width));
 }
 
 // Did past closes land inside the range known on the call day? 3-day calls only, every bias.
 function rangeCoverage(hist) {
     let n = 0, inside = 0;
-    const days = new Set();
+    const days = new Set(), earn = { n: 0, inside: 0 };
     (hist || []).forEach(r => {
-        const g = r.horizon === '3d' && isNum(r.outcome_close) ? expRange(r.entry_close, r.atr14) : null;
+        const g = r.horizon === '3d' && isNum(r.outcome_close) ? expRange(r.entry_close, r.atr14, r.earnings_in_window ? { move: r.earnings_move_pct } : null) : null;
         if (!g) return;
         n++; days.add(r.date);
-        if (r.outcome_close >= g[0] && r.outcome_close <= g[1]) inside++;
+        const ok = r.outcome_close >= g[0] && r.outcome_close <= g[1];
+        if (ok) inside++;
+        if (r.earnings_in_window) { earn.n++; if (ok) earn.inside++; }
     });
-    return { n, inside, days: days.size, rate: n ? inside / n : null };
+    return { n, inside, days: days.size, rate: n ? inside / n : null, earn };
 }
 const heat = (v, scale = 5) => {
     if (!isNum(v) || v === 0) return '';

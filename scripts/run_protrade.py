@@ -51,7 +51,7 @@ from quant_features import (compute_features, quant_signal, compute_track_record
                             state_base_rate, vix_snapshot, ticker_recent)
 from market_calendar import build_calendar
 from schedule_gate import expected_asof as gate_expected_asof, decide as gate_decide, next_attempt
-from events import fetch_events, earnings_reactions, earnings_in_window, apply_event_cap, EARNINGS_CONF_CAP
+from events import fetch_events, earnings_reactions, usual_report_move, earnings_in_window, apply_event_cap, EARNINGS_CONF_CAP
 from forward_test import ETF_SYMBOLS as FORWARD_ETFS, update as forward_update
 from dca_plans import FX_SYMBOL, update as dca_update
 from screener import build as build_screener, ai_adds as screener_ai_adds
@@ -65,7 +65,7 @@ ET = ZoneInfo("America/New_York")
 BKK = ZoneInfo("Asia/Bangkok")
 DATA_DIR = "data"
 PROMPT_VERSION = "v4.17"
-SYSTEM_VERSION = "v4.67.1-DataWait"
+SYSTEM_VERSION = "v4.69.0-EarningsRange"
 PRICE_HISTORY_PERIOD = "2y"  # SMA200 + 52-week range, and ~1.7 years of rules backtest after warm-up
 
 TRACK_WINDOW_MONTHS = 12   # track record / confidence cap look back this far
@@ -1434,6 +1434,8 @@ def main():
                     "atr14": m["atr14"],
                     "target_date": add_trading_days(expected_asof, h_days, holidays),
                     "earnings_in_window": in_window,
+                    # v4.69: the average move on past reports, so the 3-day range shown today can be scored later
+                    "earnings_move_pct": usual_report_move(ev.get("earnings_moves")) if in_window else None,
                     "headlines_n": len(ev.get("headlines") or []),
                     "repeat_after_misses": (lambda ms: ms["n"] if ms and ms["bias"] == bias else 0)(
                         (recent_by_ticker.get(sym) or {}).get("miss_streak")),

@@ -147,6 +147,12 @@ def earnings_reactions(close, past, lookback=252):
             "up": sum(m["move_pct"] > 0 for m in moves), "moves": moves}
 
 
+def usual_report_move(moves, min_n=4):
+    """Average |%| move on past reports, or None with fewer than min_n of them (js/stats.js EARN_MIN_N): the
+    3-day range then widens the ATR range instead (scripts/range_study.py, part 2)."""
+    return moves.get("avg_abs_move_pct") if moves and (moves.get("n") or 0) >= min_n else None
+
+
 def earnings_in_window(days_to_earnings, horizon_days):
     """True when a report lands between today's close and the target date (after-close today counts)."""
     return days_to_earnings is not None and 0 <= days_to_earnings <= horizon_days

@@ -195,6 +195,12 @@ def test_happy_path(sandbox):
         if sym != "SPY":
             assert t["features"]["rs_20d_vs_spy"] is not None
 
+    # v4.69: a call with a report inside its horizon keeps the average past-report move its 3-day range used
+    hist = {r["ticker"]: r for r in load(f"data/history/history_{sandbox.asof[:7]}.json") if r["date"] == sandbox.asof}
+    em = a["tickers"]["NVDA"]["events"].get("earnings_moves") or {}
+    assert hist["NVDA"]["earnings_move_pct"] == (em.get("avg_abs_move_pct") if (em.get("n") or 0) >= 4 else None)
+    assert all(r["earnings_move_pct"] is None for s, r in hist.items() if s != "NVDA")
+
     # every Gemini call asked for structured JSON, micro schemas require exactly the batch tickers
     assert sandbox.gem.calls and all(c["schema"] is not None for c in sandbox.gem.calls)
     micro = [c for c in sandbox.gem.calls if c["kind"] == "micro"]
@@ -487,3 +493,12 @@ def test_close_published_reads_only_full_bars(monkeypatch):
     assert rp.close_published("2026-12-18") and not rp.close_published("2026-12-21")
     monkeypatch.setattr(rp.yf, "download", lambda *a, **k: (_ for _ in ()).throw(ConnectionError("down")))
     assert not rp.close_published("2026-12-18")
+
+
+def test_usual_report_move_needs_enough_reports():
+    # v4.69: >= 4 past reports -> their average move; fewer or none -> None (the page widens the ATR range instead)
+    from events import usual_report_move
+    assert usual_report_move({"n": 8, "avg_abs_move_pct": 4.32}) == 4.32
+    assert usual_report_move({"n": 3, "avg_abs_move_pct": 4.32}) is None and usual_report_move(None) is None
+    js = open(os.path.join(REPO, "js", "stats.js"), encoding="utf-8").read()
+    assert "EARN_MIN_N = 4;" in js  # the page and the pipeline must use the same cut
