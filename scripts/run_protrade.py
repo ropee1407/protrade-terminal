@@ -65,7 +65,7 @@ ET = ZoneInfo("America/New_York")
 BKK = ZoneInfo("Asia/Bangkok")
 DATA_DIR = "data"
 PROMPT_VERSION = "v4.17"
-SYSTEM_VERSION = "v4.69.0-EarningsRange"
+SYSTEM_VERSION = "v4.70.0-LevelChance"
 PRICE_HISTORY_PERIOD = "2y"  # SMA200 + 52-week range, and ~1.7 years of rules backtest after warm-up
 
 TRACK_WINDOW_MONTHS = 12   # track record / confidence cap look back this far
@@ -1431,6 +1431,9 @@ def main():
                     "horizon": horizon,
                     "entry_close": close_px,
                     "invalidation": inv,
+                    # v4.70: kept so "how often was the level reached" can be scored on calls made from now on
+                    "support": sup,
+                    "resistance": res,
                     "atr14": m["atr14"],
                     "target_date": add_trading_days(expected_asof, h_days, holidays),
                     "earnings_in_window": in_window,

@@ -31,6 +31,34 @@ function expRange(close, atr, earn = null) {
 }
 
 // Did past closes land inside the range known on the call day? 3-day calls only, every bias.
+// v4.70: chance that a shown level is reached within 3 trading days (scripts/touch_study.py): logistic in the distance measured
+// in ATRs, fitted 2012-2020, within 5 points on 2021-2026. resistance = a high touches it; stops = an open or close beyond it.
+// Support missed that 5-point bar (5.2), so it has no entry here and the page says so.
+const TOUCH = { resistance: [1.9771, -2.7595, 0.2638], stop_bull: [0.4718, -1.7533, 0.0832], stop_bear: [0.7471, -1.8382, 0.0199] };
+const TOUCH_EARN_K = 1.31, TOUCH_MAX_Z = 5;
+function touchChance(kind, close, level, atr, earn = null) {
+    const b = TOUCH[kind];
+    if (!b || ![close, level, atr].every(isNum) || close <= 0 || level <= 0 || atr <= 0) return null;
+    if (earn && !isNum(earn.move)) return null;  // report ahead without enough report history: not tested, so no number
+    const day = atr / close, w = earn ? TOUCH_EARN_K * Math.hypot(day * Math.sqrt(3), earn.move / 100) / Math.sqrt(3) : day;
+    const z = Math.min(TOUCH_MAX_Z, Math.abs(Math.log(level / close)) / w);
+    return 1 / (1 + Math.exp(-(b[0] + b[1] * z + b[2] * z * z)));
+}
+
+// Did the bull/bear calls end beyond their stop as often as the formula said? 3-day calls only, same prices as the scoring.
+function stopCoverage(hist) {
+    let n = 0, hit = 0, sum = 0;
+    const days = new Set();
+    (hist || []).forEach(r => {
+        if (!['bull', 'bear'].includes(r.bias) || String(r.horizon || '3d') !== '3d' || !isNum(r.outcome_close) || !isNum(r.invalidation)) return;
+        const p = touchChance(`stop_${r.bias}`, r.entry_close, r.invalidation, r.atr14, r.earnings_in_window ? { move: r.earnings_move_pct } : null);
+        if (p === null) return;
+        n++; sum += p; days.add(r.date);
+        if (r.bias === 'bull' ? r.outcome_close < r.invalidation : r.outcome_close > r.invalidation) hit++;
+    });
+    return { n, hit, days: days.size, rate: n ? hit / n : null, expected: n ? sum / n : null };
+}
+
 function rangeCoverage(hist) {
     let n = 0, inside = 0;
     const days = new Set(), earn = { n: 0, inside: 0 };
@@ -215,7 +243,7 @@ function trackRecord(filtered = false) {
         earn,
         fair: { ai: fairOut(fair.ai), bull: fairOut(fair.bull), quant: fairOut(fair.quant) },
         payoff: Object.fromEntries(Object.entries(pay).map(([k, v]) => [k, payoffStats(v)])),
-        range: rangeCoverage(hist),
+        range: rangeCoverage(hist), stops: stopCoverage(hist),
         follows: fn ? fy / fn : null,
         followsN: fn,
         recent: resolved.slice().sort((a, b) => (b.outcome_date || b.target_date || '').localeCompare(a.outcome_date || a.target_date || '')).slice(0, 15)

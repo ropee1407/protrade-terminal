@@ -213,7 +213,12 @@ function insightBrief(data, f, tt) {
 function priceLevels(data) {
     const L = data.levels || {}, c = data.close, s = L.support, r = L.resistance, inv = L.invalidation;
     const away = v => isNum(v) && isNum(c) && c ? `ห่างจากราคาปิด ${sgn((v / c - 1) * 100, 1)}` : '';
-    const box = (label, v, cls, hint, none) => kpiTile(label, isNum(v) ? num(v) : '—', isNum(v) ? away(v) : none, 'neutral', hint)
+    const em = (data.events || {}).earnings_moves || {}, inE = !!data.earnings_in_window;
+    const move = inE && em.n >= EARN_MIN_N && isNum(em.avg_abs_move_pct) ? em.avg_abs_move_pct : null;
+    // v4.70: rounded to 5%, because that is how exact the formula proved to be
+    const chance = (kind, v) => { const p = touchChance(kind, c, v, data.atr14, inE ? { move } : null);
+        return p === null ? '' : `<div class="kpi-sub !text-slate-200">โอกาสไปถึงใน 3 วัน ${p < 0.05 ? 'ไม่ถึง 5%' : `ราว ${Math.round(p * 20) * 5}%`}</div>`; };
+    const box = (label, v, cls, hint, none, kind) => kpiTile(label, isNum(v) ? num(v) : '—', isNum(v) ? away(v) + chance(kind, v) : none, 'neutral', hint)
         .replace('kpi-value text-white', `kpi-value !text-lg sm:!text-2xl ${cls}`).replace('class="kpi"', 'class="kpi !p-2.5 sm:!p-3"');
     let bar = '';
     if (isNum(s) && isNum(r) && r > s && isNum(c)) {
@@ -223,8 +228,6 @@ function priceLevels(data) {
             <div class="flex justify-between text-xs font-mono mt-2"><span class="text-emerald-400">แนวรับ ${num(s)}</span><span class="text-slate-200">ราคาปิดอยู่ ${pos.toFixed(0)}% ของกรอบ</span><span class="text-red-400">แนวต้าน ${num(r)}</span></div></div>`;
     }
     // v4.68: the 80% range of the close 3 trading days out, with how often it really held
-    const em = (data.events || {}).earnings_moves || {}, inE = !!data.earnings_in_window;
-    const move = inE && em.n >= EARN_MIN_N && isNum(em.avg_abs_move_pct) ? em.avg_abs_move_pct : null;
     const g = expRange(c, data.atr14, inE ? { move } : null), live = rangeCoverage(appData.history);
     const range = g ? `<div class="kpi mb-5" id="range-3d">
             <div class="kpi-label">อีก 3 วันทำการ ราคาปิดน่าจะอยู่ในช่วง</div>
@@ -238,9 +241,10 @@ function priceLevels(data) {
         <p class="text-xs text-slate-400 mb-4">แนวรับ = ระดับที่มักมีแรงซื้อ · แนวต้าน = ระดับที่มักมีแรงขาย · จุดยอมแพ้ = ถ้าราคาไปถึง ถือว่ามุมมองนี้ผิด</p>
         <div class="grid grid-cols-3 gap-3">
             ${box('แนวรับ', s, 'text-emerald-400', 'ระดับที่ราคาเคยหยุดลงและมีแรงซื้อ', '—')}
-            ${box('แนวต้าน', r, 'text-red-400', 'ระดับที่ราคาเคยหยุดขึ้นและมีแรงขาย', '—')}
-            ${box('จุดยอมแพ้', inv, 'text-amber-400', 'ถ้าราคาไปถึงระดับนี้ มุมมองของ AI ถือว่าผิด', data.bias === 'neutral' ? 'ไม่มี (มุมมองเป็นกลาง)' : '—')}
-        </div>${bar}
+            ${box('แนวต้าน', r, 'text-red-400', 'ระดับที่ราคาเคยหยุดขึ้นและมีแรงขาย', '—', 'resistance')}
+            ${box('จุดยอมแพ้', inv, 'text-amber-400', 'ถ้าราคาไปถึงระดับนี้ มุมมองของ AI ถือว่าผิด', data.bias === 'neutral' ? 'ไม่มี (มุมมองเป็นกลาง)' : '—', `stop_${data.bias}`)}
+        </div>
+        <p class="text-xs text-slate-400 mt-3" id="touch-note">โอกาสไปถึง คิดจากระยะห่างเทียบกับความผันผวนของหุ้น ทดสอบกับปี 2021–2026 คลาดไม่เกิน 5 จุด · จุดยอมแพ้นับจากราคาเปิดหรือปิด ไม่นับที่แตะระหว่างวัน · แนวรับยังไม่มีตัวเลข เพราะผลทดสอบคลาดเกินเกณฑ์นี้เล็กน้อย</p>${bar}
     </div>`;
 }
 

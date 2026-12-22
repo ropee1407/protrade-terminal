@@ -91,6 +91,27 @@ def panel(frames, vix):
     return p
 
 
+def report_windows(idx, lc, e):
+    """idx = trading days, lc = log closes, e = get_earnings_dates() -> (day has a report 0-3 trading days ahead,
+    mean |move| on the last <= 8 earlier reports or NaN with fewer than 4, [(first close after the report, |move|)])."""
+    n = len(idx)
+    flag, m, last, done = np.zeros(n, bool), np.full(n, np.nan), None, []
+    for ts in (e[e["Reported EPS"].notna()].sort_index().index if e is not None and len(e) else []):
+        d = pd.Timestamp(ts.date())
+        i = idx.searchsorted(d)
+        if (last is not None and (d - last).days < 20) or i >= n or (i == 0 and idx[0] != d):
+            continue
+        last = d
+        a, b = (i, i + 1) if ts.hour >= 12 and idx[i] == d else (i - 1, i)
+        past = [x for _, x in done][-8:]
+        w = slice(max(0, i - H), i + int(idx[i] == d))
+        flag[w] = True
+        m[w] = np.mean(past) if len(past) >= 4 else np.nan
+        if a >= 0 and b < n:
+            done.append((b, abs(lc[b] - lc[a])))
+    return flag, m, done
+
+
 def report_rows(frames, earn, q_plain):
     """-> (rows with a report 0-3 trading days ahead, {period: share of the other days inside the plain range})."""
     rows, quiet = [], []
@@ -98,23 +119,10 @@ def report_rows(frames, earn, q_plain):
         c, atr = np.log(df["Close"]), atr_3d(df).values
         r, lc = (c.shift(-H) - c).values, c.values
         idx = df.index.tz_localize(None).normalize()
-        n, flag, last, done = len(idx), np.zeros(len(idx), bool), None, []
-        e = earn.get(s)
-        for ts in (e[e["Reported EPS"].notna()].sort_index().index if e is not None else []):
-            d = pd.Timestamp(ts.date())
-            i = idx.searchsorted(d)
-            if (last is not None and (d - last).days < 20) or i >= n or (i == 0 and idx[0] != d):
-                continue
-            last = d
-            a, b = (i, i + 1) if ts.hour >= 12 and idx[i] == d else (i - 1, i)
-            past = [m for _, m in done][-8:]
-            for t in range(max(0, i - H), i + (idx[i] == d)):
-                flag[t] = True
-                if len(past) >= 4 and not np.isnan(r[t]) and not np.isnan(atr[t]):
-                    rows.append((s, idx[t], r[t], atr[t], np.mean(past), np.nanstd(r)))
-            if a >= 0 and b < n:
-                done.append((b, abs(lc[b] - lc[a])))
-        ok = ~flag & ~np.isnan(r) & ~np.isnan(atr)
+        flag, m, _ = report_windows(idx, lc, earn.get(s))
+        seen = ~np.isnan(r) & ~np.isnan(atr)
+        rows += [(s, idx[t], r[t], atr[t], m[t], np.nanstd(r)) for t in np.flatnonzero(flag & seen & ~np.isnan(m))]
+        ok = ~flag & seen
         quiet.append(pd.DataFrame({"y": idx[ok].year, "in": (r[ok] >= q_plain[0] * atr[ok]) & (r[ok] <= q_plain[1] * atr[ok])}))
     p = pd.DataFrame(rows, columns=["t", "d", "r", "ATR", "m", "scale"])
     p["E1"], p["E2"] = p["ATR"], np.hypot(p["ATR"], p["m"])
@@ -136,18 +144,21 @@ def reports_part(frames, earn, q_plain):
           "| no report ahead, plain range", {k: round(float(x), 3) for k, x in quiet.items()})
 
 
+def cached(path):
+    if path and os.path.exists(path):
+        with open(path, "rb") as f:
+            return pickle.load(f)
+    data = download()
+    if path:
+        with open(path, "wb") as f:
+            pickle.dump(data, f)
+    return data
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--cache", help="pickle file for the downloads (read when it exists)")
-    path = ap.parse_args().cache
-    if path and os.path.exists(path):
-        with open(path, "rb") as f:
-            frames, vix, earn = pickle.load(f)
-    else:
-        frames, vix, earn = download()
-        if path:
-            with open(path, "wb") as f:
-                pickle.dump((frames, vix, earn), f)
+    frames, vix, earn = cached(ap.parse_args().cache)
     p = panel(frames, vix)
     design, hold = p[p.index < "2020-12-28"].copy(), p[p.index >= "2021-01-01"].copy()
     for m, xs in MODELS.items():

@@ -162,6 +162,17 @@ try {
           const ce = rangeCoverage([{ ...c(106), earnings_in_window: true, earnings_move_pct: 5 }, { ...c(106), earnings_in_window: true }, c(106)]);
           if (Math.abs(w[0] - 100 * Math.exp(-1.073 * s2)) > 1e-9 || Math.abs(w[1] - 100 * Math.exp(1.174 * s2)) > 1e-9 || Math.abs(u[1] - e(1.732)) > 1e-9) out.push('expRange earnings');
           if (ce.n !== 3 || ce.inside !== 2 || ce.earn.n !== 2 || ce.earn.inside !== 2) out.push('rangeCoverage earnings'); }
+        {   // v4.70 known answers: level 1.5 ATR away, at the close, unknown kind, report ahead with and without history
+          const lg = (b, z) => 1 / (1 + Math.exp(-(b[0] + b[1] * z + b[2] * z * z))), R = [1.9771, -2.7595, 0.2638], near = (a, b) => Math.abs(a - b) < 1e-9;
+          const at = z => 100 * Math.exp(z * 0.02), wz = 1.5 * 0.02 / (1.31 * Math.hypot(0.02 * Math.sqrt(3), 0.05) / Math.sqrt(3));
+          if (!near(touchChance('resistance', 100, at(1.5), 2), lg(R, 1.5)) || !near(touchChance('resistance', 100, 100, 2), lg(R, 0))
+            || !near(touchChance('stop_bull', 100, at(-1), 2), lg([0.4718, -1.7533, 0.0832], 1)) || !near(touchChance('stop_bear', 100, at(9), 2), lg([0.7471, -1.8382, 0.0199], 5))) out.push('touchChance');
+          if (touchChance('support', 100, 97, 2) !== null || touchChance('resistance', 100, 103, 2, { move: null }) !== null
+            || !near(touchChance('resistance', 100, at(1.5), 2, { move: 5 }), lg(R, wz))) out.push('touchChance limits');
+          const k = (bias, inv, out3) => ({ date: '2026-01-05', bias, horizon: '3d', entry_close: 100, atr14: 2, invalidation: inv, outcome_close: out3 });
+          const sc = stopCoverage([k('bull', 97, 96), k('bull', 97, 99), k('bear', 103, 104), k('neutral', null, 90), { ...k('bull', 97, 96), horizon: '1d' }, k('bear', 103, null)]);
+          if (sc.n !== 3 || sc.hit !== 2 || sc.days !== 1 || !near(sc.expected, (2 * touchChance('stop_bull', 100, 97, 2) + touchChance('stop_bear', 100, 103, 2)) / 3) || stopCoverage([]).rate !== null) out.push('stopCoverage');
+        }
         { const a = altView({ alt_funded: { base: 493.94, mos: -166.2, owner_earnings_ps: 14.2, growth_capex_ps: 5.6, ppe_to_sales: 0.378 } });
           if (!/493\.94/.test(a) || !/แพงกว่ามูลค่า 166%/.test(a) || !/0\.38 เท่า/.test(a) || altView({}) !== ''
               || altView({ alt_funded: { base: 10, growth_capex_ps: 0 } }) !== '') out.push('altView'); }

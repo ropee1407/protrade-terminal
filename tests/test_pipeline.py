@@ -195,6 +195,9 @@ def test_happy_path(sandbox):
         if sym != "SPY":
             assert t["features"]["rs_20d_vs_spy"] is not None
 
+    # v4.70: the levels are kept with each call so their chances can be scored later
+    assert all(r["support"] < r["resistance"] and r["support"] == a["tickers"][r["ticker"]]["levels"]["support"]
+               for r in load(f"data/history/history_{sandbox.asof[:7]}.json") if r["date"] == sandbox.asof)
     # v4.69: a call with a report inside its horizon keeps the average past-report move its 3-day range used
     hist = {r["ticker"]: r for r in load(f"data/history/history_{sandbox.asof[:7]}.json") if r["date"] == sandbox.asof}
     em = a["tickers"]["NVDA"]["events"].get("earnings_moves") or {}
