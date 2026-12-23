@@ -66,6 +66,10 @@ function expRange(close, atr, earn = null, quiet = false) {
 // in ATRs, fitted 2012-2020, within 5 points on 2021-2026. resistance = a high touches it; stops = an open or close beyond it.
 // v4.77: support missed that bar there (5.2), then passed on 2000-2011 with nothing refitted (3.7; the other three 1.1 to 4.4).
 const TOUCH = { support: [1.4903, -2.3803, 0.2224], resistance: [1.9771, -2.7595, 0.2638], stop_bull: [0.4718, -1.7533, 0.0832], stop_bear: [0.7471, -1.8382, 0.0199] };
+// v4.82 (scripts/month_up_study.py): share of 20-day windows that ended higher, lowest and highest of 2000-2011, 2012-2020 and
+// 2021-2026. The 200-day average did not split it. Stocks are today's survivors, so theirs is flattered.
+const MONTH_UP = { stock: [55, 61], fund: [59, 67] };
+const monthUp = t => MONTH_UP[isFund(t) ? 'fund' : 'stock'].join('–');
 // v4.81 (scripts/fund_range_study.py): funds reach support more often than the stock curve says (up to 12 points), so they have their
 // own: at most 3.7 points off on 25 unseen funds and on 2000-2011. Their bull stop has no curve that passed, so no number.
 const TOUCH_FUND = { support: [1.5411, -2.0526, 0.1424], stop_bull: null };
