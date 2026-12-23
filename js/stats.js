@@ -19,7 +19,7 @@ const pctTxt = r => isNum(r) ? `${(r * 100).toFixed(0)}%` : '—';
 // v4.80 (scripts/report_day_study.py): a report after the close of day 3 moves the price on day 4, so that day keeps the plain range
 // and the other report days a wider one. On 121 stocks not used to set it: 79% held (was 74%), 78% on the day-3 reports (was 97%).
 const RANGE_Q = [-0.815, 0.898], RANGE_Q_EARN = [-1.208, 1.298], RANGE_Q_EARN_ATR = [-1.573, 1.732];
-const RANGE_TARGET = 0.8, RANGE_STUDY = 0.81, RANGE_STUDY_EARN = 0.79, EARN_MIN_N = 4;
+const RANGE_TARGET = 0.8, RANGE_STUDY = 0.81, RANGE_STUDY_FUND = 0.77, RANGE_STUDY_EARN = 0.79, EARN_MIN_N = 4;
 // A neutral call is a hit when |move| <= 0.3 x ATR x sqrt(3). Any stock on any day does that ~36% of the time.
 const NEUTRAL_CHANCE = 0.36;
 // v4.73: Christmas week is quiet (scripts/event_study.py). When 2 of the next 3 trading days fall on Dec 24-31 the usual range
@@ -66,9 +66,12 @@ function expRange(close, atr, earn = null, quiet = false) {
 // in ATRs, fitted 2012-2020, within 5 points on 2021-2026. resistance = a high touches it; stops = an open or close beyond it.
 // v4.77: support missed that bar there (5.2), then passed on 2000-2011 with nothing refitted (3.7; the other three 1.1 to 4.4).
 const TOUCH = { support: [1.4903, -2.3803, 0.2224], resistance: [1.9771, -2.7595, 0.2638], stop_bull: [0.4718, -1.7533, 0.0832], stop_bear: [0.7471, -1.8382, 0.0199] };
+// v4.81 (scripts/fund_range_study.py): funds reach support more often than the stock curve says (up to 12 points), so they have their
+// own: at most 3.7 points off on 25 unseen funds and on 2000-2011. Their bull stop has no curve that passed, so no number.
+const TOUCH_FUND = { support: [1.5411, -2.0526, 0.1424], stop_bull: null };
 const TOUCH_EARN_K = 1.31, TOUCH_MAX_Z = 5;
-function touchChance(kind, close, level, atr, earn = null) {
-    const b = TOUCH[kind];
+function touchChance(kind, close, level, atr, earn = null, fund = false) {
+    const b = fund && kind in TOUCH_FUND ? TOUCH_FUND[kind] : TOUCH[kind];
     if (!b || ![close, level, atr].every(isNum) || close <= 0 || level <= 0 || atr <= 0) return null;
     if (earn && kind === 'resistance') return null;  // v4.80: up to 11 points too high around reports, and two repairs missed the bar
     if (earn && !isNum(earn.move)) return null;  // report ahead without enough report history: not tested, so no number
@@ -83,7 +86,7 @@ function stopCoverage(hist) {
     const days = new Set();
     (hist || []).forEach(r => {
         if (!['bull', 'bear'].includes(r.bias) || String(r.horizon || '3d') !== '3d' || !isNum(r.outcome_close) || !isNum(r.invalidation)) return;
-        const p = touchChance(`stop_${r.bias}`, r.entry_close, r.invalidation, r.atr14, r.earnings_in_window ? { move: r.earnings_move_pct } : null);
+        const p = touchChance(`stop_${r.bias}`, r.entry_close, r.invalidation, r.atr14, r.earnings_in_window ? { move: r.earnings_move_pct } : null, isFund(r.ticker));
         if (p === null) return;
         n++; sum += p; days.add(r.date);
         if (r.bias === 'bull' ? r.outcome_close < r.invalidation : r.outcome_close > r.invalidation) hit++;

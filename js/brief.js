@@ -222,7 +222,7 @@ function priceLevels(data) {
     const em = (data.events || {}).earnings_moves || {}, inE = !!data.earnings_in_window, inR = inE && !data.report_after_window;  // inR: the news reaches the price inside the 3 days
     const move = inE && em.n >= EARN_MIN_N && isNum(em.avg_abs_move_pct) ? em.avg_abs_move_pct : null;
     // v4.70: rounded to 5%, because that is how exact the formula proved to be
-    const chance = (kind, v) => { const p = touchChance(kind, c, v, data.atr14, inE ? { move } : null);
+    const chance = (kind, v) => { const p = touchChance(kind, c, v, data.atr14, inE ? { move } : null, isFund(cur));
         return p === null ? '' : `<div class="kpi-sub !text-slate-200">โอกาสไปถึงใน 3 วัน ${p < 0.05 ? 'ไม่ถึง 5%' : `ราว ${Math.round(p * 20) * 5}%`}</div>`; };
     const box = (label, v, cls, hint, none, kind) => kpiTile(label, isNum(v) ? num(v) : '—', isNum(v) ? away(v) + chance(kind, v) : none, 'neutral', hint)
         .replace('kpi-value text-white', `kpi-value !text-lg sm:!text-2xl ${cls}`).replace('class="kpi"', 'class="kpi !p-2.5 sm:!p-3"');
@@ -239,7 +239,7 @@ function priceLevels(data) {
     const range = g ? `<div class="kpi mb-5" id="range-3d">
             <div class="kpi-label">อีก 3 วันทำการ ราคาปิดน่าจะอยู่ในช่วง</div>
             <div class="kpi-value text-white">${num(g[0])} – ${num(g[1])}</div>
-            <div class="kpi-sub">${sgn((g[0] / c - 1) * 100, 1)} ถึง ${sgn((g[1] / c - 1) * 100, 1)} จากราคาปิด · ตั้งเป้าให้ถูก 8 ใน 10 ครั้ง (${narrow ? `คริสต์มาส 5 ปีล่าสุดอยู่ในช่วงจริง ${pctTxt(RANGE_STUDY_XMAS)}` : `ย้อนหลังปี 2021–2026 อยู่ในช่วงจริง ${pctTxt(inR ? RANGE_STUDY_EARN : RANGE_STUDY)}`}${live.n ? `, ในระบบนี้ ${pctTxt(live.rate)} จาก ${live.n} ครั้ง` : ''})</div>
+            <div class="kpi-sub">${sgn((g[0] / c - 1) * 100, 1)} ถึง ${sgn((g[1] / c - 1) * 100, 1)} จากราคาปิด · ตั้งเป้าให้ถูก 8 ใน 10 ครั้ง (${narrow ? `คริสต์มาส 5 ปีล่าสุดอยู่ในช่วงจริง ${pctTxt(RANGE_STUDY_XMAS)}` : `ย้อนหลังปี 2021–2026 อยู่ในช่วงจริง ${pctTxt(inR ? RANGE_STUDY_EARN : isFund(cur) ? RANGE_STUDY_FUND : RANGE_STUDY)}`}${live.n ? `, ในระบบนี้ ${pctTxt(live.rate)} จาก ${live.n} ครั้ง` : ''})</div>
             <div class="kpi-sub">บอกว่าราคามักแกว่งแค่ไหน ไม่ได้บอกว่าจะขึ้นหรือลง${narrow ? ' · <span class="text-sky-300">สัปดาห์คริสต์มาสตลาดมักเงียบ ช่วงจึงแคบกว่าปกติ</span>' : ''}${inE && !inR ? ' · <span class="text-amber-300">งบน่าจะออกหลังตลาดปิดของวันที่ 3 ราคาปิดในช่วงนี้จึงยังไม่รับข่าว แต่วันถัดไปอาจกระโดด</span>' : ''}${inR ? ` · <span class="text-amber-300">งบออกในช่วงนี้ ช่วงจึงกว้างกว่าปกติ${isNum(move) ? ` (หลังงบ ${em.n} ครั้งก่อน ขยับเฉลี่ย ±${move.toFixed(1)}%)` : ''}</span>` : ''}</div>
         </div>` : '';
     // v4.76: the 80% range one month out, computed by the pipeline (it needs a year of prices)
@@ -258,7 +258,7 @@ function priceLevels(data) {
             ${box('แนวต้าน', r, 'text-red-400', 'ระดับที่ราคาเคยหยุดขึ้นและมีแรงขาย', '—', 'resistance')}
             ${box('จุดยอมแพ้', inv, 'text-amber-400', 'ถ้าราคาไปถึงระดับนี้ มุมมองของ AI ถือว่าผิด', data.bias === 'neutral' ? 'ไม่มี (มุมมองเป็นกลาง)' : '—', `stop_${data.bias}`)}
         </div>
-        <p class="text-xs text-slate-400 mt-3" id="touch-note">โอกาสไปถึง คิดจากระยะห่างเทียบกับความผันผวนของหุ้น ทดสอบกับปี 2000–2011, 2021–2026 และหุ้นอีก 121 ตัวที่ไม่ได้ใช้ตั้งสูตร คลาดไม่เกินราว 5 จุด · จุดยอมแพ้นับจากราคาเปิดหรือปิด ไม่นับที่แตะระหว่างวัน · แนวรับและแนวต้านนับเมื่อราคาแตะระหว่างวัน${inE ? ' · <span class="text-amber-300">ใกล้วันงบไม่แสดงโอกาสถึงแนวต้าน เพราะทดสอบแล้วคลาดได้ถึง 11 จุด</span>' : ''}${xmas ? ' · <span class="text-sky-300">สัปดาห์คริสต์มาส ที่ผ่านมาไปถึงแนวต้านและจุดยอมแพ้น้อยกว่าตัวเลขนี้</span>' : ''}</p>${bar}
+        <p class="text-xs text-slate-400 mt-3" id="touch-note">โอกาสไปถึง คิดจากระยะห่างเทียบกับความผันผวนของหุ้น ทดสอบกับปี 2000–2011, 2021–2026 และหุ้นอีก 121 ตัวที่ไม่ได้ใช้ตั้งสูตร คลาดไม่เกินราว 5 จุด · จุดยอมแพ้นับจากราคาเปิดหรือปิด ไม่นับที่แตะระหว่างวัน · แนวรับและแนวต้านนับเมื่อราคาแตะระหว่างวัน${inE ? ' · <span class="text-amber-300">ใกล้วันงบไม่แสดงโอกาสถึงแนวต้าน เพราะทดสอบแล้วคลาดได้ถึง 11 จุด</span>' : ''}${isFund(cur) ? ` · กองทุนใช้สูตรแนวรับของกองทุนเอง${data.bias === 'bull' ? ' และไม่แสดงโอกาสถึงจุดยอมแพ้ เพราะทดสอบแล้วคลาดได้ถึง 10 จุด' : ''}` : ''}${xmas ? ' · <span class="text-sky-300">สัปดาห์คริสต์มาส ที่ผ่านมาไปถึงแนวต้านและจุดยอมแพ้น้อยกว่าตัวเลขนี้</span>' : ''}</p>${bar}
     </div>`;
 }
 
