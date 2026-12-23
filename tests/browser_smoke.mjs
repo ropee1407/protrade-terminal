@@ -162,6 +162,13 @@ try {
           const ce = rangeCoverage([{ ...c(106), earnings_in_window: true, earnings_move_pct: 5 }, { ...c(106), earnings_in_window: true }, c(106)]);
           if (Math.abs(w[0] - 100 * Math.exp(-1.073 * s2)) > 1e-9 || Math.abs(w[1] - 100 * Math.exp(1.174 * s2)) > 1e-9 || Math.abs(u[1] - e(1.732)) > 1e-9) out.push('expRange earnings');
           if (ce.n !== 3 || ce.inside !== 2 || ce.earn.n !== 2 || ce.earn.inside !== 2) out.push('rangeCoverage earnings'); }
+        {   // v4.74 known answers: Brier 0.16 vs 0.25 on one day; verdict only from 40 days on, and only when |t| >= 2
+          const c = (d, ai, o, h = '3d') => ({ date: d, horizon: h, entry_close: 100, prob_up_ai: ai, prob_up_base: 50, outcome_close: o });
+          const a = probStats([c('2027-01-04', 60, 101), c('2027-01-04', 40, 99), c('2027-01-04', 40, 100), c('2027-01-05', 55, null), c('2027-01-04', 90, 90, '1d'), { ...c('2027-01-04', 60, 101), prob_up_ai: null }]);
+          if (a.n !== 3 || a.days !== 1 || a.waiting !== 1 || Math.abs(a.ai - 0.16) > 1e-9 || Math.abs(a.base - 0.25) > 1e-9 || Math.abs(a.up - 1 / 3) > 1e-9 || a.verdict !== 'wait') out.push('probStats');
+          const days = (k, good) => Array.from({ length: k }, (_, i) => c(`d${i}`, i % 4 ? 60 : 52, good ? 101 : 99));
+          const v = [days(39, true), days(40, true), days(40, false), Array.from({ length: 40 }, (_, i) => c(`d${i}`, 60, i % 2 ? 101 : 99))].map(x => probStats(x).verdict).join();
+          if (v !== 'wait,better,worse,same' || probStats([]).verdict !== 'wait' || probStats(null).n !== 0) out.push('probStats verdict ' + v); }
         {   // v4.73 known answers: Christmas on Fri (2026), Sat (2021), Sun (2022); stocks narrower, funds and report days unchanged
           const q = { '2026-12-21': false, '2026-12-22': true, '2026-12-29': true, '2026-12-30': false, '2021-12-22': true, '2021-12-21': false, '2022-12-21': false, '2022-12-22': true, '2026-07-01': false };
           if (Object.entries(q).some(([d, v]) => quietWeek(d) !== v) || quietWeek(null) !== false) out.push('quietWeek');

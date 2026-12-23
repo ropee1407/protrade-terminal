@@ -84,6 +84,27 @@ function stopCoverage(hist) {
     return { n, hit, days: days.size, rate: n ? hit / n : null, expected: n ? sum / n : null };
 }
 
+// v4.74: is the AI's chance of a higher close better than the base rate stored with the same call? Brier score = mean squared
+// miss, lower is better. Fixed before the first number came in: 3-day calls only, one value per signal day, t counts a day as a
+// third (holds overlap), and nothing is claimed before 40 signal days or while |t| < 2.
+const PROB_MIN_DAYS = 40;
+function probStats(hist) {
+    const rows = (hist || []).filter(r => String(r.horizon || '3d') === '3d' && isNum(r.prob_up_ai) && isNum(r.prob_up_base) && isNum(r.entry_close));
+    const done = rows.filter(r => isNum(r.outcome_close)), by = {};
+    let ai = 0, base = 0, up = 0;
+    done.forEach(r => {
+        const y = r.outcome_close > r.entry_close ? 1 : 0, a = (r.prob_up_ai / 100 - y) ** 2, b = (r.prob_up_base / 100 - y) ** 2;
+        ai += a; base += b; up += y;
+        (by[r.date] = by[r.date] || []).push(b - a);
+    });
+    const g = Object.values(by).map(x => x.reduce((p, q) => p + q, 0) / x.length), d = g.length, n = done.length;
+    const mean = d ? g.reduce((p, q) => p + q, 0) / d : null;
+    const sd = d > 1 ? Math.sqrt(g.reduce((p, q) => p + (q - mean) ** 2, 0) / (d - 1)) : 0;
+    const t = sd > 0 ? mean / (sd / Math.sqrt(d / 3)) : null;
+    return { n, days: d, waiting: rows.length - n, ai: n ? ai / n : null, base: n ? base / n : null, up: n ? up / n : null, t,
+        verdict: d < PROB_MIN_DAYS || t === null ? 'wait' : t >= 2 ? 'better' : t <= -2 ? 'worse' : 'same' };
+}
+
 function rangeCoverage(hist) {
     let n = 0, inside = 0;
     const days = new Set(), earn = { n: 0, inside: 0 };
@@ -268,7 +289,7 @@ function trackRecord(filtered = false) {
         earn,
         fair: { ai: fairOut(fair.ai), bull: fairOut(fair.bull), quant: fairOut(fair.quant) },
         payoff: Object.fromEntries(Object.entries(pay).map(([k, v]) => [k, payoffStats(v)])),
-        range: rangeCoverage(hist), stops: stopCoverage(hist), neutralChance: neutralChance(hist),
+        range: rangeCoverage(hist), stops: stopCoverage(hist), neutralChance: neutralChance(hist), prob: probStats(hist),
         follows: fn ? fy / fn : null,
         followsN: fn,
         recent: resolved.slice().sort((a, b) => (b.outcome_date || b.target_date || '').localeCompare(a.outcome_date || a.target_date || '')).slice(0, 15)

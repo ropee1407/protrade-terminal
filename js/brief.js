@@ -164,6 +164,7 @@ function insightBrief(data, f, tt) {
         sbSub = `ขึ้นใน 3 วัน · ${STATE_TH[t] || t}, ${STATE_TH[z] || z}${sb.thin ? ' · ตัวอย่างน้อย' : ''}`;
         sbTone = sb.thin ? 'neutral' : lo >= 55 ? 'good' : hi < 50 ? 'bad' : 'neutral';
     }
+    if (isNum(data.prob_up_ai)) sbSub += ` · AI ประเมิน ${data.prob_up_ai}% (ยังไม่พิสูจน์)`;  // v4.74
     const tiles = [
         kpiTile('ราคาปิด', num(data.close), `วันนี้ ${sgn(data.pct_change)} · 20 วัน ${sgn(f.ret_20d)}`,
             isNum(data.pct_change) ? (data.pct_change >= 0 ? 'good' : 'bad') : 'neutral'),

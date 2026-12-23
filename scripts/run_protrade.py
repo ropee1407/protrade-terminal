@@ -48,7 +48,7 @@ from google.genai import types
 
 from quant_features import (compute_features, quant_signal, compute_track_record, confidence_cap, score_call,
                             calibrated_confidence, ticker_record, LONG_RUN, BEAR_CONF_CAP, BEAR_GUARD_CHECK, apply_bear_cap, bear_guard,
-                            state_base_rate, vix_snapshot, ticker_recent)
+                            state_base_rate, vix_snapshot, ticker_recent, read_prob_up, base_prob_up)
 from market_calendar import build_calendar
 from schedule_gate import expected_asof as gate_expected_asof, decide as gate_decide, next_attempt
 from events import fetch_events, earnings_reactions, usual_report_move, earnings_in_window, apply_event_cap, EARNINGS_CONF_CAP
@@ -64,13 +64,21 @@ from desk import (daily_returns as desk_returns, book as desk_book, concentratio
 ET = ZoneInfo("America/New_York")
 BKK = ZoneInfo("Asia/Bangkok")
 DATA_DIR = "data"
-PROMPT_VERSION = "v4.18"
-SYSTEM_VERSION = "v4.71.0-SeasonRule"
+PROMPT_VERSION = "v4.19"
+SYSTEM_VERSION = "v4.74.0-ProbUp"
 # v4.71: the AI named the Santa rally as a catalyst for SPY, QQQ and VGT; neither idea held up when tested
 # (scripts/season_study.py; the pre-report drift was tried on 2,574 reports of 44 stocks, 2012-2020 vs 2021-2026)
 SEASON_RULE = (
     "Santa Rally และฤดูกาลไม่ใช่เหตุผลเรื่องทิศ: ตั้งแต่ปี 2006 ช่วง 5 วันทำการท้ายปีถึง 2 วันแรกของปีใหม่ S&P 500 ขึ้นใน 3 วัน 52% "
     "เทียบกับวันธรรมดา 57% ผลของช่วงเปลี่ยนเดือนก็หายไปหลังปี 2005 และหุ้นในช่วง 3 วันก่อนวันงบไม่ได้ขึ้นมากกว่าวันปกติของตัวเอง (ปี 2021-2026)"
+)
+# v4.74: on 2026-12-22 all 18 calls were neutral, so nothing could be learned about direction. The AI now also gives a chance
+# for every ticker every day; it is scored with the Brier score against base_prob_up (js/stats.js probStats), never traded on.
+PROB_RULE = (
+    "prob_up = โอกาสเป็น % (จำนวนเต็ม 0-100) ที่ราคาปิดอีก 3 วันทำการจะสูงกว่าราคาปิดวันนี้ ต้องตอบทุกตัว แม้ bias เป็น neutral "
+    "เริ่มจากค่าเฉลี่ยของ state_base_rate.p_up_3d (กองทุน ETF เริ่มที่ 58) แล้วขยับเฉพาะเมื่อมีหลักฐานเฉพาะตัว หลักฐานอ่อนให้ขยับน้อย "
+    "ใช้เลขละเอียดได้ เช่น 53 ไม่ต้องปัดเป็น 50 หรือ 55 ระบบวัดความแม่นของเลขนี้เทียบกับฐานสถิติ "
+    "prob_up ไม่ใช่ confidence และไม่ต้องเปลี่ยน bias ตามเลขนี้"
 )
 PRICE_HISTORY_PERIOD = "2y"  # SMA200 + 52-week range, and ~1.7 years of rules backtest after warm-up
 
@@ -272,8 +280,9 @@ MICRO_ITEM_SCHEMA = {
             "properties": {"view": {"type": "string"}, "zone": {"type": "string"}},
             "required": ["view", "zone"],
         },
+        "prob_up": {"type": "integer", "minimum": 0, "maximum": 100},
     },
-    "required": ["bias", "confidence", "horizon", "reasons", "risks", "catalyst", "long_term"],
+    "required": ["bias", "confidence", "horizon", "reasons", "risks", "catalyst", "long_term", "prob_up"],
 }
 
 
@@ -897,11 +906,11 @@ def main():
 
     # Known events (next earnings date + recent headlines) instead of open-ended AI web search
     events_by_ticker = {}
+    funds = {s for s, sec in (watchlist_cfg.get("sectors") or {}).items() if "ETF" in sec or "Index" in sec}
     if os.getenv("FETCH_EVENTS", "true").lower() != "false":
         log_phase(f"Fetching earnings dates and headlines (limit {EVENTS_BUDGET_SECONDS}s)...")
         partial = {}
         # ETFs and indexes have no earnings: Yahoo answers those lookups with a 404 that only adds log noise
-        funds = {s for s, sec in (watchlist_cfg.get("sectors") or {}).items() if "ETF" in sec or "Index" in sec}
         try:
             run_with_budget(lambda: fetch_events(event_symbols, expected_asof, yf.Ticker,
                                                  lambda a, b: count_trading_days_between(a, b, holidays), out=partial,
@@ -1319,7 +1328,8 @@ def main():
    ทายตามทิศแท่งวันล่าสุดถูกแค่ 49.9% ทั้งสองช่วง (base_rates.long_run.last_day_follow_hit) ห้ามใช้ทิศแท่งล่าสุดเป็นเหตุผลหลัก
    {SEASON_RULE}
    ห้ามใช้ Santa Rally, ช่วงสิ้นปี, เปลี่ยนเดือน หรือ "ใกล้วันงบ" เป็น reasons หรือ catalyst ของทิศ แม้พาดหัวข่าวจะพูดถึง (ความเสี่ยงที่ราคากระโดดตอนงบออกยังเขียนใน risks ได้)
-10. ตอบเป็น JSON ล้วน โดยมี key เป็นชื่อหุ้นทุกตัวใน {batch_syms} (horizon ต้องเป็น 1d, 3d, หรือ 5d):
+10. {PROB_RULE}
+11. ตอบเป็น JSON ล้วน โดยมี key เป็นชื่อหุ้นทุกตัวใน {batch_syms} (horizon ต้องเป็น 1d, 3d, หรือ 5d):
 {{
   "TICKER": {{
     "bias": "bull/bear/neutral",
@@ -1328,7 +1338,8 @@ def main():
     "reasons": ["...", "..."],
     "risks": ["..."],
     "catalyst": "ปัจจัยเร่ง...",
-    "long_term": {{"view": "...", "zone": "..."}}
+    "long_term": {{"view": "...", "zone": "..."}},
+    "prob_up": 53
   }}
 }}
 """
@@ -1363,6 +1374,7 @@ def main():
                 except (TypeError, ValueError):
                     conf_raw = 50
                 conf = min(conf_raw, conf_cap) if conf_cap else conf_raw
+                prob_ai, prob_base = read_prob_up(t_ai.get("prob_up")), base_prob_up(m.get("state_base"), sym in funds)
                 horizon = t_ai.get("horizon", "3d")
                 if horizon not in ("1d", "3d", "5d"):
                     horizon = "3d"
@@ -1407,6 +1419,8 @@ def main():
                     "confidence": conf,
                     "confidence_raw": conf_raw,
                     "confidence_calibrated": conf_cal,
+                    "prob_up_ai": prob_ai,
+                    "prob_up_base": prob_base,
                     "horizon": horizon,
                     "features": m.get("features"),
                     "quant": m.get("quant"),
@@ -1436,6 +1450,9 @@ def main():
                     "confidence": conf,
                     "confidence_raw": conf_raw,
                     "confidence_calibrated": conf_cal,
+                    # v4.74: chance of a higher close in 3 days, from the AI and from the base rate known that day
+                    "prob_up_ai": prob_ai,
+                    "prob_up_base": prob_base,
                     "quant_bias": (m.get("quant") or {}).get("bias"),
                     "horizon": horizon,
                     "entry_close": close_px,

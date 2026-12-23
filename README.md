@@ -1,4 +1,4 @@
-# ProTrade | 6-in-1 Self-Evolving Quant Terminal (GitHub Edition v4.73.0)
+# ProTrade | 6-in-1 Self-Evolving Quant Terminal (GitHub Edition v4.74.0)
 
 [![Tests](https://github.com/ropee1407/protrade-terminal/actions/workflows/tests.yml/badge.svg)](https://github.com/ropee1407/protrade-terminal/actions/workflows/tests.yml)
 
@@ -41,6 +41,7 @@
   - SPY/QQQ headlines for the macro desk.
 
   If an earnings report falls inside a call's horizon, confidence is capped at 60 and the risk is listed. The call is then tagged `earnings_in_window` in history, so its accuracy can be measured separately. Everything the AI was shown is saved in `analysis.json` and shown on the dashboard. Set `FETCH_EVENTS=false` to turn this off.
+- **A chance for every ticker (v4.74):** the AI also answers `prob_up`, the chance in % that the close is higher 3 trading days out, for every ticker every day, neutral or not. It is stored next to the base rate known that day (`prob_up_ai`, `prob_up_base`) and scored with the Brier score on the Score tab. The verdict waits for 40 signal days and |t| >= 2; the number changes no call and no portfolio.
 - **Rules backtest (v4.6):** `scripts/backtest.py` rebuilds the rules signal for every past day of the 2-year price history, using the same math as the live pipeline. It scores each signal over 3 trading days against SPY and against always-bull on the same days. A robustness check drops the two best tickers. The summary goes to the AI as `rules_backtest_3d` (macro and per ticker).
 - **Paper portfolio (v4.6, fixed in v4.10):** `scripts/portfolio.py` turns calls into a simulated $100k portfolio:
   - position size is 1% of equity per 1 ATR, capped at 15% per ticker, 40% per sector and 100% gross;

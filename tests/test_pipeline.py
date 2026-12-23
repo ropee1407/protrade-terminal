@@ -89,7 +89,7 @@ class FakeGemini:
         return {
             sym: {"bias": t["quant_signal"]["bias"], "confidence": 90, "horizon": "3d",
                   "reasons": ["r1", "r2"], "risks": ["k1"], "catalyst": "c",
-                  "long_term": {"view": "v", "zone": "z"}}
+                  "long_term": {"view": "v", "zone": "z"}, "prob_up": 53}
             for sym, t in payload["tickers"].items()
         }
 
@@ -208,6 +208,11 @@ def test_happy_path(sandbox):
     # v4.71: both prompts carry the seasonality rule, filled in (no leftover placeholder)
     assert {c["kind"] for c in sandbox.gem.calls} == {"macro", "micro"}
     assert all(rp.SEASON_RULE in c["system"] and "SEASON_RULE" not in c["system"] for c in sandbox.gem.calls)
+
+    # v4.74: every ticker gets a chance of a higher close, neutral or not, next to the base rate of that day
+    assert all(r["prob_up_ai"] == 53 and 40 < r["prob_up_base"] < 65 for r in hist.values()) and len(hist) == len(WATCHLIST)
+    assert hist["SPY"]["prob_up_base"] == 58.4 and a["tickers"]["SPY"]["prob_up_ai"] == 53
+    assert all((rp.PROB_RULE in c["system"]) == (c["kind"] == "micro") for c in sandbox.gem.calls)
 
     # every Gemini call asked for structured JSON, micro schemas require exactly the batch tickers
     assert sandbox.gem.calls and all(c["schema"] is not None for c in sandbox.gem.calls)

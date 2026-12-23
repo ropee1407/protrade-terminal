@@ -72,6 +72,27 @@ def state_base_rate(features, rsi14):
     return {"state": key, **row, "thin": min(row["n"]) < STATE_MIN_N}
 
 
+def read_prob_up(v):
+    """The AI's chance (0-100) that the close is higher 3 trading days out, or None when the answer is unusable.
+    A value between 0 and 1 is ambiguous (0.55 or 0.55%?), so it is dropped, not guessed."""
+    if isinstance(v, bool):
+        return None
+    try:
+        p = float(v)
+    except (TypeError, ValueError):
+        return None
+    return int(round(p)) if p == 0 or 1 <= p <= 100 else None
+
+
+def base_prob_up(state_base, is_fund):
+    """The number the AI has to beat, in %: funds rose in 58% of 3-day windows; a stock gets its state's rate
+    (mean of both halves), or the all-stock rate when it has no state. Fixed on the call day, never refitted."""
+    p = (state_base or {}).get("p_up_3d") or []
+    if is_fund:
+        return round(LONG_RUN["p_up_3d_etfs"] * 100, 2)
+    return round(sum(p) / len(p) * 100, 2) if p else round(LONG_RUN["p_up_3d_stocks"] * 100, 2)
+
+
 def apply_bear_cap(conf, bias, cap=BEAR_CONF_CAP):
     """Bear calls start below 50% in the long run, so their confidence is held at or under the cap."""
     return min(conf, cap) if bias == "bear" else conf

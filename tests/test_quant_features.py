@@ -179,6 +179,15 @@ def test_bear_guard():
     assert bear_guard("bull", up) == ("bull", None) and bear_guard("neutral", None) == ("neutral", None)
 
 
+def test_prob_up_is_read_strictly_and_its_base_rate_is_fixed():
+    from quant_features import base_prob_up, read_prob_up
+    assert [read_prob_up(v) for v in (53, "47", 52.6, 0, 100, 1)] == [53, 47, 53, 0, 100, 1]
+    assert [read_prob_up(v) for v in (None, "", "ราว 55", 0.55, -1, 101, True, float("nan"))] == [None] * 8
+    state = {"p_up_3d": [0.559, 0.518]}
+    assert base_prob_up(state, False) == 53.85 and base_prob_up(None, False) == 54.4
+    assert base_prob_up(state, True) == base_prob_up(None, True) == 58.4
+
+
 def test_guarded_bear_counterfactual():
     from quant_features import compute_track_record
     prices = {"2026-01-02": {"X": [10, 10.0], "SPY": [1, 100.0]}, "2026-01-07": {"X": [11, 11.0], "SPY": [1, 101.0]}}
