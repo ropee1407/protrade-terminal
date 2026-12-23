@@ -185,7 +185,7 @@ try {
           const at = z => 100 * Math.exp(z * 0.02), wz = 1.5 * 0.02 / (1.31 * Math.hypot(0.02 * Math.sqrt(3), 0.05) / Math.sqrt(3));
           if (!near(touchChance('resistance', 100, at(1.5), 2), lg(R, 1.5)) || !near(touchChance('resistance', 100, 100, 2), lg(R, 0))
             || !near(touchChance('stop_bull', 100, at(-1), 2), lg([0.4718, -1.7533, 0.0832], 1)) || !near(touchChance('stop_bear', 100, at(9), 2), lg([0.7471, -1.8382, 0.0199], 5))) out.push('touchChance');
-          if (touchChance('support', 100, 97, 2) !== null || touchChance('resistance', 100, 103, 2, { move: null }) !== null
+          if (touchChance('other', 100, 97, 2) !== null || !near(touchChance('support', 100, at(-1.5), 2), lg([1.4903, -2.3803, 0.2224], 1.5)) || touchChance('resistance', 100, 103, 2, { move: null }) !== null
             || !near(touchChance('resistance', 100, at(1.5), 2, { move: 5 }), lg(R, wz))) out.push('touchChance limits');
           const k = (bias, inv, out3) => ({ date: '2026-01-05', bias, horizon: '3d', entry_close: 100, atr14: 2, invalidation: inv, outcome_close: out3 });
           const sc = stopCoverage([k('bull', 97, 96), k('bull', 97, 99), k('bear', 103, 104), k('neutral', null, 90), { ...k('bull', 97, 96), horizon: '1d' }, k('bear', 103, null)]);

@@ -58,8 +58,8 @@ function expRange(close, atr, earn = null, quiet = false) {
 // Did past closes land inside the range known on the call day? 3-day calls only, every bias.
 // v4.70: chance that a shown level is reached within 3 trading days (scripts/touch_study.py): logistic in the distance measured
 // in ATRs, fitted 2012-2020, within 5 points on 2021-2026. resistance = a high touches it; stops = an open or close beyond it.
-// Support missed that 5-point bar (5.2), so it has no entry here and the page says so.
-const TOUCH = { resistance: [1.9771, -2.7595, 0.2638], stop_bull: [0.4718, -1.7533, 0.0832], stop_bear: [0.7471, -1.8382, 0.0199] };
+// v4.77: support missed that bar there (5.2), then passed on 2000-2011 with nothing refitted (3.7; the other three 1.1 to 4.4).
+const TOUCH = { support: [1.4903, -2.3803, 0.2224], resistance: [1.9771, -2.7595, 0.2638], stop_bull: [0.4718, -1.7533, 0.0832], stop_bear: [0.7471, -1.8382, 0.0199] };
 const TOUCH_EARN_K = 1.31, TOUCH_MAX_Z = 5;
 function touchChance(kind, close, level, atr, earn = null) {
     const b = TOUCH[kind];

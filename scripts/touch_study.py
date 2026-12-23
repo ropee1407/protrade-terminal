@@ -15,9 +15,14 @@ bull stop 4.9, bear stop 2.0 points -> shown on the page (js/stats.js TOUCH). Su
 happened, mostly 2022) -> missed the bar, so the page gives no number for it. The protocol asked for all four together;
 judging each level kind on its own was decided after seeing this, so read the pass as "three of four".
 Do not refit support on 2021-2026: score it on calls from 2026-12-22 on (history keeps support and resistance).
+
+Second look (try #14, fixed before running, 2026-12-23): the same formulas on 2000-2011 (--old), which no level test had seen.
+Support is shown when it passes the same two bars there. Result: PASS, largest gap 3.7 points on 119,325 days (said 25.9%,
+happened 26.4%) -> shown since v4.77. Resistance 4.4, bull stop 1.1, bear stop 3.8 points: all still inside the bar.
 Today's survivors only. It says how likely a level is to be reached, not which way the price goes. Not advice.
 """
 import argparse
+import pickle
 
 import numpy as np
 import pandas as pd
@@ -68,8 +73,15 @@ def fit(z, y):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--cache", help="pickle file for the downloads (read when it exists)")
-    frames, _, earn = cached(ap.parse_args().cache)
+    ap.add_argument("--old", help="1998-2011 prices written by month_range_study.py --old (try #14)")
+    a = ap.parse_args()
+    frames, _, earn = cached(a.cache)
     p = rows(frames, earn)
+    if a.old:
+        with open(a.old, "rb") as f:
+            old = rows(pickle.load(f), earn)
+        old = old[(old["d"] >= "2000-01-01") & (old["d"] < "2012-01-01")]
+        p = pd.concat([p[p["d"] < "2020-12-28"], old.assign(d=old["d"] + pd.DateOffset(years=100))])  # judged as the holdout
     for kind, x in p.groupby("kind", sort=False):
         d, h = x[x["d"] < "2020-12-28"], x[x["d"] >= "2021-01-01"].copy()
         b = fit(d["z"].values, d["y"].values)

@@ -13,7 +13,7 @@ on the same side. Direction: D1 = mean 3-day return of all tickers with fed ahea
 |t| >= 2.5 on the design years and the same sign with |t| >= 2 on the holdout.
 
 Result. W1 failed (loss 0.1% better, t 0.9). W2 failed the bar (t 1.8), though the plain range held only 67.5% of fund closes
-around the 48 decisions of 2021-2026 (71% before): score it on decisions from 2027 on, do not refit. D1 failed: +0.14% vs
+around the 48 decisions of 2021-2026 (71% before); see try #13 below. D1 failed: +0.14% vs
 +0.19% on other days, then +0.02% vs +0.16%; a Fed meeting ahead is no reason for a direction. W3 passed: the plain range
 held 88% (design) and 94% (holdout) of Christmas-week closes; quantiles [-0.626, 0.689] lost 12.6% less (t 5.1, but that is
 only 5 Christmases).
@@ -22,9 +22,13 @@ and on the 5 funds the narrow range held 69% / 77%, on the 44 stocks 81% / 87%. 
 that split was decided after seeing these numbers, and it is the cautious side. Worst years for the narrow range: 2012 (61%)
 and 2018 (71%). The chance formula for levels said too much in all six Christmas cells, but scaling ATR did not fix the bull
 stop on the design years, so the page only says so in words. A neutral call comes true by chance 49% / 53% of the time then.
+Try #13 (fixed before running, 2026-12-23): W2 again with the same quantiles on the 96 decisions of 2000-2011 (--old), funds only,
+same bar, and the own range must hold 75-85%. FAILED, and in the other direction: the plain range held 78% (80% on other days),
+the wider one 89%, loss 4% worse (t -2.7). The Fed idea is closed: what 2021-2026 hinted at was not there before.
 Today's survivors only. It says how far, never which way. Not advice.
 """
 import argparse
+import pickle
 
 import numpy as np
 import pandas as pd
@@ -35,7 +39,7 @@ from touch_study import rows as touch_rows
 
 Q_PLAIN = (-0.815, 0.898)  # js/stats.js RANGE_Q
 Q_XMAS = (-0.626, 0.689)  # W3, design years
-TOUCH = {"resistance": (1.9771, -2.7595, 0.2638), "stop_bull": (0.4718, -1.7533, 0.0832), "stop_bear": (0.7471, -1.8382, 0.0199)}
+TOUCH = {"support": (1.4903, -2.3803, 0.2224), "resistance": (1.9771, -2.7595, 0.2638), "stop_bull": (0.4718, -1.7533, 0.0832), "stop_bear": (0.7471, -1.8382, 0.0199)}
 # Scheduled FOMC decision days (last day of each meeting), from federalreserve.gov/monetarypolicy/fomccalendars.htm
 # read on 2026-12-23. Unscheduled and cancelled meetings are left out. The Fed adds the next year around August.
 FOMC_DATES = [
@@ -58,8 +62,8 @@ FOMC_DATES = [
 ]
 
 
-def rows(frames, earn):
-    fed = pd.DatetimeIndex(FOMC_DATES)
+def rows(frames, earn, fed=None):
+    fed = pd.DatetimeIndex(fed or FOMC_DATES)
     out = []
     for s, df in frames.items():
         idx = df.index.tz_localize(None).normalize()
@@ -99,6 +103,21 @@ def width(name, p, group):
           f"   plain range held {held(a, Q_PLAIN):.3f} design, {held(b, Q_PLAIN):.3f} holdout | own range held {held(b, q):.3f}"
           f" | loss {100 * gain.mean() / pinball(b, 'ATR', Q_PLAIN).mean():+.2f}% better, t {tstat(gain):.2f} on {len(gain)} events")
 
+FOMC_OLD = [  # 2000-2011, for --old
+    "2000-02-02", "2000-03-21", "2000-05-16", "2000-06-28", "2000-08-22", "2000-10-03", "2000-11-15", "2000-12-19",
+    "2001-01-31", "2001-03-20", "2001-05-15", "2001-06-27", "2001-08-21", "2001-10-02", "2001-11-06", "2001-12-11",
+    "2002-01-30", "2002-03-19", "2002-05-07", "2002-06-26", "2002-08-13", "2002-09-24", "2002-11-06", "2002-12-10",
+    "2003-01-29", "2003-03-18", "2003-05-06", "2003-06-25", "2003-08-12", "2003-09-16", "2003-10-28", "2003-12-09",
+    "2004-01-28", "2004-03-16", "2004-05-04", "2004-06-30", "2004-08-10", "2004-09-21", "2004-11-10", "2004-12-14",
+    "2005-02-02", "2005-03-22", "2005-05-03", "2005-06-30", "2005-08-09", "2005-09-20", "2005-11-01", "2005-12-13",
+    "2006-01-31", "2006-03-28", "2006-05-10", "2006-06-29", "2006-08-08", "2006-09-20", "2006-10-25", "2006-12-12",
+    "2007-01-31", "2007-03-21", "2007-05-09", "2007-06-28", "2007-08-07", "2007-09-18", "2007-10-31", "2007-12-11",
+    "2008-01-30", "2008-03-18", "2008-04-30", "2008-06-25", "2008-08-05", "2008-09-16", "2008-10-29", "2008-12-16",
+    "2009-01-28", "2009-03-18", "2009-04-29", "2009-06-24", "2009-08-12", "2009-09-23", "2009-11-04", "2009-12-16",
+    "2010-01-27", "2010-03-16", "2010-04-28", "2010-06-23", "2010-08-10", "2010-09-21", "2010-11-03", "2010-12-14",
+    "2011-01-26", "2011-03-15", "2011-04-27", "2011-06-22", "2011-08-09", "2011-09-21", "2011-11-02", "2011-12-13",
+]
+
 
 def xmas_flag(idx):
     """True where at least 2 of the next 3 trading days fall on Dec 24-31."""
@@ -133,10 +152,24 @@ def xmas_checks(frames, earn, p):
             print(f"{kind} {name}: said {said[0]:.3f}, with ATR x {k:.2f} {said[1]:.3f}, happened {half['y'].mean():.3f}")
 
 
+def fed_old(path, earn):
+    with open(path, "rb") as f:
+        p = rows(pickle.load(f), earn, FOMC_OLD)
+    p = p[p["t"].isin(ETFS) & (p["d"] >= "2000-01-01") & (p["d"] < "2012-01-01")]
+    x, own = p[p["fed"]], (-0.984, 1.069)
+    g = (pinball(x, "ATR", Q_PLAIN) - pinball(x, "ATR", own)).groupby(x["meeting"]).mean()
+    print(f"#13 funds 2000-2011: plain range held {held(x, Q_PLAIN):.3f} ({held(p[~p['fed']], Q_PLAIN):.3f} on other days), own {held(x, own):.3f}, "
+          f"loss {100 * g.mean() / pinball(x, 'ATR', Q_PLAIN).mean():+.2f}% better, t {tstat(g):.2f} on {len(g)} meetings")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--cache")
-    frames, _, earn = cached(ap.parse_args().cache)
+    ap.add_argument("--old", help="1998-2011 prices written by month_range_study.py --old (try #13)")
+    a = ap.parse_args()
+    frames, _, earn = cached(a.cache)
+    if a.old:
+        return fed_old(a.old, earn)
     p = rows(frames, earn)
     for name, half in zip(("design", "holdout"), halves(p)):
         rest = half[~half["fed"] & ~half["xmas"]]
