@@ -153,6 +153,8 @@ def test_state_base_rate_lookup():
     for row in STATE_BASE_RATES.values():  # every row carries both halves
         assert len(row["p_up_3d"]) == len(row["excess_vs_spy_pct"]) == len(row["n"]) == 2
     assert LONG_RUN["last_day_follow_hit"] == [0.499, 0.499]
+    assert sb["stocks"] == 165  # v4.78: the page says how many stocks the number comes from
+    assert [k for k, row in STATE_BASE_RATES.items() if max(row["p_up_3d"]) < 0.5] == ["below200/overbought"]  # the prompt names it
 
 
 def test_payoff_stats_right_often_but_losing():

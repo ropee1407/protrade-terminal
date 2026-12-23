@@ -40,17 +40,19 @@ BEAR_CONF_CAP = 55
 BEAR_GUARD_CHECK = {"calls": 90, "guarded": 89, "guarded_win_rate": 0.607, "guarded_expectancy_pct": -0.58,
                     "guarded_avg_win_pct": 3.55, "guarded_avg_loss_pct": 6.96, "asof": "2026-12-19"}
 
-# v4.21 per-state outside view (stocks only, base_rate_study.py --states, Wilder RSI14, 3-day close-to-close,
-# [2012-2020, 2021-2026]). Read: "stocks in this state rose over the next 3 days this often". Oversold below
-# the 200-day average rose most often (58-62%) but did not beat SPY reliably; overbought was not a sell signal.
+# v4.21 per-state outside view (stocks only, Wilder RSI14, 3-day close-to-close, [2012-2020, 2021-2026]). Read: "stocks in this
+# state rose over the next 3 days this often". v4.78: from 165 stocks instead of 44 (scripts/new_names_study.py, try #20). On 121
+# stocks the first table had never seen, three of the four big states were within 3 points; oversold below the 200-day average was
+# not (62% became 57%). Overbought is not a sell signal above it; below it stocks rose under half the time on the new names too.
 STATE_BASE_RATES = {
-    "above200/oversold":   {"p_up_3d": [0.630, 0.584], "excess_vs_spy_pct": [0.494, -0.004], "n": [265, 267]},
-    "above200/mid":        {"p_up_3d": [0.556, 0.535], "excess_vs_spy_pct": [0.067, 0.050], "n": [59507, 37670]},
-    "above200/overbought": {"p_up_3d": [0.515, 0.527], "excess_vs_spy_pct": [-0.012, 0.140], "n": [7645, 5226]},
-    "below200/oversold":   {"p_up_3d": [0.621, 0.579], "excess_vs_spy_pct": [0.334, 0.105], "n": [1619, 1772]},
-    "below200/mid":        {"p_up_3d": [0.559, 0.518], "excess_vs_spy_pct": [0.072, -0.004], "n": [19268, 20320]},
-    "below200/overbought": {"p_up_3d": [0.482, 0.406], "excess_vs_spy_pct": [-0.371, -0.281], "n": [85, 143]},
+    "above200/oversold":   {"p_up_3d": [0.576, 0.571], "excess_vs_spy_pct": [0.321, 0.251], "n": [982, 851]},
+    "above200/mid":        {"p_up_3d": [0.553, 0.531], "excess_vs_spy_pct": [0.094, 0.055], "n": [192840, 137876]},
+    "above200/overbought": {"p_up_3d": [0.510, 0.516], "excess_vs_spy_pct": [0.012, 0.141], "n": [26714, 18231]},
+    "below200/oversold":   {"p_up_3d": [0.572, 0.578], "excess_vs_spy_pct": [0.246, 0.292], "n": [6623, 6520]},
+    "below200/mid":        {"p_up_3d": [0.553, 0.523], "excess_vs_spy_pct": [0.107, 0.065], "n": [71940, 75147]},
+    "below200/overbought": {"p_up_3d": [0.466, 0.437], "excess_vs_spy_pct": [-0.512, -0.028], "n": [440, 499]},
 }
+STATE_STOCKS = 165
 STATE_MIN_N = 500  # below this in either half the state rate is shown but flagged thin
 
 
@@ -69,7 +71,7 @@ def state_base_rate(features, rsi14):
     if key not in STATE_BASE_RATES:
         return None
     row = STATE_BASE_RATES[key]
-    return {"state": key, **row, "thin": min(row["n"]) < STATE_MIN_N}
+    return {"state": key, **row, "stocks": STATE_STOCKS, "thin": min(row["n"]) < STATE_MIN_N}
 
 
 def atr_share_1y(df):
