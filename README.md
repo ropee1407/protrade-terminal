@@ -1,4 +1,4 @@
-# ProTrade | 6-in-1 Self-Evolving Quant Terminal (GitHub Edition v4.75.0)
+# ProTrade | 6-in-1 Self-Evolving Quant Terminal (GitHub Edition v4.76.0)
 
 [![Tests](https://github.com/ropee1407/protrade-terminal/actions/workflows/tests.yml/badge.svg)](https://github.com/ropee1407/protrade-terminal/actions/workflows/tests.yml)
 
@@ -41,6 +41,7 @@
   - SPY/QQQ headlines for the macro desk.
 
   If an earnings report falls inside a call's horizon, confidence is capped at 60 and the risk is listed. The call is then tagged `earnings_in_window` in history, so its accuracy can be measured separately. Everything the AI was shown is saved in `analysis.json` and shown on the dashboard. Set `FETCH_EVENTS=false` to turn this off.
+- **One month out (v4.76):** `month_range` gives the range that should hold the close 20 trading days ahead 8 times in 10, from today's ATR, its 1-year average and the usual report move when a report falls inside. It is stored with every call so it can be scored later. A report that came out before today's open no longer counts as ahead.
 - **A chance for every ticker (v4.74):** the AI also answers `prob_up`, the chance in % that the close is higher 3 trading days out, for every ticker every day, neutral or not. It is stored next to the base rate known that day (`prob_up_ai`, `prob_up_base`) and scored with the Brier score on the Score tab. The verdict waits for 40 signal days and |t| >= 2; the number changes no call and no portfolio.
 - **Rules backtest (v4.6):** `scripts/backtest.py` rebuilds the rules signal for every past day of the 2-year price history, using the same math as the live pipeline. It scores each signal over 3 trading days against SPY and against always-bull on the same days. A robustness check drops the two best tickers. The summary goes to the AI as `rules_backtest_3d` (macro and per ticker).
 - **Paper portfolio (v4.6, fixed in v4.10):** `scripts/portfolio.py` turns calls into a simulated $100k portfolio:
@@ -262,7 +263,8 @@ npm ci; npm run test:browser   # needs Playwright's Chromium (npx playwright ins
 | `scripts/forward_test.py` | Forward (live) paper test of fixed monthly rule plans vs SPY, `data/forward_test.json` (v4.19) |
 | `scripts/dca_plans.py` | Monthly-savings (DCA) plans in baht built on the forward-test plans (v4.20) |
 | `scripts/range_study.py`, `scripts/touch_study.py`, `scripts/season_study.py`, `scripts/event_study.py` | Run by hand: the 3-day price range (v4.68, reports v4.69), the chance a shown level is reached (v4.70), and calendar effects such as the Santa rally (none passed, v4.71), and Fed meetings and the Christmas week (only a narrower Christmas range for single stocks passed, v4.73) |
-| `scripts/month_range_study.py` | Run by hand: a 1-month price range. It held 76.8% of closes against a bar of 77%, so it is not shown |
+| `scripts/month_range_study.py` | Run by hand: the 1-month price range (v4.76). Missed its bar on 2021-2026 (76.8% against 77%), then passed on 2000-2011 (81.8%) with nothing refitted |
+| `scripts/report_time_study.py` | Run by hand: whether a report dated today came out before the open (v4.76) |
 | `scripts/base_rate_study.py` | Run by hand: 15-year outside-view study behind `LONG_RUN`, the long/flat rules (v4.18) and `STATE_BASE_RATES` (`--states`, v4.21) |
 | `scripts/portfolio.py` → `data/portfolio.json` | Paper portfolio simulation (ATR sizing, 3 daily tranches, ticker/sector/gross caps, costs) and its risk table |
 | `scripts/desk.py` | The same desk math for the pipeline's prompts and `meta.book_risk` |

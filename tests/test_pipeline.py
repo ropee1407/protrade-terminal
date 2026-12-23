@@ -209,6 +209,11 @@ def test_happy_path(sandbox):
     assert {c["kind"] for c in sandbox.gem.calls} == {"macro", "micro"}
     assert all(rp.SEASON_RULE in c["system"] and "SEASON_RULE" not in c["system"] for c in sandbox.gem.calls)
 
+    # v4.76: a 1-month range around the close, stored with the call as well
+    for s, r in hist.items():
+        lo, hi = r["month_range"]
+        assert lo < r["entry_close"] < hi and a["tickers"][s]["month_range"] == [lo, hi]
+
     # v4.74: every ticker gets a chance of a higher close, neutral or not, next to the base rate of that day
     assert all(r["prob_up_ai"] == 53 and 40 < r["prob_up_base"] < 65 for r in hist.values()) and len(hist) == len(WATCHLIST)
     assert hist["SPY"]["prob_up_base"] == 58.4 and a["tickers"]["SPY"]["prob_up_ai"] == 53

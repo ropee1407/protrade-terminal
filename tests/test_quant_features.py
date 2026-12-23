@@ -179,6 +179,21 @@ def test_bear_guard():
     assert bear_guard("bull", up) == ("bull", None) and bear_guard("neutral", None) == ("neutral", None)
 
 
+def test_month_range_known_answers():
+    import math
+
+    import pandas as pd
+    from quant_features import atr_share_1y, month_range
+    w = math.sqrt(20 * (0.02 ** 2 + 0.04 ** 2) / 2)
+    assert month_range(100, 2, 0.04) == [round(100 * math.exp(-0.691 * w), 2), round(100 * math.exp(0.94 * w), 2)]
+    e = math.hypot(w, 0.06)
+    assert month_range(100, 2, 0.04, 20, 6.0) == [round(100 * math.exp(-0.691 * e), 2), round(100 * math.exp(0.94 * e), 2)]
+    assert month_range(100, 2, 0.04, 21, 6.0) == month_range(100, 2, 0.04, None, 6.0) == month_range(100, 2, 0.04, 3, None) == month_range(100, 2, 0.04)
+    assert month_range(100, 2, None) is None and month_range(100, None, 0.04) is None and month_range(0, 2, 0.04) is None
+    flat = pd.DataFrame({"High": [101.0] * 300, "Low": [99.0] * 300, "Close": [100.0] * 300})
+    assert abs(atr_share_1y(flat) - 0.02) < 1e-9 and atr_share_1y(flat.head(150)) is None
+
+
 def test_prob_up_is_read_strictly_and_its_base_rate_is_fixed():
     from quant_features import base_prob_up, read_prob_up
     assert [read_prob_up(v) for v in (53, "47", 52.6, 0, 100, 1)] == [53, 47, 53, 0, 100, 1]

@@ -147,6 +147,13 @@ def earnings_reactions(close, past, lookback=252):
             "up": sum(m["move_pct"] > 0 for m in moves), "moves": moves}
 
 
+def reported_before_open(earnings_date, asof, past, min_n=4, share=0.75):
+    """True when a report dated today came out before the open, so today's close already holds the news. The calendar has no
+    time, so it is read off the stock's own last reports: right 99.7% of 600 times on 2021-2026 (scripts/report_time_study.py)."""
+    known = [p["amc"] for p in (past or [])[:8] if p.get("amc") is not None]
+    return earnings_date == asof and len(known) >= min_n and known.count(False) / len(known) >= share
+
+
 def usual_report_move(moves, min_n=4):
     """Average |%| move on past reports, or None with fewer than min_n of them (js/stats.js EARN_MIN_N): the
     3-day range then widens the ATR range instead (scripts/range_study.py, part 2)."""
@@ -190,6 +197,8 @@ def fetch_events(symbols, asof, ticker_factory, count_trading_days, log=print, o
         if sym not in no_earnings and hasattr(t, "get_earnings_dates"):
             try:  # past reports, for how hard the stock usually moves on earnings (v4.58)
                 ev["past_earnings"] = parse_past_earnings(t.get_earnings_dates(limit=12), asof)
+                if reported_before_open(ev["earnings_date"], asof, ev["past_earnings"]):  # v4.76: no longer ahead
+                    ev.update(reported_today=asof, earnings_date=None, trading_days_to_earnings=None)
             except Exception:
                 pass
         out[sym] = ev

@@ -48,7 +48,8 @@ from google.genai import types
 
 from quant_features import (compute_features, quant_signal, compute_track_record, confidence_cap, score_call,
                             calibrated_confidence, ticker_record, LONG_RUN, BEAR_CONF_CAP, BEAR_GUARD_CHECK, apply_bear_cap, bear_guard,
-                            state_base_rate, vix_snapshot, ticker_recent, read_prob_up, base_prob_up)
+                            state_base_rate, vix_snapshot, ticker_recent, read_prob_up, base_prob_up,
+                            atr_share_1y, month_range)
 from market_calendar import build_calendar
 from schedule_gate import expected_asof as gate_expected_asof, decide as gate_decide, next_attempt
 from events import fetch_events, earnings_reactions, usual_report_move, earnings_in_window, apply_event_cap, EARNINGS_CONF_CAP
@@ -64,8 +65,8 @@ from desk import (daily_returns as desk_returns, book as desk_book, concentratio
 ET = ZoneInfo("America/New_York")
 BKK = ZoneInfo("Asia/Bangkok")
 DATA_DIR = "data"
-PROMPT_VERSION = "v4.19"
-SYSTEM_VERSION = "v4.74.0-ProbUp"
+PROMPT_VERSION = "v4.20"
+SYSTEM_VERSION = "v4.76.0-MonthRange"
 # v4.71: the AI named the Santa rally as a catalyst for SPY, QQQ and VGT; neither idea held up when tested
 # (scripts/season_study.py; the pre-report drift was tried on 2,574 reports of 44 stocks, 2012-2020 vs 2021-2026)
 SEASON_RULE = (
@@ -868,6 +869,7 @@ def main():
                 "sma50": round(sma50, 2) if sma50 else None,
                 "rsi14": round(rsi14, 2) if rsi14 else None,
                 "atr14": round(atr14, 2) if atr14 else None,
+                "atr_share_1y": atr_share_1y(df),
                 "move_atr": move_atr,
                 "vol_ratio_20d": vol_ratio,
                 "support": support,
@@ -1306,6 +1308,7 @@ def main():
 6. reasons = หลักฐานที่ "สนับสนุน" bias ที่เลือก (2-3 ข้อ), risks = หลักฐานที่ "ค้าน" bias นั้น (1-2 ข้อ) อ้างตัวเลขจาก tickers[SYM] เสมอ
 7. events: earnings_date / trading_days_to_earnings = วันประกาศงบครั้งถัดไป ถ้าอยู่ภายใน horizon ที่เลือก ราคาอาจกระโดดได้ทั้งสองทาง
    ให้เลือก neutral หรือ confidence ไม่เกิน {EARNINGS_CONF_CAP} (ระบบจะจำกัดให้อัตโนมัติอยู่แล้ว) และระบุใน risks
+   events.reported_today = งบออกก่อนตลาดเปิดวันนี้แล้ว ราคาปิดสะท้อนข่าวไปแล้ว ไม่ใช่ความเสี่ยงที่รออยู่
    events.headlines เป็นแค่พาดหัวข่าว (บางข่าวเป็นบทความความเห็น/โฆษณา) ใช้เป็นบริบทหรือ catalyst ได้ แต่ห้ามแต่งรายละเอียดที่ไม่มีในพาดหัว และห้ามใช้ข่าวเป็นเหตุผลเดียวของ bias
    events.earnings_moves = ราคาขยับวันแรกหลังงบ n ครั้งล่าสุด (avg_abs_move_pct) เทียบวันปกติ (typical_day_pct) ถ้างบอยู่ใน horizon ใช้ขนาดนี้ประเมินความเสี่ยงใน risks
 8. book_risk.open_book คือพอร์ตจำลองที่ยังเปิดอยู่ และ book_risk.attribution บอกว่าผลงานที่ผ่านมามาจากทิศตลาดหรือการเลือกหุ้น
@@ -1387,6 +1390,7 @@ def main():
                 conf_cal = calibrated_confidence(conf, track) if bias in ("bull", "bear") else None
 
                 close_px = m["close"]
+                month = month_range(close_px, m["atr14"], m.get("atr_share_1y"), dte, usual_report_move(ev.get("earnings_moves")))
                 sup = m["support"]
                 res = m["resistance"]
                 if bias == "bull":
@@ -1421,6 +1425,7 @@ def main():
                     "confidence_calibrated": conf_cal,
                     "prob_up_ai": prob_ai,
                     "prob_up_base": prob_base,
+                    "month_range": month,
                     "horizon": horizon,
                     "features": m.get("features"),
                     "quant": m.get("quant"),
@@ -1460,6 +1465,7 @@ def main():
                     # v4.70: kept so "how often was the level reached" can be scored on calls made from now on
                     "support": sup,
                     "resistance": res,
+                    "month_range": month,  # v4.76: scored 20 trading days later, not at target_date
                     "atr14": m["atr14"],
                     "target_date": add_trading_days(expected_asof, h_days, holidays),
                     "earnings_in_window": in_window,
@@ -1484,6 +1490,7 @@ def main():
                 prev_e = prev_analysis.get("tickers", {}).get(sym)
                 if prev_e and prev_e.get("status") != "ไม่มีข้อมูล":
                     fallback_entry = prev_e.copy()
+                    fallback_entry.pop("month_range", None)  # built on an older close
                     fallback_entry["close"] = m["close"]
                     fallback_entry["source"] = f"Yahoo Finance ({expected_asof} close) [AI Fallback]"
                     final_tickers[sym] = fallback_entry

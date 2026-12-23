@@ -196,6 +196,7 @@ function insightBrief(data, f, tt) {
             const m = x.margin_of_safety_pct, c = m >= bar ? 'text-emerald-400' : m >= 0 ? 'text-emerald-300' : 'text-red-400';
             return pill(`มูลค่า VI: <span class="${c}">${m >= 0 ? `ต่ำกว่ามูลค่า ${Math.round(m)}%` : `แพงกว่ามูลค่า ${Math.round(-m)}%`}</span> (มูลค่ากลาง ${num(x.fair_value.base)})`, 'text-slate-300', 'จากงบการเงินจริง ไม่ใช่ AI · ดูวิธีคิดในแท็บมูลค่า (VI)');
         })(),
+        ev.reported_today ? pill('<i class="ph-fill ph-calendar-star"></i> งบออกแล้ววันนี้ก่อนตลาดเปิด ราคาปิดสะท้อนแล้ว', 'text-sky-300') : '',
         ev.earnings_date ? pill(`<i class="ph-fill ph-calendar-star"></i> งบ ${esc(thaiDate(ev.earnings_date))}${isNum(ev.trading_days_to_earnings) ? ` (อีก ${ev.trading_days_to_earnings} วันทำการ)` : ''}`,
             data.earnings_in_window ? 'text-amber-300 !border-amber-500/50' : 'text-slate-300') : '',
         (() => { const e = earnMoves(ev.earnings_moves); return e ? pill(e.html, e.cls, e.title) : ''; })(),
@@ -240,9 +241,16 @@ function priceLevels(data) {
             <div class="kpi-sub">${sgn((g[0] / c - 1) * 100, 1)} ถึง ${sgn((g[1] / c - 1) * 100, 1)} จากราคาปิด · ตั้งเป้าให้ถูก 8 ใน 10 ครั้ง (${narrow ? `คริสต์มาส 5 ปีล่าสุดอยู่ในช่วงจริง ${pctTxt(RANGE_STUDY_XMAS)}` : `ย้อนหลังปี 2021–2026 อยู่ในช่วงจริง ${pctTxt(inE ? RANGE_STUDY_EARN : RANGE_STUDY)}`}${live.n ? `, ในระบบนี้ ${pctTxt(live.rate)} จาก ${live.n} ครั้ง` : ''})</div>
             <div class="kpi-sub">บอกว่าราคามักแกว่งแค่ไหน ไม่ได้บอกว่าจะขึ้นหรือลง${narrow ? ' · <span class="text-sky-300">สัปดาห์คริสต์มาสตลาดมักเงียบ ช่วงจึงแคบกว่าปกติ</span>' : ''}${inE ? ` · <span class="text-amber-300">งบออกในช่วงนี้ ช่วงจึงกว้างกว่าปกติ${isNum(move) ? ` (หลังงบ ${em.n} ครั้งก่อน ขยับเฉลี่ย ±${move.toFixed(1)}%)` : ''}</span>` : ''}</div>
         </div>` : '';
+    // v4.76: the 80% range one month out, computed by the pipeline (it needs a year of prices)
+    const mr = data.month_range, month = Array.isArray(mr) && mr.length === 2 && mr.every(isNum) && isNum(c) && c > 0 ? `<div class="kpi mb-5" id="range-1m">
+            <div class="kpi-label">อีก 1 เดือน (20 วันทำการ) ราคาปิดน่าจะอยู่ในช่วง</div>
+            <div class="kpi-value text-white">${num(mr[0])} – ${num(mr[1])}</div>
+            <div class="kpi-sub">${sgn((mr[0] / c - 1) * 100, 1)} ถึง ${sgn((mr[1] / c - 1) * 100, 1)} จากราคาปิด · ตั้งเป้าให้ถูก 8 ใน 10 ครั้ง (ย้อนหลังปี 2000–2011 อยู่ในช่วงจริง 82% ปี 2021–2026 ได้ 77%)</div>
+            <div class="kpi-sub">อีก 2 ใน 10 ครั้งหลุดช่วงนี้ได้ ใช้ดูว่ารับความผันผวนไหวไหม ไม่ได้บอกว่าจะขึ้นหรือลง</div>
+        </div>` : '';
     return `<div class="card p-5 lg:p-6">
         <h3 class="section-h"><i class="ph-fill ph-chart-bar text-blue-400"></i> ระดับราคาที่ต้องดู</h3>
-        ${range}
+        ${range}${month}
         <p class="text-xs text-slate-400 mb-4">แนวรับ = ระดับที่มักมีแรงซื้อ · แนวต้าน = ระดับที่มักมีแรงขาย · จุดยอมแพ้ = ถ้าราคาไปถึง ถือว่ามุมมองนี้ผิด</p>
         <div class="grid grid-cols-3 gap-3">
             ${box('แนวรับ', s, 'text-emerald-400', 'ระดับที่ราคาเคยหยุดลงและมีแรงซื้อ', '—')}

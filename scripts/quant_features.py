@@ -72,6 +72,29 @@ def state_base_rate(features, rsi14):
     return {"state": key, **row, "thin": min(row["n"]) < STATE_MIN_N}
 
 
+def atr_share_1y(df):
+    """1-year average of ATR14/close (needs ~214 days), the "normal" volatility the next month drifts back to."""
+    prev = df["Close"].shift()
+    tr = pd.concat([df["High"] - df["Low"], (df["High"] - prev).abs(), (df["Low"] - prev).abs()], axis=1).max(axis=1)
+    share = tr.ewm(alpha=1 / 14, adjust=False, min_periods=14).mean() / df["Close"]
+    v = share.rolling(252, min_periods=200).mean().iloc[-1]
+    return float(v) if v == v and v > 0 else None
+
+
+MONTH_DAYS, MONTH_Q = 20, (-0.691, 0.940)  # fitted on 2012-2020; held 82% on 2000-2011 and 77% on 2021-2026
+
+
+def month_range(close, atr14, share_1y, days_to_report=None, report_move=None):
+    """[low, high] that should hold the close 20 trading days out 8 times in 10, or None (scripts/month_range_study.py, model C):
+    today's ATR and its 1-year average, plus the usual report move (%) when a report falls inside the month."""
+    if not close or not atr14 or not share_1y or min(close, atr14, share_1y) <= 0:
+        return None
+    w = math.sqrt(MONTH_DAYS * ((atr14 / close) ** 2 + share_1y ** 2) / 2)
+    if days_to_report is not None and 0 <= days_to_report <= MONTH_DAYS and report_move:
+        w = math.hypot(w, report_move / 100)
+    return [round(close * math.exp(q * w), 2) for q in MONTH_Q]
+
+
 def read_prob_up(v):
     """The AI's chance (0-100) that the close is higher 3 trading days out, or None when the answer is unusable.
     A value between 0 and 1 is ambiguous (0.55 or 0.55%?), so it is dropped, not guessed."""

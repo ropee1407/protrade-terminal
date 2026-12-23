@@ -89,6 +89,16 @@ def test_headlines_tagged_with_the_symbol_come_first():
     assert "relevance" not in parse_headlines(news, ASOF)[0]
 
 
+def test_report_before_the_open_is_not_ahead_any_more():
+    from events import reported_before_open
+    past = [{"amc": False}] * 6 + [{"amc": True}] * 2
+    assert reported_before_open(ASOF, ASOF, past) is True  # 6 of 8 before the open
+    assert not reported_before_open("2030-01-02", ASOF, past) and not reported_before_open(None, ASOF, past)
+    assert not reported_before_open(ASOF, ASOF, [{"amc": False}] * 5 + [{"amc": True}] * 3)  # too mixed
+    assert not reported_before_open(ASOF, ASOF, [{"amc": False}] * 3 + [{"amc": None}] * 5)  # too few known times
+    assert not reported_before_open(ASOF, ASOF, None)
+
+
 def test_past_earnings_and_reactions():
     import pandas as pd
     from events import earnings_reactions, parse_past_earnings
