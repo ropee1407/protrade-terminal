@@ -147,11 +147,24 @@ def earnings_reactions(close, past, lookback=252):
             "up": sum(m["move_pct"] > 0 for m in moves), "moves": moves}
 
 
-def reported_before_open(earnings_date, asof, past, min_n=4, share=0.75):
-    """True when a report dated today came out before the open, so today's close already holds the news. The calendar has no
-    time, so it is read off the stock's own last reports: right 99.7% of 600 times on 2021-2026 (scripts/report_time_study.py)."""
+def usual_report_time(past, min_n=4, share=0.75):
+    """"before_open" / "after_close" when 75%+ of the last 8 reports came then, else None. The calendar gives a date without a time;
+    this guess was right 99.7% / 97.5% of the time on 2021-2026 (scripts/report_time_study.py, report_day_study.py)."""
     known = [p["amc"] for p in (past or [])[:8] if p.get("amc") is not None]
-    return earnings_date == asof and len(known) >= min_n and known.count(False) / len(known) >= share
+    if len(known) < min_n:
+        return None
+    late = known.count(True) / len(known)
+    return "after_close" if late >= share else "before_open" if 1 - late >= share else None
+
+
+def report_after_window(days_to_earnings, horizon_days, report_time):
+    """True when the report comes after the close of the target date, so the news reaches the price only after the window (v4.80)."""
+    return report_time == "after_close" and days_to_earnings is not None and days_to_earnings == horizon_days
+
+
+def reported_before_open(earnings_date, asof, past):
+    """True when a report dated today came out before the open, so today's close already holds the news (v4.76)."""
+    return earnings_date == asof and usual_report_time(past) == "before_open"
 
 
 def usual_report_move(moves, min_n=4):
@@ -199,6 +212,8 @@ def fetch_events(symbols, asof, ticker_factory, count_trading_days, log=print, o
                 ev["past_earnings"] = parse_past_earnings(t.get_earnings_dates(limit=12), asof)
                 if reported_before_open(ev["earnings_date"], asof, ev["past_earnings"]):  # v4.76: no longer ahead
                     ev.update(reported_today=asof, earnings_date=None, trading_days_to_earnings=None)
+                elif ev["earnings_date"]:
+                    ev["report_time"] = usual_report_time(ev["past_earnings"])
             except Exception:
                 pass
         out[sym] = ev

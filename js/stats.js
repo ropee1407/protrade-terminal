@@ -16,8 +16,10 @@ const pctTxt = r => isNum(r) ? `${(r * 100).toFixed(0)}%` : '—';
 // of ATR14/close x sqrt(3), fitted on 2012-2020; on 2021-2026 it held 81% of closes on days with no report ahead.
 // v4.69: with a report 0-3 trading days ahead that range held only 52%. There the stock's average move on its last reports is
 // added (root of squares) with its own quantiles: 80% held. No report history: ATR alone, widened. How far, not which way.
-const RANGE_Q = [-0.815, 0.898], RANGE_Q_EARN = [-1.073, 1.174], RANGE_Q_EARN_ATR = [-1.573, 1.732];
-const RANGE_TARGET = 0.8, RANGE_STUDY = 0.81, RANGE_STUDY_EARN = 0.8, EARN_MIN_N = 4;
+// v4.80 (scripts/report_day_study.py): a report after the close of day 3 moves the price on day 4, so that day keeps the plain range
+// and the other report days a wider one. On 121 stocks not used to set it: 79% held (was 74%), 78% on the day-3 reports (was 97%).
+const RANGE_Q = [-0.815, 0.898], RANGE_Q_EARN = [-1.208, 1.298], RANGE_Q_EARN_ATR = [-1.573, 1.732];
+const RANGE_TARGET = 0.8, RANGE_STUDY = 0.81, RANGE_STUDY_EARN = 0.79, EARN_MIN_N = 4;
 // A neutral call is a hit when |move| <= 0.3 x ATR x sqrt(3). Any stock on any day does that ~36% of the time.
 const NEUTRAL_CHANCE = 0.36;
 // v4.73: Christmas week is quiet (scripts/event_study.py). When 2 of the next 3 trading days fall on Dec 24-31 the usual range
@@ -68,6 +70,7 @@ const TOUCH_EARN_K = 1.31, TOUCH_MAX_Z = 5;
 function touchChance(kind, close, level, atr, earn = null) {
     const b = TOUCH[kind];
     if (!b || ![close, level, atr].every(isNum) || close <= 0 || level <= 0 || atr <= 0) return null;
+    if (earn && kind === 'resistance') return null;  // v4.80: up to 11 points too high around reports, and two repairs missed the bar
     if (earn && !isNum(earn.move)) return null;  // report ahead without enough report history: not tested, so no number
     const day = atr / close, w = earn ? TOUCH_EARN_K * Math.hypot(day * Math.sqrt(3), earn.move / 100) / Math.sqrt(3) : day;
     const z = Math.min(TOUCH_MAX_Z, Math.abs(Math.log(level / close)) / w);
@@ -113,12 +116,13 @@ function rangeCoverage(hist) {
     let n = 0, inside = 0;
     const days = new Set(), earn = { n: 0, inside: 0 };
     (hist || []).forEach(r => {
-        const g = r.horizon === '3d' && isNum(r.outcome_close) ? expRange(r.entry_close, r.atr14, r.earnings_in_window ? { move: r.earnings_move_pct } : null, quietWeek(r.date) && !isFund(r.ticker)) : null;
+        const rep = r.earnings_in_window && !r.report_after_window;
+        const g = r.horizon === '3d' && isNum(r.outcome_close) ? expRange(r.entry_close, r.atr14, rep ? { move: r.earnings_move_pct } : null, quietWeek(r.date) && !isFund(r.ticker)) : null;
         if (!g) return;
         n++; days.add(r.date);
         const ok = r.outcome_close >= g[0] && r.outcome_close <= g[1];
         if (ok) inside++;
-        if (r.earnings_in_window) { earn.n++; if (ok) earn.inside++; }
+        if (rep) { earn.n++; if (ok) earn.inside++; }
     });
     return { n, inside, days: days.size, rate: n ? inside / n : null, earn };
 }

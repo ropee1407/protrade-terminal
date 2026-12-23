@@ -52,7 +52,7 @@ from quant_features import (compute_features, quant_signal, compute_track_record
                             atr_share_1y, month_range)
 from market_calendar import build_calendar
 from schedule_gate import expected_asof as gate_expected_asof, decide as gate_decide, next_attempt
-from events import fetch_events, earnings_reactions, usual_report_move, earnings_in_window, apply_event_cap, EARNINGS_CONF_CAP
+from events import fetch_events, earnings_reactions, usual_report_move, earnings_in_window, report_after_window, apply_event_cap, EARNINGS_CONF_CAP
 from forward_test import ETF_SYMBOLS as FORWARD_ETFS, update as forward_update
 from dca_plans import FX_SYMBOL, update as dca_update
 from screener import build as build_screener, ai_adds as screener_ai_adds
@@ -65,8 +65,8 @@ from desk import (daily_returns as desk_returns, book as desk_book, concentratio
 ET = ZoneInfo("America/New_York")
 BKK = ZoneInfo("Asia/Bangkok")
 DATA_DIR = "data"
-PROMPT_VERSION = "v4.22"
-SYSTEM_VERSION = "v4.79.0-Bounce"
+PROMPT_VERSION = "v4.23"
+SYSTEM_VERSION = "v4.80.0-ReportTiming"
 # v4.71: the AI named the Santa rally as a catalyst for SPY, QQQ and VGT; neither idea held up when tested
 # (scripts/season_study.py; the pre-report drift was tried on 2,574 reports of 44 stocks, 2012-2020 vs 2021-2026)
 SEASON_RULE = (
@@ -1309,6 +1309,7 @@ def main():
 7. events: earnings_date / trading_days_to_earnings = วันประกาศงบครั้งถัดไป ถ้าอยู่ภายใน horizon ที่เลือก ราคาอาจกระโดดได้ทั้งสองทาง
    ให้เลือก neutral หรือ confidence ไม่เกิน {EARNINGS_CONF_CAP} (ระบบจะจำกัดให้อัตโนมัติอยู่แล้ว) และระบุใน risks
    events.reported_today = งบออกก่อนตลาดเปิดวันนี้แล้ว ราคาปิดสะท้อนข่าวไปแล้ว ไม่ใช่ความเสี่ยงที่รออยู่
+   events.report_time = บริษัทนี้มักประกาศก่อนตลาดเปิด (before_open) หรือหลังตลาดปิด (after_close) ถ้า after_close และ trading_days_to_earnings เท่ากับ horizon พอดี ราคายังไม่ทันรับข่าวงบใน horizon นี้
    events.headlines เป็นแค่พาดหัวข่าว (บางข่าวเป็นบทความความเห็น/โฆษณา) ใช้เป็นบริบทหรือ catalyst ได้ แต่ห้ามแต่งรายละเอียดที่ไม่มีในพาดหัว และห้ามใช้ข่าวเป็นเหตุผลเดียวของ bias
    events.earnings_moves = ราคาขยับวันแรกหลังงบ n ครั้งล่าสุด (avg_abs_move_pct) เทียบวันปกติ (typical_day_pct) ถ้างบอยู่ใน horizon ใช้ขนาดนี้ประเมินความเสี่ยงใน risks
 8. book_risk.open_book คือพอร์ตจำลองที่ยังเปิดอยู่ และ book_risk.attribution บอกว่าผลงานที่ผ่านมามาจากทิศตลาดหรือการเลือกหุ้น
@@ -1385,6 +1386,7 @@ def main():
                 ev = events_by_ticker.get(sym) or {}
                 dte = ev.get("trading_days_to_earnings")
                 in_window = earnings_in_window(dte, h_days)
+                after_window = report_after_window(dte, h_days, ev.get("report_time"))  # v4.80: the price has not seen it by then
                 conf = apply_event_cap(conf, dte, h_days)
                 conf = apply_bear_cap(conf, bias)
                 conf_cal = calibrated_confidence(conf, track) if bias in ("bull", "bear") else None
@@ -1442,6 +1444,7 @@ def main():
                     "model": used_mdl,
                     "events": ev or None,
                     "earnings_in_window": in_window,
+                    "report_after_window": after_window,
                     "yesterday": yesterday_summary.get(sym, {"call": "", "result": "n/a", "note": "ไม่มีรายการครบกำหนด"}),
                 }
 
@@ -1469,6 +1472,7 @@ def main():
                     "atr14": m["atr14"],
                     "target_date": add_trading_days(expected_asof, h_days, holidays),
                     "earnings_in_window": in_window,
+                    "report_after_window": after_window,
                     # v4.69: the average move on past reports, so the 3-day range shown today can be scored later
                     "earnings_move_pct": usual_report_move(ev.get("earnings_moves")) if in_window else None,
                     "headlines_n": len(ev.get("headlines") or []),

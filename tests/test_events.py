@@ -99,6 +99,17 @@ def test_report_before_the_open_is_not_ahead_any_more():
     assert not reported_before_open(ASOF, ASOF, None)
 
 
+def test_report_after_the_window():
+    from events import usual_report_time, report_after_window
+    assert usual_report_time([{"amc": True}] * 6 + [{"amc": False}] * 2) == "after_close"
+    assert usual_report_time([{"amc": False}] * 4) == "before_open"
+    assert usual_report_time([{"amc": True}] * 5 + [{"amc": False}] * 3) is None  # too mixed
+    assert usual_report_time([{"amc": True}] * 3) is None and usual_report_time(None) is None
+    assert report_after_window(3, 3, "after_close") is True
+    assert not report_after_window(2, 3, "after_close") and not report_after_window(3, 3, "before_open")
+    assert not report_after_window(None, 3, "after_close") and not report_after_window(3, 3, None)
+
+
 def test_past_earnings_and_reactions():
     import pandas as pd
     from events import earnings_reactions, parse_past_earnings

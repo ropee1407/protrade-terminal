@@ -219,7 +219,7 @@ function insightBrief(data, f, tt) {
 function priceLevels(data) {
     const L = data.levels || {}, c = data.close, s = L.support, r = L.resistance, inv = L.invalidation;
     const away = v => isNum(v) && isNum(c) && c ? `ห่างจากราคาปิด ${sgn((v / c - 1) * 100, 1)}` : '';
-    const em = (data.events || {}).earnings_moves || {}, inE = !!data.earnings_in_window;
+    const em = (data.events || {}).earnings_moves || {}, inE = !!data.earnings_in_window, inR = inE && !data.report_after_window;  // inR: the news reaches the price inside the 3 days
     const move = inE && em.n >= EARN_MIN_N && isNum(em.avg_abs_move_pct) ? em.avg_abs_move_pct : null;
     // v4.70: rounded to 5%, because that is how exact the formula proved to be
     const chance = (kind, v) => { const p = touchChance(kind, c, v, data.atr14, inE ? { move } : null);
@@ -234,13 +234,13 @@ function priceLevels(data) {
             <div class="flex justify-between text-xs font-mono mt-2"><span class="text-emerald-400">แนวรับ ${num(s)}</span><span class="text-slate-200">ราคาปิดอยู่ ${pos.toFixed(0)}% ของกรอบ</span><span class="text-red-400">แนวต้าน ${num(r)}</span></div></div>`;
     }
     // v4.68: the 80% range of the close 3 trading days out, with how often it really held
-    const xmas = quietWeek(((appData.analysis || {}).meta || {}).asof), narrow = xmas && !inE && !isFund(cur);  // v4.73
-    const g = expRange(c, data.atr14, inE ? { move } : null, narrow), live = rangeCoverage(appData.history);
+    const xmas = quietWeek(((appData.analysis || {}).meta || {}).asof), narrow = xmas && !inR && !isFund(cur);  // v4.73
+    const g = expRange(c, data.atr14, inR ? { move } : null, narrow), live = rangeCoverage(appData.history);
     const range = g ? `<div class="kpi mb-5" id="range-3d">
             <div class="kpi-label">อีก 3 วันทำการ ราคาปิดน่าจะอยู่ในช่วง</div>
             <div class="kpi-value text-white">${num(g[0])} – ${num(g[1])}</div>
-            <div class="kpi-sub">${sgn((g[0] / c - 1) * 100, 1)} ถึง ${sgn((g[1] / c - 1) * 100, 1)} จากราคาปิด · ตั้งเป้าให้ถูก 8 ใน 10 ครั้ง (${narrow ? `คริสต์มาส 5 ปีล่าสุดอยู่ในช่วงจริง ${pctTxt(RANGE_STUDY_XMAS)}` : `ย้อนหลังปี 2021–2026 อยู่ในช่วงจริง ${pctTxt(inE ? RANGE_STUDY_EARN : RANGE_STUDY)}`}${live.n ? `, ในระบบนี้ ${pctTxt(live.rate)} จาก ${live.n} ครั้ง` : ''})</div>
-            <div class="kpi-sub">บอกว่าราคามักแกว่งแค่ไหน ไม่ได้บอกว่าจะขึ้นหรือลง${narrow ? ' · <span class="text-sky-300">สัปดาห์คริสต์มาสตลาดมักเงียบ ช่วงจึงแคบกว่าปกติ</span>' : ''}${inE ? ` · <span class="text-amber-300">งบออกในช่วงนี้ ช่วงจึงกว้างกว่าปกติ${isNum(move) ? ` (หลังงบ ${em.n} ครั้งก่อน ขยับเฉลี่ย ±${move.toFixed(1)}%)` : ''}</span>` : ''}</div>
+            <div class="kpi-sub">${sgn((g[0] / c - 1) * 100, 1)} ถึง ${sgn((g[1] / c - 1) * 100, 1)} จากราคาปิด · ตั้งเป้าให้ถูก 8 ใน 10 ครั้ง (${narrow ? `คริสต์มาส 5 ปีล่าสุดอยู่ในช่วงจริง ${pctTxt(RANGE_STUDY_XMAS)}` : `ย้อนหลังปี 2021–2026 อยู่ในช่วงจริง ${pctTxt(inR ? RANGE_STUDY_EARN : RANGE_STUDY)}`}${live.n ? `, ในระบบนี้ ${pctTxt(live.rate)} จาก ${live.n} ครั้ง` : ''})</div>
+            <div class="kpi-sub">บอกว่าราคามักแกว่งแค่ไหน ไม่ได้บอกว่าจะขึ้นหรือลง${narrow ? ' · <span class="text-sky-300">สัปดาห์คริสต์มาสตลาดมักเงียบ ช่วงจึงแคบกว่าปกติ</span>' : ''}${inE && !inR ? ' · <span class="text-amber-300">งบน่าจะออกหลังตลาดปิดของวันที่ 3 ราคาปิดในช่วงนี้จึงยังไม่รับข่าว แต่วันถัดไปอาจกระโดด</span>' : ''}${inR ? ` · <span class="text-amber-300">งบออกในช่วงนี้ ช่วงจึงกว้างกว่าปกติ${isNum(move) ? ` (หลังงบ ${em.n} ครั้งก่อน ขยับเฉลี่ย ±${move.toFixed(1)}%)` : ''}</span>` : ''}</div>
         </div>` : '';
     // v4.76: the 80% range one month out, computed by the pipeline (it needs a year of prices)
     const mr = data.month_range, month = Array.isArray(mr) && mr.length === 2 && mr.every(isNum) && isNum(c) && c > 0 ? `<div class="kpi mb-5" id="range-1m">
@@ -258,7 +258,7 @@ function priceLevels(data) {
             ${box('แนวต้าน', r, 'text-red-400', 'ระดับที่ราคาเคยหยุดขึ้นและมีแรงขาย', '—', 'resistance')}
             ${box('จุดยอมแพ้', inv, 'text-amber-400', 'ถ้าราคาไปถึงระดับนี้ มุมมองของ AI ถือว่าผิด', data.bias === 'neutral' ? 'ไม่มี (มุมมองเป็นกลาง)' : '—', `stop_${data.bias}`)}
         </div>
-        <p class="text-xs text-slate-400 mt-3" id="touch-note">โอกาสไปถึง คิดจากระยะห่างเทียบกับความผันผวนของหุ้น ทดสอบกับปี 2000–2011, 2021–2026 และหุ้นอีก 121 ตัวที่ไม่ได้ใช้ตั้งสูตร คลาดไม่เกินราว 5 จุด · จุดยอมแพ้นับจากราคาเปิดหรือปิด ไม่นับที่แตะระหว่างวัน · แนวรับและแนวต้านนับเมื่อราคาแตะระหว่างวัน${xmas ? ' · <span class="text-sky-300">สัปดาห์คริสต์มาส ที่ผ่านมาไปถึงแนวต้านและจุดยอมแพ้น้อยกว่าตัวเลขนี้</span>' : ''}</p>${bar}
+        <p class="text-xs text-slate-400 mt-3" id="touch-note">โอกาสไปถึง คิดจากระยะห่างเทียบกับความผันผวนของหุ้น ทดสอบกับปี 2000–2011, 2021–2026 และหุ้นอีก 121 ตัวที่ไม่ได้ใช้ตั้งสูตร คลาดไม่เกินราว 5 จุด · จุดยอมแพ้นับจากราคาเปิดหรือปิด ไม่นับที่แตะระหว่างวัน · แนวรับและแนวต้านนับเมื่อราคาแตะระหว่างวัน${inE ? ' · <span class="text-amber-300">ใกล้วันงบไม่แสดงโอกาสถึงแนวต้าน เพราะทดสอบแล้วคลาดได้ถึง 11 จุด</span>' : ''}${xmas ? ' · <span class="text-sky-300">สัปดาห์คริสต์มาส ที่ผ่านมาไปถึงแนวต้านและจุดยอมแพ้น้อยกว่าตัวเลขนี้</span>' : ''}</p>${bar}
     </div>`;
 }
 

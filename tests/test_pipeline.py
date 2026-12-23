@@ -204,6 +204,9 @@ def test_happy_path(sandbox):
     em = a["tickers"]["NVDA"]["events"].get("earnings_moves") or {}
     assert hist["NVDA"]["earnings_move_pct"] == (em.get("avg_abs_move_pct") if (em.get("n") or 0) >= 4 else None)
     assert all(r["earnings_move_pct"] is None for s, r in hist.items() if s != "NVDA")
+    # v4.80: the page and the later scoring agree on whether the news reaches the price inside the window
+    assert all(r["report_after_window"] is a["tickers"][s]["report_after_window"] for s, r in hist.items())
+    assert not any(r["report_after_window"] and not r["earnings_in_window"] for r in hist.values())
 
     # v4.71: both prompts carry the seasonality rule, filled in (no leftover placeholder)
     assert {c["kind"] for c in sandbox.gem.calls} == {"macro", "micro"}

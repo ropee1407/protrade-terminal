@@ -1,4 +1,4 @@
-# ProTrade | 6-in-1 Self-Evolving Quant Terminal (GitHub Edition v4.79.0)
+# ProTrade | 6-in-1 Self-Evolving Quant Terminal (GitHub Edition v4.80.0)
 
 [![Tests](https://github.com/ropee1407/protrade-terminal/actions/workflows/tests.yml/badge.svg)](https://github.com/ropee1407/protrade-terminal/actions/workflows/tests.yml)
 
@@ -264,6 +264,7 @@ npm ci; npm run test:browser   # needs Playwright's Chromium (npx playwright ins
 | `scripts/dca_plans.py` | Monthly-savings (DCA) plans in baht built on the forward-test plans (v4.20) |
 | `scripts/range_study.py`, `scripts/touch_study.py`, `scripts/season_study.py`, `scripts/event_study.py` | Run by hand: the 3-day price range (v4.68, reports v4.69), the chance a shown level is reached (v4.70, support since v4.77 after it passed on 2000-2011), and calendar effects such as the Santa rally (none passed, v4.71), and Fed meetings and the Christmas week (only a narrower Christmas range for single stocks passed, v4.73) |
 | `scripts/month_range_study.py` | Run by hand: the 1-month price range (v4.76). Missed its bar on 2021-2026 (76.8% against 77%), then passed on 2000-2011 (81.8%) with nothing refitted |
+| `scripts/report_day_study.py` | Run by hand: the 3-day range by when a report reaches the price (v4.80, loss 4.4% lower on 121 unseen stocks), and why no resistance chance is shown around reports |
 | `scripts/oversold_study.py` | Run by hand: oversold stocks against the others on the same day (a real but small bounce, 0.1-0.2% in 3 days, right half the time, v4.79) |
 | `scripts/new_names_study.py` | Run by hand: the ranges, level chances and state rates checked on 121 screener stocks no study had used (all ranges and chances held; the state rates were redone, v4.78) |
 | `scripts/analyst_study.py` | Run by hand: whether analyst upgrades, downgrades and target changes say where a stock goes in 3 days (no, 2026-12-23) |

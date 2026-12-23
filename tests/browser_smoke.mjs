@@ -160,7 +160,9 @@ try {
           // v4.69: a report inside the 3 days adds the usual report move; unknown history widens ATR alone
           const s2 = Math.hypot(0.02 * Math.sqrt(3), 0.05), w = expRange(100, 2, { move: 5 }), u = expRange(100, 2, { move: null });
           const ce = rangeCoverage([{ ...c(106), earnings_in_window: true, earnings_move_pct: 5 }, { ...c(106), earnings_in_window: true }, c(106)]);
-          if (Math.abs(w[0] - 100 * Math.exp(-1.073 * s2)) > 1e-9 || Math.abs(w[1] - 100 * Math.exp(1.174 * s2)) > 1e-9 || Math.abs(u[1] - e(1.732)) > 1e-9) out.push('expRange earnings');
+          if (Math.abs(w[0] - 100 * Math.exp(-1.208 * s2)) > 1e-9 || Math.abs(w[1] - 100 * Math.exp(1.298 * s2)) > 1e-9 || Math.abs(u[1] - e(1.732)) > 1e-9) out.push('expRange earnings');
+          const cl = rangeCoverage([{ ...c(106), earnings_in_window: true, earnings_move_pct: 5, report_after_window: true }]);
+          if (cl.n !== 1 || cl.inside !== 0 || cl.earn.n !== 0) out.push('rangeCoverage report after the window');
           if (ce.n !== 3 || ce.inside !== 2 || ce.earn.n !== 2 || ce.earn.inside !== 2) out.push('rangeCoverage earnings'); }
         {   // v4.74 known answers: Brier 0.16 vs 0.25 on one day; verdict only from 40 days on, and only when |t| >= 2
           const c = (d, ai, o, h = '3d') => ({ date: d, horizon: h, entry_close: 100, prob_up_ai: ai, prob_up_base: 50, outcome_close: o });
@@ -187,7 +189,7 @@ try {
           if (!near(touchChance('resistance', 100, at(1.5), 2), lg(R, 1.5)) || !near(touchChance('resistance', 100, 100, 2), lg(R, 0))
             || !near(touchChance('stop_bull', 100, at(-1), 2), lg([0.4718, -1.7533, 0.0832], 1)) || !near(touchChance('stop_bear', 100, at(9), 2), lg([0.7471, -1.8382, 0.0199], 5))) out.push('touchChance');
           if (touchChance('other', 100, 97, 2) !== null || !near(touchChance('support', 100, at(-1.5), 2), lg([1.4903, -2.3803, 0.2224], 1.5)) || touchChance('resistance', 100, 103, 2, { move: null }) !== null
-            || !near(touchChance('resistance', 100, at(1.5), 2, { move: 5 }), lg(R, wz))) out.push('touchChance limits');
+            || touchChance('resistance', 100, at(1.5), 2, { move: 5 }) !== null || !near(touchChance('support', 100, at(-1.5), 2, { move: 5 }), lg([1.4903, -2.3803, 0.2224], wz))) out.push('touchChance limits');
           const k = (bias, inv, out3) => ({ date: '2026-01-05', bias, horizon: '3d', entry_close: 100, atr14: 2, invalidation: inv, outcome_close: out3 });
           const sc = stopCoverage([k('bull', 97, 96), k('bull', 97, 99), k('bear', 103, 104), k('neutral', null, 90), { ...k('bull', 97, 96), horizon: '1d' }, k('bear', 103, null)]);
           if (sc.n !== 3 || sc.hit !== 2 || sc.days !== 1 || !near(sc.expected, (2 * touchChance('stop_bull', 100, 97, 2) + touchChance('stop_bear', 100, 103, 2)) / 3) || stopCoverage([]).rate !== null) out.push('stopCoverage');
