@@ -264,6 +264,7 @@ npm ci; npm run test:browser   # needs Playwright's Chromium (npx playwright ins
 | `scripts/dca_plans.py` | Monthly-savings (DCA) plans in baht built on the forward-test plans (v4.20) |
 | `scripts/range_study.py`, `scripts/touch_study.py`, `scripts/season_study.py`, `scripts/event_study.py` | Run by hand: the 3-day price range (v4.68, reports v4.69), the chance a shown level is reached (v4.70, support since v4.77 after it passed on 2000-2011), and calendar effects such as the Santa rally (none passed, v4.71), and Fed meetings and the Christmas week (only a narrower Christmas range for single stocks passed, v4.73) |
 | `scripts/month_range_study.py` | Run by hand: the 1-month price range (v4.76). Missed its bar on 2021-2026 (76.8% against 77%), then passed on 2000-2011 (81.8%) with nothing refitted |
+| `scripts/model_study.py` | Run by hand: 18 price signals weighed together against the base rate for the 3-day direction (no gain, 2026-12-23) |
 | `scripts/shock_study.py` | Run by hand: whether the 3-day range needs changing after an unusually big day or a report (no, 2026-12-23) |
 | `scripts/report_time_study.py` | Run by hand: whether a report dated today came out before the open (v4.76) |
 | `scripts/base_rate_study.py` | Run by hand: 15-year outside-view study behind `LONG_RUN`, the long/flat rules (v4.18) and `STATE_BASE_RATES` (`--states`, v4.21) |
