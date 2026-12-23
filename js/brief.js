@@ -165,6 +165,7 @@ function insightBrief(data, f, tt) {
         sbTone = sb.thin ? 'neutral' : lo >= 55 ? 'good' : hi < 50 ? 'bad' : 'neutral';
     }
     if (sb && isFund(cur) && /\/mid$/.test(sb.state || '')) sbSub += ' · ตัวเลขนี้มาจากหุ้นรายตัว กองทุนสูงกว่าราว 2–7 จุด';  // v4.75, base_rate_study.py --funds
+    if (bounceNote(sb)) sbSub += ` · ${bounceNote(sb)}`;  // v4.79
     if (isNum(data.prob_up_ai)) sbSub += ` · AI ประเมิน ${data.prob_up_ai}% (ยังไม่พิสูจน์)`;  // v4.74
     const tiles = [
         kpiTile('ราคาปิด', num(data.close), `วันนี้ ${sgn(data.pct_change)} · 20 วัน ${sgn(f.ret_20d)}`,

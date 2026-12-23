@@ -24,6 +24,10 @@ const NEUTRAL_CHANCE = 0.36;
 // held 89% (2012-2020) and 95% (2021-2025) of single-stock closes, so stocks get a narrower one: 81% and 87% held. Funds keep
 // the usual range: the narrow one held only 69-77% there. A neutral call then comes true by chance ~49% of the time, not 36%.
 const RANGE_Q_XMAS = [-0.626, 0.689], RANGE_STUDY_XMAS = 0.87, NEUTRAL_CHANCE_XMAS = 0.49;
+// v4.79 (scripts/oversold_study.py): with RSI14 <= 30 a stock beat the average of the others that day by 0.09-0.21% over 3 days since
+// 2012, but only 49-50% of the time. Real in four samples, too small and too uneven to call a direction from.
+const BOUNCE_NOTE = 'เฉลี่ยเด้งมากกว่าหุ้นอื่นราว 0.1–0.2% แต่ชนะแค่ครึ่งหนึ่งของครั้ง ไม่ใช่สัญญาณซื้อ';
+const bounceNote = sb => /\/oversold$/.test((sb && sb.state) || '') ? BOUNCE_NOTE : '';
 const isFund = t => /ETF|Index/.test(((appData.watchlist && appData.watchlist.sectors) || {})[t] || '');  // same rule as the pipeline
 function quietWeek(day) {
     const d = new Date(`${day}T00:00:00Z`);

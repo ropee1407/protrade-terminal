@@ -65,8 +65,8 @@ from desk import (daily_returns as desk_returns, book as desk_book, concentratio
 ET = ZoneInfo("America/New_York")
 BKK = ZoneInfo("Asia/Bangkok")
 DATA_DIR = "data"
-PROMPT_VERSION = "v4.21"
-SYSTEM_VERSION = "v4.78.0-WiderBase"
+PROMPT_VERSION = "v4.22"
+SYSTEM_VERSION = "v4.79.0-Bounce"
 # v4.71: the AI named the Santa rally as a catalyst for SPY, QQQ and VGT; neither idea held up when tested
 # (scripts/season_study.py; the pre-report drift was tried on 2,574 reports of 44 stocks, 2012-2020 vs 2021-2026)
 SEASON_RULE = (
@@ -1326,7 +1326,7 @@ def main():
    ถ้าทิศไหน expectancy_pct ติดลบแม้ win_rate เกิน 50% แปลว่าชนะทีละน้อยแพ้ทีละมาก ให้ระวังทิศนั้นเป็นพิเศษ และอย่าอ้าง win_rate เป็นหลักฐาน
    tickers[SYM].state_base_rate = ฐานระยะยาวของหุ้นในสภาพเดียวกัน (เหนือ/ใต้ SMA200 x RSI14 ต่ำ ≤30 / กลาง / สูง ≥70)
    p_up_3d = [2012-2020, 2021-2026] ใช้เป็นจุดเริ่มของความน่าจะเป็น ถ้าทั้งสองช่วง ≥ 0.5 แล้วเลือก bear เหตุผลข้อแรกต้องบอกว่าอะไรต่างจากปกติ
-   RSI ≤ 30 ระยะยาวขึ้นใน 3 วันราว 57-58% (สูงกว่าปกติเล็กน้อย ไม่ใช่สัญญาณซื้อที่มั่นใจ) ส่วน RSI ≥ 70 เหนือ SMA200 ไม่ใช่สัญญาณขาย (ยังขึ้นราว 51%)
+   RSI ≤ 30 ระยะยาวขึ้นใน 3 วันราว 57-58% (สูงกว่าปกติเล็กน้อย) เฉลี่ยเด้งมากกว่าหุ้นอื่นแค่ 0.1-0.2% และชนะแค่ครึ่งหนึ่งของครั้ง ห้ามใช้ oversold เป็นเหตุผลเดียวของ bull ส่วน RSI ≥ 70 เหนือ SMA200 ไม่ใช่สัญญาณขาย (ยังขึ้นราว 51%)
    ถ้า thin = true แปลว่าตัวอย่างน้อย อย่าพึ่งตัวเลขนี้มาก
    ทายตามทิศแท่งวันล่าสุดถูกแค่ 49.9% ทั้งสองช่วง (base_rates.long_run.last_day_follow_hit) ห้ามใช้ทิศแท่งล่าสุดเป็นเหตุผลหลัก
    {SEASON_RULE}

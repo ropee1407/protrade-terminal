@@ -175,6 +175,7 @@ try {
           const s = 0.02 * Math.sqrt(3), x = expRange(100, 2, null, true), w = expRange(100, 2, { move: 5 }, true);
           if (Math.abs(x[0] - 100 * Math.exp(-0.626 * s)) > 1e-9 || Math.abs(x[1] - 100 * Math.exp(0.689 * s)) > 1e-9 || w[0] !== expRange(100, 2, { move: 5 })[0]) out.push('expRange Christmas');
           const c = (t, d) => ({ ticker: t, date: d, horizon: '3d', entry_close: 100, atr14: 2, outcome_close: 102.8 });  // between the two upper ends
+          if (!bounceNote({ state: 'below200/oversold' }) || bounceNote({ state: 'above200/mid' }) || bounceNote(null)) out.push('bounceNote');
           if (!isFund('SPY') || !isFund('VGT') || isFund('NVDA') || isFund('ZZZ')) out.push('isFund');
           if (rangeCoverage([c('NVDA', '2026-12-23')]).inside !== 0 || rangeCoverage([c('SPY', '2026-12-23')]).inside !== 1 || rangeCoverage([c('NVDA', '2026-12-16')]).inside !== 1) out.push('rangeCoverage Christmas');
           const n = (d, o = 'hit') => ({ bias: 'neutral', date: d, outcome: o });
