@@ -90,12 +90,61 @@ def score(P, sig, only=None):
             "signed_excess_pct": round(float((x[sig] * x["excess"]).mean() * 100), 3)}
 
 
+FUND_PROTOCOL = """
+Funds (try #9, protocol fixed before running, 2026-12-23): the page and the AI got the stock-by-state rates for the 5 watchlist
+funds too. Chance of a higher close in 3 days, taken from 2012-2020 and judged once on 2021-2026 (Brier score, weekly means):
+  S = the stock rate of the state (what was used), F = one rate for all funds, FS = the fund rate of the state (n >= 500, else F).
+S is replaced on funds when in both mid states the fund rate differs from the stock rate by 3 points or more, on the same side in
+both halves, or when F beats S with t >= 2. FS is used instead of F only when it beats F with t >= 2.
+Independent check, not part of the rule: SPY, QQQ and DIA before 2012.
+
+Result: S stays. above200/mid: funds 60.0% / 56.6%, stocks 55.6% / 53.5% (+4.4 / +3.1 points); below200/mid: 62.4% / 54.6%
+against 55.9% / 51.8% (+6.5 / +2.8, just under the bar). F was worse than S on 2021-2026 (Brier 0.2479 against 0.2458, t -1.4):
+2012-2020 was too good a period to learn a fund rate from. FS was no better than F (t -0.4). Before 2012 the three funds rose in
+55% of 3-day windows. The page keeps the stock rate and says on funds that theirs has been a little higher.
+"""
+
+
+def funds_part(D):
+    print(FUND_PROTOCOL)
+    fund, early = D.ticker.isin(ETFS), D.year < 2021
+    up = (D.fwd > 0).astype(float)
+    tab = pd.DataFrame({f"{who} {half}": up[a & b].groupby(D.state[a & b]).mean().round(3)
+                        for who, a in (("fund", fund), ("stock", ~fund)) for half, b in (("early", early), ("late", ~early))})
+    tab["n fund early"], tab["n fund late"] = D[fund & early].groupby("state").size(), D[fund & ~early].groupby("state").size()
+    print(tab.to_string())
+    f = up[fund & early].mean()
+    h = D[fund & ~early]
+    own = tab["fund early"].where(tab["n fund early"] >= 500, f)
+    guess = {"S": h.state.map(tab["stock early"]), "F": pd.Series(f, h.index), "FS": h.state.map(own)}
+    y = (h.fwd > 0).astype(float).values
+    loss = {k: pd.Series((np.asarray(g, dtype=float) - y) ** 2, h.index) for k, g in guess.items()}
+    print("all funds, both halves:", round(f, 4), round(float(y.mean()), 4), "| Brier", {k: round(float(v.mean()), 5) for k, v in loss.items()})
+    for a, b in (("S", "F"), ("F", "FS")):
+        g = (loss[a] - loss[b]).groupby(h.index.to_period("W")).mean()
+        print(f"{b} better than {a}: {g.mean():+.5f}, t {g.mean() / (g.std() / len(g) ** .5):.2f} on {len(g)} weeks")
+    import yfinance as yf
+    old = {s: yf.Ticker(s).history(start="1993-01-01", end="2012-01-05", auto_adjust=True)[["Open", "High", "Low", "Close"]].dropna()
+           for s in ("SPY", "QQQ", "DIA")}
+    o = signals(old)
+    print("before 2012:", o.assign(up=o.fwd > 0).groupby("state").up.agg(["mean", "size"]).round(3).T.to_string(), "| all", round(float((o.fwd > 0).mean()), 3))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--years", type=int, default=15)
     ap.add_argument("--states", action="store_true")
+    ap.add_argument("--funds", action="store_true", help="do the 5 funds need their own rates? (no, 2026-12-23)")
+    ap.add_argument("--cache", help="price cache written by range_study.py")
     a = ap.parse_args()
-    D = signals(load(a.years))
+    if a.cache:
+        from range_study import cached
+        frames = cached(a.cache)[0]
+    else:
+        frames = load(a.years)
+    D = signals(frames)
+    if a.funds:
+        return funds_part(D)
     split = 2021
     for name, P in (("early", D[D.year < split]), ("late", D[D.year >= split])):
         print(f"\n== {name}: {P.index.min().date()} .. {P.index.max().date()}, {P.ticker.nunique()} tickers")

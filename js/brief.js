@@ -164,6 +164,7 @@ function insightBrief(data, f, tt) {
         sbSub = `ขึ้นใน 3 วัน · ${STATE_TH[t] || t}, ${STATE_TH[z] || z}${sb.thin ? ' · ตัวอย่างน้อย' : ''}`;
         sbTone = sb.thin ? 'neutral' : lo >= 55 ? 'good' : hi < 50 ? 'bad' : 'neutral';
     }
+    if (sb && isFund(cur) && /\/mid$/.test(sb.state || '')) sbSub += ' · ตัวเลขนี้มาจากหุ้นรายตัว กองทุนสูงกว่าราว 3–7 จุด';  // v4.75, base_rate_study.py --funds
     if (isNum(data.prob_up_ai)) sbSub += ` · AI ประเมิน ${data.prob_up_ai}% (ยังไม่พิสูจน์)`;  // v4.74
     const tiles = [
         kpiTile('ราคาปิด', num(data.close), `วันนี้ ${sgn(data.pct_change)} · 20 วัน ${sgn(f.ret_20d)}`,
@@ -176,7 +177,7 @@ function insightBrief(data, f, tt) {
                 : '',
             'neutral', 'ความมั่นใจที่ AI ให้ หลังระบบปรับเพดานตามผลงานจริงและช่วงประกาศงบ'),
         kpiTile('ฐานสถิติ 15 ปี', sbVal, sbSub, sbTone,
-            'หุ้นใหญ่ 49 ตัวที่อยู่ในสภาพเดียวกัน (เหนือ/ใต้เส้น 200 วัน และระดับ RSI) ราคาขึ้นใน 3 วันข้างหน้ากี่ % ช่วง 2012–2020 และ 2021–2026'),
+            'หุ้นรายตัว 44 ตัวที่อยู่ในสภาพเดียวกัน (เหนือ/ใต้เส้น 200 วัน และระดับ RSI) ราคาขึ้นใน 3 วันข้างหน้ากี่ % ช่วง 2012–2020 และ 2021–2026'),
         kpiTile(`AI เคยทาย ${esc(cur)} ถูก`, tt ? `${tt.hits}/${tt.n}` : '—', tt ? `${pctTxt(tt.rate)}${tt.n < 10 ? ' · ตัวอย่างยังน้อย' : ''}` : 'ยังไม่มีผลที่ครบกำหนด',
             tt ? (tt.rate >= 0.5 ? 'good' : 'bad') : 'neutral')
     ].join('');
