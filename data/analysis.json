@@ -1,9 +1,9 @@
 {
   "meta": {
-    "asof": "2026-12-22",
-    "generated_at": "2026-12-23T05:13:39+07:00",
-    "version": "v4.71.0-SeasonRule",
-    "prompt_version": "v4.18",
+    "asof": "2026-12-23",
+    "generated_at": "2026-12-24T06:17:36+07:00",
+    "version": "v4.80.0-ReportTiming",
+    "prompt_version": "v4.23",
     "config_version": 1,
     "model": "gemini-3.8-flash",
     "api_calls": {
@@ -18,33 +18,33 @@
       "window_months": 12,
       "uncertainty": {
         "ai_excess_vs_spy": {
-          "mean": -0.966,
+          "mean": -0.971,
           "ci95": [
-            -3.64,
-            1.708
+            -3.469,
+            1.527
           ],
-          "n": 131,
-          "n_eff": 4.7,
+          "n": 132,
+          "n_eff": 5.0,
           "verdict": "unclear"
         },
         "ai_minus_always_bull": {
-          "mean": -1.625,
+          "mean": -1.613,
           "ci95": [
-            -6.15,
-            2.901
+            -5.836,
+            2.611
           ],
-          "n": 131,
-          "n_eff": 4.7,
+          "n": 132,
+          "n_eff": 5.0,
           "verdict": "unclear"
         },
         "directional_ci95": {
           "ai": [
-            0.39,
-            0.558
+            0.387,
+            0.554
           ],
           "always_bull": [
-            0.31,
-            0.475
+            0.308,
+            0.472
           ],
           "quant": [
             0.362,
@@ -55,17 +55,17 @@
       },
       "by_earnings": {
         "outside": {
-          "n": 79,
-          "dir_rate": 0.468,
+          "n": 80,
+          "dir_rate": 0.463,
           "dir_ci95": [
-            0.362,
-            0.577
+            0.357,
+            0.571
           ],
-          "avg_excess_pct": -1.762
+          "avg_excess_pct": -1.76
         }
       },
-      "resolved": 191,
-      "hit_rate": 0.45,
+      "resolved": 204,
+      "hit_rate": 0.456,
       "by_bias": {
         "bear": {
           "hits": 54,
@@ -73,14 +73,14 @@
           "rate": 0.557
         },
         "neutral": {
-          "hits": 24,
-          "n": 60,
-          "rate": 0.4
+          "hits": 31,
+          "n": 72,
+          "rate": 0.431
         },
         "bull": {
           "hits": 8,
-          "n": 34,
-          "rate": 0.235
+          "n": 35,
+          "rate": 0.229
         }
       },
       "payoff_by_bias": {
@@ -93,12 +93,12 @@
           "payoff_ratio": 0.51
         },
         "bull": {
-          "n": 34,
-          "win_rate": 0.235,
+          "n": 35,
+          "win_rate": 0.229,
           "avg_win_pct": 6.342,
-          "avg_loss_pct": 2.661,
-          "expectancy_pct": -0.543,
-          "payoff_ratio": 2.38
+          "avg_loss_pct": 2.587,
+          "expectancy_pct": -0.546,
+          "payoff_ratio": 2.45
         }
       },
       "guarded_bear": null,
@@ -110,8 +110,8 @@
         },
         "60-69": {
           "hits": 38,
-          "n": 84,
-          "rate": 0.452
+          "n": 85,
+          "rate": 0.447
         },
         "80+": {
           "hits": 2,
@@ -119,9 +119,9 @@
           "rate": 0.667
         },
         "<60": {
-          "hits": 29,
-          "n": 66,
-          "rate": 0.439
+          "hits": 36,
+          "n": 78,
+          "rate": 0.462
         }
       },
       "calibration": {
@@ -133,17 +133,17 @@
             0.347,
             0.731
           ],
-          "calibrated": 0.5
+          "calibrated": 0.498
         },
         "60-69": {
-          "n": 69,
-          "days": 13,
-          "rate": 0.449,
+          "n": 70,
+          "days": 14,
+          "rate": 0.443,
           "ci95": [
-            0.338,
-            0.566
+            0.332,
+            0.559
           ],
-          "calibrated": 0.46
+          "calibrated": 0.454
         },
         "70-79": {
           "n": 37,
@@ -153,7 +153,7 @@
             0.31,
             0.616
           ],
-          "calibrated": 0.467
+          "calibrated": 0.466
         },
         "80+": {
           "n": 3,
@@ -163,34 +163,34 @@
             0.208,
             0.939
           ],
-          "calibrated": 0.505
+          "calibrated": 0.503
         }
       },
       "directional": {
-        "n": 131,
-        "ai_rate": 0.473,
-        "always_bull_rate": 0.389,
+        "n": 132,
+        "ai_rate": 0.47,
+        "always_bull_rate": 0.386,
         "quant_n": 79,
         "quant_rate": 0.468
       },
       "fair_vs_spy": {
         "ai": {
-          "n": 131,
-          "avg_ret_pct": -0.98,
-          "avg_excess_pct": -0.966,
-          "beat_spy_rate": 0.351
+          "n": 132,
+          "avg_ret_pct": -0.978,
+          "avg_excess_pct": -0.971,
+          "beat_spy_rate": 0.348
         },
         "always_bull": {
-          "n": 131,
-          "avg_ret_pct": 0.698,
-          "avg_excess_pct": 0.659,
-          "beat_spy_rate": 0.481
+          "n": 132,
+          "avg_ret_pct": 0.688,
+          "avg_excess_pct": 0.641,
+          "beat_spy_rate": 0.477
         },
         "quant": {
-          "n": 94,
-          "avg_ret_pct": -1.552,
-          "avg_excess_pct": -1.708,
-          "beat_spy_rate": 0.33
+          "n": 95,
+          "avg_ret_pct": -1.5,
+          "avg_excess_pct": -1.665,
+          "beat_spy_rate": 0.337
         }
       },
       "follows_last_day_move_rate": 0.616,
@@ -229,15 +229,15 @@
         },
         "recent_universe": {
           "period": {
-            "from": "2025-03-24",
-            "to": "2026-12-22"
+            "from": "2025-03-25",
+            "to": "2026-12-23"
           },
           "p_up_3d": 0.519,
           "rules_bull": {
-            "n": 7142,
+            "n": 7129,
             "dir_rate": 0.513,
-            "avg_ret_pct": 0.14,
-            "avg_excess_pct": 0.065,
+            "avg_ret_pct": 0.142,
+            "avg_excess_pct": 0.062,
             "beat_spy_rate": 0.496
           }
         }
@@ -245,27 +245,21 @@
     },
     "book_risk": {
       "open_book": {
-        "n_long": 3,
+        "n_long": 2,
         "n_short": 0,
-        "gross_pct": 14.7,
-        "net_pct": 14.7,
-        "beta_net_pct": 17.3,
-        "var95_1d_pct": 0.53,
-        "n_with_risk": 3,
-        "effective_bets": 2.27,
+        "gross_pct": 10.0,
+        "net_pct": 10.0,
+        "beta_net_pct": 3.2,
+        "var95_1d_pct": 0.27,
+        "n_with_risk": 2,
+        "effective_bets": 1.51,
         "hedged": false,
         "positions": [
-          {
-            "ticker": "WDC",
-            "side": "long",
-            "weight_pct": 4.72,
-            "beta": 2.98
-          },
           {
             "ticker": "BSX",
             "side": "long",
             "weight_pct": 5.0,
-            "beta": 0.3
+            "beta": 0.31
           },
           {
             "ticker": "GILD",
@@ -277,8 +271,8 @@
       },
       "concentration": {
         "n": 13,
-        "avg_corr": 0.449,
-        "effective_names": 2.04,
+        "avg_corr": 0.451,
+        "effective_names": 2.03,
         "most_correlated": [
           [
             "QQQ",
@@ -298,19 +292,37 @@
         ]
       },
       "attribution": {
-        "n": 131,
-        "return_per_call_pct": -0.98,
-        "market_direction_pct": -0.014,
-        "stock_selection_pct": -0.966,
+        "n": 132,
+        "return_per_call_pct": -0.978,
+        "market_direction_pct": -0.007,
+        "stock_selection_pct": -0.971,
         "market_share": 0.01
       },
-      "today_book": null
+      "today_book": {
+        "n_long": 1,
+        "n_short": 0,
+        "gross_pct": 15.0,
+        "net_pct": 15.0,
+        "beta_net_pct": 0.3,
+        "var95_1d_pct": 0.41,
+        "n_with_risk": 1,
+        "effective_bets": 1.0,
+        "hedged": false,
+        "positions": [
+          {
+            "ticker": "MO",
+            "side": "long",
+            "weight_pct": 15.0,
+            "beta": 0.02
+          }
+        ]
+      }
     },
     "vix": {
-      "close": 17.35,
-      "chg_1d_pct": 2.06,
-      "pct_rank_1y": 0.464,
-      "avg_1y": 18.71,
+      "close": 15.68,
+      "chg_1d_pct": -7.76,
+      "pct_rank_1y": 0.202,
+      "avg_1y": 18.7,
       "high_1y": 35.89,
       "band": "normal"
     },
@@ -320,8 +332,8 @@
         "name": "ConocoPhillips",
         "sector": "Energy",
         "ex": "NYSE",
-        "mom_12_1": 50.6,
-        "mom_pct": 90,
+        "mom_12_1": 52.3,
+        "mom_pct": 94,
         "vol_1y": 31.5
       },
       {
@@ -329,120 +341,127 @@
         "name": "Chevron Corporation",
         "sector": "Energy",
         "ex": "NYSE",
-        "mom_12_1": 44.9,
-        "mom_pct": 89,
-        "vol_1y": 25.5
-      },
-      {
-        "s": "XOM",
-        "name": "ExxonMobil",
-        "sector": "Energy",
-        "ex": "NYSE",
-        "mom_12_1": 40.0,
-        "mom_pct": 88,
-        "vol_1y": 27.9
-      },
-      {
-        "s": "GILD",
-        "name": "Gilead Sciences",
-        "sector": "Health Care",
-        "ex": "NASDAQ",
-        "mom_12_1": 39.6,
-        "mom_pct": 87,
-        "vol_1y": 27.8
+        "mom_12_1": 46.2,
+        "mom_pct": 93,
+        "vol_1y": 25.6
       },
       {
         "s": "KO",
         "name": "Coca-Cola Company (The)",
         "sector": "Consumer Staples",
         "ex": "NYSE",
-        "mom_12_1": 39.2,
-        "mom_pct": 86,
+        "mom_12_1": 41.1,
+        "mom_pct": 91,
         "vol_1y": 18.9
+      },
+      {
+        "s": "XOM",
+        "name": "ExxonMobil",
+        "sector": "Energy",
+        "ex": "NYSE",
+        "mom_12_1": 40.7,
+        "mom_pct": 91,
+        "vol_1y": 28.0
+      },
+      {
+        "s": "MO",
+        "name": "Altria",
+        "sector": "Consumer Staples",
+        "ex": "NYSE",
+        "mom_12_1": 37.7,
+        "mom_pct": 89,
+        "vol_1y": 26.3
       }
     ]
   },
   "market_review": {
-    "macro_md": "**ข้อเท็จจริง**: SPY ปิด -0.38% ที่ 728.70 ส่วน QQQ ปิด -1.30% ที่ 669.19 ทั้งคู่อยู่ใต้เส้น SMA200 (736.43 และ 687.84) ดัชนี VIX ปิดที่ 17.35 เพิ่มขึ้น 2.06% ด้านพาดหัวข่าวมีประเด็นทรัมป์กล่าวถึงผลดีหากเฟดลดดอกเบี้ย 3% และความเห็นวิจารณ์ Dot Plot ของเฟด รวมถึงข่าวผลกระทบหากปรากฏการณ์ Santa Rally ไม่เกิดขึ้น\n\n**การตีความ**: สภาพตลาดยังอยู่ในแนวโน้มขาลงระยะกลางใต้ SMA200 แม้พาดหัวจะกล่าวถึง Santa Rally แต่งานวิจัยชี้ชัดว่าผลฤดูกาลช่วงท้ายปีสิ้นสุดไปแล้ว จึงห้ามใช้หนุนตลาด แรงกดดันหลักยังเป็นการปรับฐานของกลุ่มเทคและชิปที่นำตลาดลง",
-    "analyst_md": "ฝั่ง Bull มองว่าการย่อตัวระยะสั้นเป็นเพียงการพักฐานหลังการรีบาวด์ 5 วัน (+5.83% ใน SPY) และหวังแรงส่งด้านนโยบายการเงินหากเฟดลดดอกเบี้ย รวมถึงโมเมนตัม AI ระยะยาวยังคงอยู่ ขณะที่ฝั่ง Skeptic ชี้ว่าตลาดใหญ่และกลุ่มเทคโนโลยียังติดแนวต้านสำคัญใต้ SMA200 แรงขายในกลุ่มเซมิคอนดักเตอร์และเทคเริ่มรุนแรงขึ้น และการเก็งกำไรตามเทศกาลไม่มีหลักฐานสถิติรองรับในปัจจุบัน",
-    "critic_md": "ผลตัดสินวันนี้: directional hit 0, miss 0 และ neutral 13 ตัว (มี 6 ตัวหลุดกรอบ ซึ่งไม่ถือเป็นความผิดพลาด) ด้าน track_record: directional ai_rate อยู่ที่ 47.3% สูงกว่า always_bull (38.9%) และ quant (46.8%) แต่ fair_vs_spy ของ AI ขาดทุน -0.966% แย่กว่า always_bull (+0.659%) โดย CI95 ของ ai_excess [-3.64, 1.708] คร่อมศูนย์ แปลว่ายังแยกฝีมือออกจากดวงไม่ได้ ระดับความมั่นใจยังไม่สะท้อนผลงานจริง (<60 แม่น 54.5% เทียบกับ 60-79 ที่ ~45%) และต้องระวังการไล่แท่งเทียนวันล่าสุด (follows_last_day 61.6%) งานวิจัยระยะยาวนับได้เฉพาะ market equity risk premium ส่วนการกลับตัวสั้นยังไม่ได้รับการยืนยัน ผลงานส่วนใหญ่มาจากการเลือกหุ้นติดลบ (stock selection -0.966%) ไม่ใช่ทิศตลาด",
-    "risk_md": "พอร์ตจำลอง open_book มี 3 สถานะฝั่ง Long (WDC, BSX, GILD) รวม net_pct 14.7%, beta_net_pct 17.3%, VaR 95% 1 วันที่ 0.53% และ effective_bets เท่ากับ 2.27 ขนาด |beta_net_pct| ไม่เกิน 50% แสดงว่าเป็นการเดิมพันการเลือกหุ้นมากกว่าทิศทางตลาด ความเสี่ยงหลักอยู่ที่ WDC ซึ่งมีค่า Beta สูงถึง 2.98 และความสัมพันธ์สูงในกลุ่มดัชนี (QQQ/VGT corr 0.99) ขณะที่กลุ่มเฮลท์แคร์ช่วยลดความผันผวน ทั้งนี้ ไม่มีหุ้นในพอร์ตที่ติด upcoming_earnings ที่จะประกาศงบเร็วๆ นี้",
+    "macro_md": "**ข้อเท็จจริง**: SPY ปิดบวก 0.40% (734.44) ขณะที่ QQQ ลดลง -0.11% (677.26) ทั้งสองดัชนียังอยู่ต่ำกว่าเส้น SMA200 ด้านดัชนี VIX ลดลง 7.76% มาอยู่ที่ 15.68 พาดหัวข่าวรายงานประเด็นความกังวลการขึ้นดอกเบี้ยและกระแสเทศกาล Santa Rally ในฝั่งเทคโนโลยี\n\n**การตีความ**: สถิติชี้ชัดว่า Santa Rally หรือฤดูกาลปลายปีไม่มีหลักฐานทางสถิติหนุนทิศทางตลาด (ช่วงท้ายปี S&P 500 ชนะ 52% เทียบวันปกติ 57%) และผลช่วงเปลี่ยนเดือนหายไปหลังปี 2005 การรีบาวด์ยังติดแนวต้านสำคัญใต้ SMA200 ท่ามกลางความกังวลด้านดอกเบี้ย จึงควรรักษาท่าทีระมัดระวัง",
+    "analyst_md": "ฝั่ง Bull มองว่าการฟื้นตัวของ SPY และกลุ่มพลังงาน/เฮลท์แคร์ รวมถึง VIX ที่ลดลงสะท้อนแรงซื้อประคองตลาดและโอกาสลุ้นรีบาวด์ต่อเนื่อง ขณะที่ฝั่ง Skeptic ชี้ว่า QQQ ยังอ่อนแรงและติดแนวต้านสำคัญใต้ SMA200 พร้อมประเด็นดอกเบี้ยกดดัน การรีบาวด์จึงเป็นเพียงการพักฐานในขาลง",
+    "critic_md": "วันนี้ตัดสิน directional ได้ miss 1 ตัว (WDC) ส่วน neutral 12 ตัว (หลุดกรอบ 5 ตัว ไม่นับเป็น miss) Track record AI directional rate อยู่ที่ 47.0% ชนะ always-bull (38.6%) และ quant (46.8%) แต่ fair_vs_spy แพ้ SPY (avg_excess_pct -0.971% เทียบ always-bull 0.641%) ช่วงความเชื่อมั่น 95% คร่อม 0 (verdict: unclear) ยังแยกฝีมือออกจากดวงไม่ได้ อัตรา follows_last_day_move_rate สูง 61.6% ต้องระวังการไล่ราคา ทั้งนี้ผลตอบแทนส่วนใหญ่ขาดทุนจากการเลือกหุ้น (stock_selection_pct -0.971%)",
+    "risk_md": "open_book มีสถานะ Long 2 ตัว (BSX, GILD) สัดส่วน net_pct 10.0%, beta_net_pct 3.2% และ VaR95 อยู่ที่ 0.27% โดยมี effective_bets เพียง 1.51 พอร์ตเน้นการเลือกหุ้นรายตัวมากกว่าเดิมพันทิศตลาด (|beta_net_pct| < 50) กระจุกตัวในกลุ่ม Healthcare ด้านความสัมพันธ์คู่ตลาดพบ QQQ และ VGT สูงถึง 0.99 ไม่มีหุ้นในพอร์ตที่มีกำหนดการงบเร็วๆ นี้",
     "search_grounding": false
   },
   "tickers": {
     "SPY": {
-      "close": 728.7,
-      "source": "Yahoo Finance (2026-12-22 close)",
-      "atr14": 12.67,
-      "move_atr": 0.22,
+      "close": 734.44,
+      "source": "Yahoo Finance (2026-12-23 close)",
+      "atr14": 12.74,
+      "move_atr": 0.23,
       "analysis_mode": "short",
       "last_full_date": "2026-12-17",
       "bias": "neutral",
       "bias_raw": "neutral",
       "guard": null,
       "from_screener": false,
-      "confidence": 55,
-      "confidence_raw": 55,
+      "confidence": 56,
+      "confidence_raw": 56,
       "confidence_calibrated": null,
+      "prob_up_ai": 53,
+      "prob_up_base": 58.4,
+      "month_range": [
+        701.55,
+        781.68
+      ],
       "horizon": "3d",
       "features": {
-        "ret_1d": -0.38,
-        "ret_5d": 5.83,
-        "ret_20d": 0.89,
-        "ret_60d": -4.82,
+        "ret_1d": 0.4,
+        "ret_5d": 6.66,
+        "ret_20d": 1.68,
+        "ret_60d": -4.07,
         "rs_20d_vs_spy": 0.0,
-        "sma200": 736.43,
-        "dist_sma20_atr": 0.65,
-        "dist_sma50_atr": -0.9,
-        "dist_sma200_atr": -0.61,
+        "sma200": 736.46,
+        "dist_sma20_atr": 1.07,
+        "dist_sma50_atr": -0.45,
+        "dist_sma200_atr": -0.16,
         "above_sma200": false,
-        "bb_pctb": 0.64,
-        "macd_hist_atr": 0.24,
+        "bb_pctb": 0.73,
+        "macd_hist_atr": 0.27,
         "rvol_20d_ann_pct": 20.8,
-        "pct_from_high": -6.77,
-        "pct_from_low": 15.8,
+        "pct_from_high": -6.04,
+        "pct_from_low": 16.71,
         "range_days": 252,
         "trend_regime": "down"
       },
       "quant": {
         "bias": "neutral",
-        "rule": "downtrend: stand aside, bear calls lost over 15y (RSI 52)"
+        "rule": "downtrend: stand aside, bear calls lost over 15y (RSI 54)"
       },
       "state_base": {
         "state": "below200/mid",
         "p_up_3d": [
-          0.559,
-          0.518
+          0.553,
+          0.523
         ],
         "excess_vs_spy_pct": [
-          0.072,
-          -0.004
+          0.107,
+          0.065
         ],
         "n": [
-          19268,
-          20320
+          71940,
+          75147
         ],
+        "stocks": 165,
         "thin": false
       },
-      "rsi14": 51.84,
-      "pct_change": -0.38,
-      "vol_ratio_20d": 0.74,
+      "rsi14": 54.38,
+      "pct_change": 0.4,
+      "vol_ratio_20d": 0.61,
       "levels": {
         "support": 687.76,
-        "resistance": 733.45,
+        "resistance": 734.81,
         "invalidation": null
       },
       "reasons": [
-        "ดัชนียังเคลื่อนไหวอยู่ใต้เส้น SMA200 ที่ 736.43 (dist_sma200_atr -0.61) และติดแนวต้าน 733.45 แม้ว่าช่วง 5 วันที่ผ่านมารีบาวด์ขึ้นมา 5.83% ทำให้ทิศทางระยะสั้น 3 วันยังไม่ชัดเจน สอดคล้องกับ quant_signal ที่แนะนำ neutral",
-        "ฐานข้อมูลสถิติระยะยาว state_base_rate (below200/mid) มีค่า p_up_3d ช่วงปี 2021-2026 อยู่ที่ 51.8% ชี้ว่าโอกาสขึ้นลงระยะ 3 วันใกล้เคียง 50/50 จึงไม่มีแต้มต่อเชิงสถิติที่ชัดเจน"
+        "ราคายังอยู่ใต้เส้นค่าเฉลี่ย SMA200 ที่ 736.46 โดยมี dist_sma200_atr ติดลบ -0.16 และติดแนวต้านระยะสั้นที่ 734.81",
+        "แม้รีบาวด์ 5 วันบวก 6.66% แต่ภาพรวม trend_regime ยังเป็น down และผลตอบแทนระยะกลาง ret_60d ยังติดลบ -4.07%"
       ],
       "risks": [
-        "ราคาประคองตัวเหนือ SMA20 (720.49) พร้อมสัญญาณ MACD histogram เป็นบวก (0.24 ATR) ซึ่งอาจมีแรงหนุนให้ทดสอบแนวต้าน 733.45 ได้"
+        "โมเมนตัมระยะสั้นยังมีแรงหนุนต่อเนื่องด้วย MACD histogram atr ที่ 0.27 และ RSI14 ฟื้นตัวสู่ระดับ 54.38"
       ],
-      "catalyst": "การตอบรับของตลาดต่อการคาดการณ์ทิศทางอัตราดอกเบี้ยและถ้อยแถลงของธนาคารกลาง",
+      "catalyst": "การทดสอบแนวต้านเส้น SMA200 ที่ระดับ 736.46 และความชัดเจนของทิศทางอัตราดอกเบี้ย",
       "long_term": {
-        "view": "ระมัดระวังในกรอบการปรับฐานใต้เส้นค่าเฉลี่ย 200 วัน",
-        "zone": "แนวรับ 687.76 - แนวต้าน 733.45"
+        "view": "ระมัดระวังจนกว่าราคาจะสามารถเบรกกลับขึ้นมายืนเหนือเส้น SMA200 ได้มั่นคง",
+        "zone": "720.00-740.00"
       },
       "search_grounding": false,
       "model": "gemini-3.8-flash",
@@ -450,6 +469,18 @@
         "earnings_date": null,
         "trading_days_to_earnings": null,
         "headlines": [
+          {
+            "title": "Is RSP's Cushion Worth A Longer Wait Than SPY?",
+            "publisher": "Trefis",
+            "published": "2026-12-23",
+            "relevance": 2
+          },
+          {
+            "title": "Is Santa Coming to Silicon Valley? Tech ETF Gems Beyond Chips",
+            "publisher": "Zacks",
+            "published": "2026-12-23",
+            "relevance": 2
+          },
           {
             "title": "Trump Says US Could Make $20 Trillion Over 10 Years If Fed Cuts Rates by 3 Points: ‘Serious Money’",
             "publisher": "Benzinga",
@@ -457,43 +488,159 @@
             "relevance": 2
           },
           {
-            "title": "When Santa Skips Wall Street, What History Says About the January That Follows",
-            "publisher": "24/7 Wall St.",
-            "published": "2026-12-22",
-            "relevance": 2
-          },
-          {
-            "title": "Kevin Warsh May Kill the Fed’s Dot Plot. It Was Badly Wrong in 6 of 14 Years",
-            "publisher": "24/7 Wall St.",
-            "published": "2026-12-22",
-            "relevance": 2
-          },
-          {
-            "title": "He’s Gen X and Has Survived Three Market Crashes, So at 58 He Keeps His $800,000 401(k) in Cash. Playing It Safe Costs Him About $308,000 Before He Even Retires",
-            "publisher": "24/7 Wall St.",
-            "published": "2026-12-21",
-            "relevance": 2
-          },
-          {
-            "title": "Is $2 Million Enough To Retire At 65?",
+            "title": "IRA, Roth Or Brokerage: Which To Tap First In Retirement?",
             "publisher": "Trefis",
-            "published": "2026-12-22",
+            "published": "2026-12-23",
+            "relevance": 1
+          },
+          {
+            "title": "KB Home Stock Is Back at 2023 Prices After Earnings. Is It Time to Buy the Dip?",
+            "publisher": "24/7 Wall St.",
+            "published": "2026-12-23",
             "relevance": 1
           }
         ]
       },
       "earnings_in_window": false,
+      "report_after_window": false,
       "yesterday": {
         "call": "neutral 3d",
-        "result": "miss",
-        "note": "ออกที่ 728.7 (2026-12-22)"
+        "result": "hit",
+        "note": "ออกที่ 734.44 (2026-12-23)"
       }
     },
     "QQQ": {
-      "close": 669.19,
-      "source": "Yahoo Finance (2026-12-22 close)",
-      "atr14": 16.95,
-      "move_atr": 0.52,
+      "close": 677.26,
+      "source": "Yahoo Finance (2026-12-23 close)",
+      "atr14": 16.74,
+      "move_atr": 0.04,
+      "analysis_mode": "short",
+      "last_full_date": "2026-12-17",
+      "bias": "neutral",
+      "bias_raw": "neutral",
+      "guard": null,
+      "from_screener": false,
+      "confidence": 56,
+      "confidence_raw": 56,
+      "confidence_calibrated": null,
+      "prob_up_ai": 54,
+      "prob_up_base": 58.4,
+      "month_range": [
+        633.56,
+        741.59
+      ],
+      "horizon": "3d",
+      "features": {
+        "ret_1d": -0.11,
+        "ret_5d": 8.1,
+        "ret_20d": 4.03,
+        "ret_60d": -8.05,
+        "rs_20d_vs_spy": 2.35,
+        "sma200": 687.88,
+        "dist_sma20_atr": 1.44,
+        "dist_sma50_atr": 0.12,
+        "dist_sma200_atr": -0.63,
+        "above_sma200": false,
+        "bb_pctb": 0.86,
+        "macd_hist_atr": 0.35,
+        "rvol_20d_ann_pct": 29.8,
+        "pct_from_high": -11.22,
+        "pct_from_low": 21.9,
+        "range_days": 252,
+        "trend_regime": "mixed"
+      },
+      "quant": {
+        "bias": "neutral",
+        "rule": "no trend, RSI 56 mid-range"
+      },
+      "state_base": {
+        "state": "below200/mid",
+        "p_up_3d": [
+          0.553,
+          0.523
+        ],
+        "excess_vs_spy_pct": [
+          0.107,
+          0.065
+        ],
+        "n": [
+          71940,
+          75147
+        ],
+        "stocks": 165,
+        "thin": false
+      },
+      "rsi14": 55.92,
+      "pct_change": -0.11,
+      "vol_ratio_20d": 0.62,
+      "levels": {
+        "support": 626.34,
+        "resistance": 681.6,
+        "invalidation": null
+      },
+      "reasons": [
+        "สอดคล้องกับ quant_signal ที่ให้ neutral จากภาวะ no trend และ RSI14 อยู่ในระดับกลาง 55.92",
+        "ราคายังเคลื่อนไหวอยู่ใต้เส้น SMA200 (687.88, dist_sma200_atr -0.63) และผลตอบแทน 60 วันยังติดลบ -8.05%"
+      ],
+      "risks": [
+        "ความแข็งแกร่งสัมพัทธ์เริ่มฟื้นตัวชัดเจนด้วย rs_20d_vs_spy ที่ 2.35 และการรีบาวด์ 5 วันบวก 8.10%"
+      ],
+      "catalyst": "การเปิดเผยตัวเลขเศรษฐกิจสหรัฐฯ และแรงขายทำกำไรบริเวณแนวต้าน 681.60",
+      "long_term": {
+        "view": "แกว่งตัวผันผวนสะสมกำลังใต้ SMA200 รอการฟื้นตัวของกลุ่มเทคโนโลยีขนาดใหญ่",
+        "zone": "650.00-685.00"
+      },
+      "search_grounding": false,
+      "model": "gemini-3.8-flash",
+      "events": {
+        "earnings_date": null,
+        "trading_days_to_earnings": null,
+        "headlines": [
+          {
+            "title": "2 New Tailwinds Could Help Anthropic Stock After Its Nasdaq-100 Sell-Off",
+            "publisher": "MarketBeat",
+            "published": "2026-12-23",
+            "relevance": 1
+          },
+          {
+            "title": "Exchange-Traded Funds Higher as US Equities Rise After Midday",
+            "publisher": "MT Newswires",
+            "published": "2026-12-23",
+            "relevance": 1
+          },
+          {
+            "title": "Earned Interest: Gen Z Knows What Its Time Is Worth",
+            "publisher": "etf.com",
+            "published": "2026-12-23",
+            "relevance": 1
+          },
+          {
+            "title": "S&P 500 Today: What Investors Need to Know as Rate Hike Fears Grow",
+            "publisher": "24/7 Wall St.",
+            "published": "2026-12-23",
+            "relevance": 1
+          },
+          {
+            "title": "Big Morning for Economic Data, Pre-Markets Mixed",
+            "publisher": "Zacks",
+            "published": "2026-12-23",
+            "relevance": 1
+          }
+        ]
+      },
+      "earnings_in_window": false,
+      "report_after_window": false,
+      "yesterday": {
+        "call": "neutral 3d",
+        "result": "hit",
+        "note": "ออกที่ 677.26 (2026-12-23)"
+      }
+    },
+    "DIA": {
+      "close": 500.17,
+      "source": "Yahoo Finance (2026-12-23 close)",
+      "atr14": 7.39,
+      "move_atr": 0.38,
       "analysis_mode": "short",
       "last_full_date": "2026-12-17",
       "bias": "neutral",
@@ -503,184 +650,72 @@
       "confidence": 55,
       "confidence_raw": 55,
       "confidence_calibrated": null,
+      "prob_up_ai": 52,
+      "prob_up_base": 58.4,
+      "month_range": [
+        479.88,
+        529.15
+      ],
       "horizon": "3d",
       "features": {
-        "ret_1d": -1.3,
-        "ret_5d": 6.81,
-        "ret_20d": 2.79,
-        "ret_60d": -9.14,
-        "rs_20d_vs_spy": 1.9,
-        "sma200": 687.84,
-        "dist_sma20_atr": 0.97,
-        "dist_sma50_atr": -0.35,
-        "dist_sma200_atr": -1.1,
+        "ret_1d": 0.56,
+        "ret_5d": 4.73,
+        "ret_20d": 0.88,
+        "ret_60d": -2.69,
+        "rs_20d_vs_spy": -0.8,
+        "sma200": 508.36,
+        "dist_sma20_atr": 0.13,
+        "dist_sma50_atr": -1.3,
+        "dist_sma200_atr": -1.11,
         "above_sma200": false,
-        "bb_pctb": 0.76,
-        "macd_hist_atr": 0.32,
-        "rvol_20d_ann_pct": 30.3,
-        "pct_from_high": -12.28,
-        "pct_from_low": 20.44,
+        "bb_pctb": 0.52,
+        "macd_hist_atr": 0.09,
+        "rvol_20d_ann_pct": 18.2,
+        "pct_from_high": -8.52,
+        "pct_from_low": 11.04,
         "range_days": 252,
         "trend_regime": "down"
       },
       "quant": {
         "bias": "neutral",
-        "rule": "downtrend: stand aside, bear calls lost over 15y (RSI 53)"
+        "rule": "downtrend: stand aside, bear calls lost over 15y (RSI 50)"
       },
       "state_base": {
         "state": "below200/mid",
         "p_up_3d": [
-          0.559,
-          0.518
+          0.553,
+          0.523
         ],
         "excess_vs_spy_pct": [
-          0.072,
-          -0.004
+          0.107,
+          0.065
         ],
         "n": [
-          19268,
-          20320
+          71940,
+          75147
         ],
+        "stocks": 165,
         "thin": false
       },
-      "rsi14": 53.03,
-      "pct_change": -1.3,
-      "vol_ratio_20d": 0.77,
-      "levels": {
-        "support": 626.34,
-        "resistance": 681.6,
-        "invalidation": null
-      },
-      "reasons": [
-        "ราคายังอยู่ใต้ SMA200 ที่ 687.84 (dist_sma200_atr -1.10) ในโครงสร้างขาลงหลัก แม้จะมีการรีบาวด์ 5 วันถึง 6.81% แต่เริ่มชะลอตัวใกล้แนวต้าน 681.60 สอดคล้องกับ quant_signal ที่ให้ neutral",
-        "สถิติย้อนหลัง rules_backtest_3d แสดงผลตอบแทนส่วนเกินเฉลี่ยเทียบตลาด (avg_excess_pct) ติดลบเล็กน้อยที่ -0.003% และ state_base_rate p_up_3d อยู่ที่ 51.8% ไม่เอื้อต่อการเลือกข้าง"
-      ],
-      "risks": [
-        "Relative Strength 20 วันเทียบ SPY ยังเป็นบวกที่ 1.90% ประกอบกับ MACD histogram ที่ 0.32 ATR อาจกระตุ้นแรงซื้อต่อเนื่องหากทะลุ 681.60"
-      ],
-      "catalyst": "ความผันผวนและการสลับกลุ่มเก็งกำไรในหุ้นเทคโนโลยีขนาดใหญ่",
-      "long_term": {
-        "view": "แกว่งตัวปรับฐานในโครงสร้างขาลงใต้ SMA200",
-        "zone": "แนวรับ 626.34 - แนวต้าน 681.60"
-      },
-      "search_grounding": false,
-      "model": "gemini-3.8-flash",
-      "events": {
-        "earnings_date": null,
-        "trading_days_to_earnings": null,
-        "headlines": [
-          {
-            "title": "Three 401(k) Rollover Choices That Are Hard To Undo",
-            "publisher": "Trefis",
-            "published": "2026-12-22",
-            "relevance": 1
-          },
-          {
-            "title": "Move Over, QQQ: Why Nasdaq-100 Investors Are Pouring More Money Into QQQM in 2026",
-            "publisher": "Benzinga",
-            "published": "2026-12-22",
-            "relevance": 1
-          },
-          {
-            "title": "Exchange-Traded Funds Lower as US Equities Drop After Midday",
-            "publisher": "MT Newswires",
-            "published": "2026-12-22",
-            "relevance": 1
-          },
-          {
-            "title": "I/O Fund’s Beth Kindig Flagged a Roughly 200-Fold Jump in Anthropic’s Agent Work. Today It’s Dropping 7% as Its Nasdaq-100 Slide Continues",
-            "publisher": "24/7 Wall St.",
-            "published": "2026-12-22",
-            "relevance": 1
-          },
-          {
-            "title": "Prediction: The Invesco QQQ Trust Will Be the Top-Performing Index ETF in 2027",
-            "publisher": "Motley Fool",
-            "published": "2026-12-22",
-            "relevance": 1
-          }
-        ]
-      },
-      "earnings_in_window": false,
-      "yesterday": {
-        "call": "neutral 3d",
-        "result": "hit",
-        "note": "ออกที่ 669.19 (2026-12-22)"
-      }
-    },
-    "DIA": {
-      "close": 497.12,
-      "source": "Yahoo Finance (2026-12-22 close)",
-      "atr14": 7.38,
-      "move_atr": 0.04,
-      "analysis_mode": "short",
-      "last_full_date": "2026-12-17",
-      "bias": "neutral",
-      "bias_raw": "neutral",
-      "guard": null,
-      "from_screener": false,
-      "confidence": 54,
-      "confidence_raw": 54,
-      "confidence_calibrated": null,
-      "horizon": "3d",
-      "features": {
-        "ret_1d": -0.05,
-        "ret_5d": 4.1,
-        "ret_20d": 0.27,
-        "ret_60d": -3.29,
-        "rs_20d_vs_spy": -0.62,
-        "sma200": 508.35,
-        "dist_sma20_atr": -0.26,
-        "dist_sma50_atr": -1.71,
-        "dist_sma200_atr": -1.52,
-        "above_sma200": false,
-        "bb_pctb": 0.45,
-        "macd_hist_atr": 0.06,
-        "rvol_20d_ann_pct": 18.1,
-        "pct_from_high": -9.08,
-        "pct_from_low": 10.36,
-        "range_days": 252,
-        "trend_regime": "down"
-      },
-      "quant": {
-        "bias": "neutral",
-        "rule": "downtrend: stand aside, bear calls lost over 15y (RSI 48)"
-      },
-      "state_base": {
-        "state": "below200/mid",
-        "p_up_3d": [
-          0.559,
-          0.518
-        ],
-        "excess_vs_spy_pct": [
-          0.072,
-          -0.004
-        ],
-        "n": [
-          19268,
-          20320
-        ],
-        "thin": false
-      },
-      "rsi14": 47.51,
-      "pct_change": -0.05,
-      "vol_ratio_20d": 0.53,
+      "rsi14": 49.89,
+      "pct_change": 0.56,
+      "vol_ratio_20d": 0.47,
       "levels": {
         "support": 475.61,
         "resistance": 509.99,
         "invalidation": null
       },
       "reasons": [
-        "ดัชนีอยู่ใต้เส้นค่าเฉลี่ยสำคัญทั้ง SMA20 ที่ 499.04 และ SMA200 ที่ 508.35 (dist_sma200_atr -1.52) ร่วมกับ rs_20d_vs_spy ที่อ่อนแอกว่าตลาด (-0.62%) สอดคล้องกับคำแนะนำ neutral ของ quant_signal",
-        "ผลการทดสอบระบบ rules_backtest_3d มีอัตราการชนะตลาด (beat_spy_rate) เพียง 45.6% และค่าเฉลี่ยผลตอบแทนส่วนเกินติดลบ -0.003% ซึ่งไม่แสดงความได้เปรียบเชิงทิศทาง"
+        "สอดคล้องกับ quant_signal ที่แนะนำ neutral ในโครงสร้าง downtrend ขณะที่ราคาอยู่ต่ำกว่า SMA200 (508.36, dist_sma200_atr -1.11)",
+        "ปริมาณการซื้อขายเบาบางผิดปกติด้วย vol_ratio_20d เพียง 0.47 และ RSI14 ทรงตัวที่ 49.89 บ่งชี้การขาดโมเมนตัมผลักดัน"
       ],
       "risks": [
-        "การเคลื่อนไหวมีกรอบแคบและผันผวนต่ำ (move_atr 0.04) หากกลุ่ม Value เกิดการหมุนเวียนเงินเข้าอาจหนุนให้ดีดตัวกลับเข้าหาแนวต้าน 509.99"
+        "ราคารีบาวด์ 5 วันบวก 4.73% และสามารถกลับมายืนเหนือเส้น SMA20 เล็กน้อย (dist_sma20_atr 0.13)"
       ],
-      "catalyst": "การรายงานข้อมูลเศรษฐกิจและดัชนีความเชื่อมั่นผู้บริโภค",
+      "catalyst": "รายงานข้อมูลเงินเฟ้อ PCE และทิศทางการหมุนเวียนกลุ่มอุตสาหกรรมใน Dow Jones",
       "long_term": {
-        "view": "แกว่งตัวสะสมกำลังใต้แนวต้านสำคัญระดับ 500-510 จุด",
-        "zone": "แนวรับ 475.61 - แนวต้าน 509.99"
+        "view": "ชะลอตัวในกรอบปรับฐานระยะกลาง โดยมีแนวต้านกดดันแถว SMA50 และ SMA200",
+        "zone": "480.00-510.00"
       },
       "search_grounding": false,
       "model": "gemini-3.8-flash",
@@ -688,6 +723,24 @@
         "earnings_date": null,
         "trading_days_to_earnings": null,
         "headlines": [
+          {
+            "title": "Big Morning for Economic Data, Pre-Markets Mixed",
+            "publisher": "Zacks",
+            "published": "2026-12-23",
+            "relevance": 1
+          },
+          {
+            "title": "McDonald’s Looks Set to Join the Dogs of the Dow. What That Means for Income Investors.",
+            "publisher": "24/7 Wall St.",
+            "published": "2026-12-23",
+            "relevance": 1
+          },
+          {
+            "title": "S&P 500, Nasdaq Drop On Chip Export Jitters, While Futures Gain Ahead Of PCE Data — NVDA, SPCX, BAC, INFQ, COHR In Focus",
+            "publisher": "Stocktwits",
+            "published": "2026-12-23",
+            "relevance": 1
+          },
           {
             "title": "Pre-Markets Mixed on Chips Passage, Ahead of Consumer Report",
             "publisher": "Zacks",
@@ -699,39 +752,22 @@
             "publisher": "Stocktwits",
             "published": "2026-12-22",
             "relevance": 1
-          },
-          {
-            "title": "Which Of These 3 ETFs Softens Amgen Specific Risk Best?",
-            "publisher": "Simply Wall St.",
-            "published": "2026-12-21",
-            "relevance": 1
-          },
-          {
-            "title": "Stock Market Today: Trump Demands Rate Cuts, but Fed Isn’t In the Mood",
-            "publisher": "24/7 Wall St.",
-            "published": "2026-12-21",
-            "relevance": 1
-          },
-          {
-            "title": "Goldman Sachs Has Raised Its Dividend Over 7-Fold in 10 Years. Here’s What $100,000 Pays Retirees Now",
-            "publisher": "24/7 Wall St.",
-            "published": "2026-12-20",
-            "relevance": 1
           }
         ]
       },
       "earnings_in_window": false,
+      "report_after_window": false,
       "yesterday": {
         "call": "neutral 3d",
         "result": "miss",
-        "note": "ออกที่ 497.12 (2026-12-22)"
+        "note": "ออกที่ 500.17 (2026-12-23)"
       }
     },
     "MSFT": {
-      "close": 458.91,
-      "source": "Yahoo Finance (2026-12-22 close)",
-      "atr14": 14.76,
-      "move_atr": 0.01,
+      "close": 460.21,
+      "source": "Yahoo Finance (2026-12-23 close)",
+      "atr14": 14.65,
+      "move_atr": 0.1,
       "analysis_mode": "short",
       "last_full_date": "2026-12-17",
       "bias": "neutral",
@@ -741,103 +777,111 @@
       "confidence": 52,
       "confidence_raw": 52,
       "confidence_calibrated": null,
+      "prob_up_ai": 51,
+      "prob_up_base": 54.2,
+      "month_range": [
+        420.31,
+        520.63
+      ],
       "horizon": "3d",
       "features": {
-        "ret_1d": 0.03,
-        "ret_5d": 8.67,
-        "ret_20d": -6.82,
-        "ret_60d": -9.88,
-        "rs_20d_vs_spy": -7.71,
-        "sma200": 449.89,
-        "dist_sma20_atr": -0.05,
-        "dist_sma50_atr": -2.69,
-        "dist_sma200_atr": 0.61,
+        "ret_1d": 0.32,
+        "ret_5d": 8.98,
+        "ret_20d": -6.56,
+        "ret_60d": -9.62,
+        "rs_20d_vs_spy": -8.24,
+        "sma200": 449.9,
+        "dist_sma20_atr": 0.04,
+        "dist_sma50_atr": -2.63,
+        "dist_sma200_atr": 0.7,
         "above_sma200": true,
-        "bb_pctb": 0.49,
-        "macd_hist_atr": 0.17,
-        "rvol_20d_ann_pct": 38.0,
-        "pct_from_high": -17.93,
-        "pct_from_low": 31.42,
+        "bb_pctb": 0.51,
+        "macd_hist_atr": 0.18,
+        "rvol_20d_ann_pct": 38.1,
+        "pct_from_high": -17.69,
+        "pct_from_low": 31.79,
         "range_days": 252,
         "trend_regime": "down"
       },
       "quant": {
         "bias": "neutral",
-        "rule": "downtrend: stand aside, bear calls lost over 15y (RSI 46)"
+        "rule": "downtrend: stand aside, bear calls lost over 15y (RSI 47)"
       },
       "state_base": {
         "state": "above200/mid",
         "p_up_3d": [
-          0.556,
-          0.535
+          0.553,
+          0.531
         ],
         "excess_vs_spy_pct": [
-          0.067,
-          0.05
+          0.094,
+          0.055
         ],
         "n": [
-          59507,
-          37670
+          192840,
+          137876
         ],
+        "stocks": 165,
         "thin": false
       },
-      "rsi14": 46.08,
-      "pct_change": 0.03,
-      "vol_ratio_20d": 0.64,
+      "rsi14": 46.65,
+      "pct_change": 0.32,
+      "vol_ratio_20d": 0.44,
       "levels": {
         "support": 418.67,
         "resistance": 470.88,
         "invalidation": null
       },
       "reasons": [
-        "หลักฐานใหม่เชิงระดับราคา: แม้ราคาจะยืนเหนือ SMA200 (449.89) แต่การรีบาวด์ 5 วันที่ 8.67% ชะลอตัวลงทันทีเมื่อเข้าใกล้แนวต้าน SMA20 ที่ 459.59 ขณะที่ rs_20d_vs_spy ยังติดลบหนักถึง -7.71%",
-        "ระบบ rules_backtest_3d ให้ beat_spy_rate เพียง 49.4% ประกอบกับปริมาณการซื้อขายยังไม่สนับสนุนการทะลุผ่านแนวต้าน 470.88 สอดคล้องกับ quant_signal ที่แนะนำ neutral"
+        "หลักฐานใหม่จากรอบก่อน: การรีบาวด์แรง 5 วันที่ 8.98% เริ่มชะลอตัวเมื่อเข้าใกล้แนวต้าน 470.88 และยังอยู่ห่างจาก SMA50 ถึง -2.63 ATR",
+        "ราคายังสามารถประคองตัวเหนือ SMA200 (449.90, dist_sma200_atr 0.70) แต่ความแข็งแกร่งสัมพัทธ์ยังอ่อนแอกว่าตลาดมาก (rs_20d_vs_spy -8.24)"
       ],
       "risks": [
-        "ตำแหน่งราคาที่อยู่เหนือเส้น SMA200 (dist_sma200_atr +0.61) ร่วมกับสัญญาณ MACD histogram ที่เป็นบวก (+0.17 ATR) อาจหนุนการดีดตัวหากเบรกแนวต้าน 470.88 สำเร็จ"
+        "MACD histogram atr ปรับตัวเป็นบวกที่ 0.18 สะท้อนว่าแรงขายระยะสั้นเริ่มหมดกำลัง"
       ],
-      "catalyst": "ความคืบหน้าของเม็ดเงินลงทุนด้าน AI และผลกระทบต่อต้นทุนการดำเนินงาน",
+      "catalyst": "ประเด็นต้นทุนโครงสร้างพื้นฐาน AI ขององค์กรและการตอบรับบริการ AI รายเดือน",
       "long_term": {
-        "view": "ประคองตัวสร้างฐานเหนือแนวรับเส้น SMA200 เพื่อสะสมกำลังรอบใหม่",
-        "zone": "แนวรับ 418.67 - แนวต้าน 470.88"
+        "view": "พยายามสร้างฐานสะสมกำลังเหนือแนวรับสำคัญ SMA200 เพื่อรอรอบเติบโตใหม่",
+        "zone": "440.00-475.00"
       },
       "search_grounding": false,
       "model": "gemini-3.8-flash",
       "events": {
         "earnings_date": "2027-01-27",
-        "trading_days_to_earnings": 23,
+        "trading_days_to_earnings": 22,
         "headlines": [
           {
-            "title": "Anthropic Makes Bold Move Amid Stock Selloff",
-            "publisher": "GuruFocus.com",
-            "published": "2026-12-22",
+            "title": "ChatGPT faces backlash over a change to its $20 subscription",
+            "publisher": "TheStreet",
+            "published": "2026-12-23",
             "relevance": 2
           },
           {
-            "title": "Microsoft’s (MSFT) Sharp Surge Validates the Scale of AI Investments",
+            "title": "Microsoft CEO flags a costly new threat facing businesses",
+            "publisher": "TheStreet",
+            "published": "2026-12-23",
+            "relevance": 2
+          },
+          {
+            "title": "EXCLUSIVE: Microsoft-Backed Chip CEO Says US Is ‘Hamstringing’ Itself on AI Data Centers in Race With China",
+            "publisher": "Benzinga Prediction Markets",
+            "published": "2026-12-23",
+            "relevance": 2
+          },
+          {
+            "title": "Azure Cloud Strength and AI Adoption Propel Microsoft (MSFT) to Top Portfolio Contributor",
             "publisher": "Insider Monkey",
-            "published": "2026-12-22",
+            "published": "2026-12-23",
             "relevance": 2
           },
           {
-            "title": "Big Tech's AI spending kept growing this year: Chart",
-            "publisher": "Yahoo Finance",
-            "published": "2026-12-22",
-            "relevance": 1
-          },
-          {
-            "title": "The Firm Behind American Funds Runs a $38 Billion Dividend ETF. It Has Beaten the S&P 500 Since Its 2022 Launch.",
-            "publisher": "24/7 Wall St.",
-            "published": "2026-12-22",
-            "relevance": 1
-          },
-          {
-            "title": "Meta (META) Is Spending Big on AI. I Think the Payoff Is Worth the Wait",
-            "publisher": "TipRanks",
-            "published": "2026-12-22",
-            "relevance": 1
+            "title": "Microsoft Corporation (MSFT) Is Expanding Its AI Infrastructure as Azure Growth Accelerates",
+            "publisher": "Insider Monkey",
+            "published": "2026-12-23",
+            "relevance": 2
           }
         ],
+        "report_time": "after_close",
         "earnings_moves": {
           "n": 8,
           "avg_abs_move_pct": 6.28,
@@ -889,123 +933,132 @@
         }
       },
       "earnings_in_window": false,
+      "report_after_window": false,
       "yesterday": {
         "call": "neutral 3d",
         "result": "miss",
-        "note": "ออกที่ 458.91 (2026-12-22)"
+        "note": "ออกที่ 460.21 (2026-12-23)"
       }
     },
     "NVDA": {
-      "close": 134.93,
-      "source": "Yahoo Finance (2026-12-22 close)",
-      "atr14": 9.07,
-      "move_atr": 0.72,
+      "close": 140.81,
+      "source": "Yahoo Finance (2026-12-23 close)",
+      "atr14": 9.09,
+      "move_atr": 0.07,
       "analysis_mode": "short",
       "last_full_date": "2026-12-17",
       "bias": "neutral",
       "bias_raw": "neutral",
       "guard": null,
       "from_screener": false,
-      "confidence": 53,
-      "confidence_raw": 53,
+      "confidence": 54,
+      "confidence_raw": 54,
       "confidence_calibrated": null,
+      "prob_up_ai": 52,
+      "prob_up_base": 53.8,
+      "month_range": [
+        119.68,
+        175.66
+      ],
       "horizon": "3d",
       "features": {
-        "ret_1d": -4.6,
-        "ret_5d": 13.18,
-        "ret_20d": -18.25,
-        "ret_60d": -41.04,
-        "rs_20d_vs_spy": -19.14,
-        "sma200": 198.51,
-        "dist_sma20_atr": -0.41,
-        "dist_sma50_atr": -3.93,
-        "dist_sma200_atr": -7.01,
+        "ret_1d": -0.45,
+        "ret_5d": 18.11,
+        "ret_20d": -14.69,
+        "ret_60d": -38.47,
+        "rs_20d_vs_spy": -16.37,
+        "sma200": 198.54,
+        "dist_sma20_atr": 0.2,
+        "dist_sma50_atr": -3.29,
+        "dist_sma200_atr": -6.35,
         "above_sma200": false,
-        "bb_pctb": 0.42,
-        "macd_hist_atr": 0.32,
-        "rvol_20d_ann_pct": 70.9,
-        "pct_from_high": -44.56,
-        "pct_from_low": 14.11,
+        "bb_pctb": 0.54,
+        "macd_hist_atr": 0.36,
+        "rvol_20d_ann_pct": 69.5,
+        "pct_from_high": -42.14,
+        "pct_from_low": 19.08,
         "range_days": 252,
         "trend_regime": "down"
       },
       "quant": {
         "bias": "neutral",
-        "rule": "downtrend: stand aside, bear calls lost over 15y (RSI 43)"
+        "rule": "downtrend: stand aside, bear calls lost over 15y (RSI 46)"
       },
       "state_base": {
         "state": "below200/mid",
         "p_up_3d": [
-          0.559,
-          0.518
+          0.553,
+          0.523
         ],
         "excess_vs_spy_pct": [
-          0.072,
-          -0.004
+          0.107,
+          0.065
         ],
         "n": [
-          19268,
-          20320
+          71940,
+          75147
         ],
+        "stocks": 165,
         "thin": false
       },
-      "rsi14": 42.53,
-      "pct_change": -4.6,
-      "vol_ratio_20d": 0.71,
+      "rsi14": 45.84,
+      "pct_change": -0.45,
+      "vol_ratio_20d": 0.69,
       "levels": {
         "support": 118.25,
         "resistance": 145.93,
         "invalidation": null
       },
       "reasons": [
-        "โครงสร้างหลักยังเป็นขาลงหนักใต้เส้น SMA200 ที่ 198.51 (dist_sma200_atr -7.01) และ rs_20d_vs_spy ติดลบถึง -19.14% โดยการรีบาวด์ 5 วันที่ 13.18% เจอกลุ่มแรงขายทำกำไรกดดันไม่ผ่านแนวต้าน 145.93",
-        "สถิติ state_base_rate ในโซน below200/mid ชี้ค่า p_up_3d ที่ 51.8% ประกอบกับค่า beta_60d สูงถึง 3.14 ซึ่งมีความเสี่ยงจากความผันผวนสองทางสูง จึงสอดคล้องกับ quant_signal ที่ให้ neutral"
+        "สอดคล้องกับ quant_signal ที่ให้ neutral จากโครงสร้าง downtrend ใหญ่ (ret_60d -38.47% และต่ำกว่า SMA200 ถึง -6.35 ATR)",
+        "การดีดตัวแรง 5 วัน (+18.11%) เผชิญแรงต้านใกล้ระดับ 145.93 ท่ามกลางความผันผวนสูงมาก (beta_60d 3.16)"
       ],
       "risks": [
-        "สัญญาณ MACD histogram ยังคงเป็นบวก (+0.32 ATR) และราคาที่ลงลึกจากจุดสูงสุดถึง -44.56% อาจดึงดูดแรงซื้อเก็งกำไรระยะสั้นเข้ามาเป็นระยะ"
+        "โมเมนตัมเด้งกลับมี MACD histogram atr ยืนบวก 0.36 และราคากลับมายืนเหนือ SMA20 ได้ที่ 138.98"
       ],
-      "catalyst": "การให้สัมภาษณ์และทัศนะของผู้บริหารเกี่ยวกับโมเดลธุรกิจและรายได้ด้าน AI",
+      "catalyst": "ข่าวการปรับลดอันดับเครดิตของ S&P ปะทะกับกระแสข่าวคำสั่งซื้อชิป AI ขนาดใหญ่",
       "long_term": {
-        "view": "ปรับฐานลึกในแนวโน้มขาลง กำลังทดสอบการตั้งฐานเพื่อหาจุดสมดุล",
-        "zone": "แนวรับ 118.25 - แนวต้าน 145.93"
+        "view": "ปรับฐานลงลึกใต้ SMA200 จำเป็นต้องใช้เวลาสร้างฐานราคาใหม่เพื่อลดความผันผวน",
+        "zone": "120.00-150.00"
       },
       "search_grounding": false,
       "model": "gemini-3.8-flash",
       "events": {
         "earnings_date": "2027-02-24",
-        "trading_days_to_earnings": 42,
+        "trading_days_to_earnings": 41,
         "headlines": [
           {
-            "title": "Mohamed El-Erian has a warning for Jensen Huang as the Nvidia CEO returns to the spotlight",
-            "publisher": "Yahoo Finance",
-            "published": "2026-12-22",
-            "relevance": 2
-          },
-          {
-            "title": "Nvidia CEO Jensen Huang: 'We're going to build one of the largest recurring revenue businesses in the world'",
-            "publisher": "Yahoo Finance",
-            "published": "2026-12-22",
-            "relevance": 2
-          },
-          {
-            "title": "Why the Tech sell-off may be nothing more than profit-taking",
+            "title": "S&P's credit downgrade of Nvidia should not be ignored",
             "publisher": "Yahoo Finance Video",
-            "published": "2026-12-22",
+            "published": "2026-12-23",
             "relevance": 2
           },
           {
-            "title": "Will the buy-the-dip strategy still work in 2027?",
-            "publisher": "Yahoo Finance Video",
-            "published": "2026-12-22",
+            "title": "Oklo's First Aurora Reactor Targets 2028. Here Are the Regulatory Milestones That Decide Whether It Gets There.",
+            "publisher": "Motley Fool",
+            "published": "2026-12-23",
             "relevance": 2
           },
           {
-            "title": "Takeaways from Jensen Haung's first podcast interview since returning",
-            "publisher": "Yahoo Finance Video",
-            "published": "2026-12-22",
+            "title": "Meta Stock: What the EU's TikTok Addictive-Design Fine Means for Meta Platforms",
+            "publisher": "Motley Fool",
+            "published": "2026-12-23",
+            "relevance": 2
+          },
+          {
+            "title": "Nvidia (NVDA) Has A Reported $250 Billion Order From A Major Customer",
+            "publisher": "Simply Wall St.",
+            "published": "2026-12-23",
+            "relevance": 2
+          },
+          {
+            "title": "IREN (IREN) Dropped, What Is Behind Its Latest Update?",
+            "publisher": "Simply Wall St.",
+            "published": "2026-12-23",
             "relevance": 2
           }
         ],
+        "report_time": "after_close",
         "earnings_moves": {
           "n": 8,
           "avg_abs_move_pct": 4.32,
@@ -1057,19 +1110,20 @@
         }
       },
       "earnings_in_window": false,
+      "report_after_window": false,
       "yesterday": {
         "call": "neutral 3d",
         "result": "hit",
-        "note": "ออกที่ 134.93 (2026-12-22)"
+        "note": "ออกที่ 140.81 (2026-12-23)"
       }
     },
     "SKHY": {
-      "close": 125.34,
-      "source": "Yahoo Finance (2026-12-22 close)",
+      "close": 127.49,
+      "source": "Yahoo Finance (2026-12-23 close)",
       "atr14": 9.15,
-      "move_atr": 0.66,
-      "analysis_mode": "short",
-      "last_full_date": "2026-12-16",
+      "move_atr": 0.42,
+      "analysis_mode": "full",
+      "last_full_date": "2026-12-23",
       "bias": "neutral",
       "bias_raw": "neutral",
       "guard": null,
@@ -1077,93 +1131,97 @@
       "confidence": 55,
       "confidence_raw": 55,
       "confidence_calibrated": null,
+      "prob_up_ai": 53,
+      "prob_up_base": 54.4,
+      "month_range": null,
       "horizon": "3d",
       "features": {
-        "ret_1d": -4.59,
-        "ret_5d": 6.71,
-        "ret_20d": 0.85,
-        "ret_60d": -31.1,
-        "rs_20d_vs_spy": -0.04,
+        "ret_1d": -2.95,
+        "ret_5d": 8.54,
+        "ret_20d": 2.58,
+        "ret_60d": -29.92,
+        "rs_20d_vs_spy": 0.9,
         "sma200": null,
-        "dist_sma20_atr": -0.2,
-        "dist_sma50_atr": -0.89,
+        "dist_sma20_atr": 0.02,
+        "dist_sma50_atr": -0.66,
         "dist_sma200_atr": null,
         "above_sma200": null,
-        "bb_pctb": 0.44,
-        "macd_hist_atr": 0.11,
-        "rvol_20d_ann_pct": 91.7,
-        "pct_from_high": -37.29,
-        "pct_from_low": 22.99,
+        "bb_pctb": 0.51,
+        "macd_hist_atr": 0.13,
+        "rvol_20d_ann_pct": 90.7,
+        "pct_from_high": -36.21,
+        "pct_from_low": 25.1,
         "range_days": 116,
         "trend_regime": "down"
       },
       "quant": {
         "bias": "neutral",
-        "rule": "downtrend: stand aside, bear calls lost over 15y (RSI 47)"
+        "rule": "downtrend: stand aside, bear calls lost over 15y (RSI 48)"
       },
       "state_base": null,
-      "rsi14": 47.22,
-      "pct_change": -4.59,
-      "vol_ratio_20d": 0.73,
+      "rsi14": 48.36,
+      "pct_change": -2.95,
+      "vol_ratio_20d": 0.47,
       "levels": {
         "support": 116.02,
         "resistance": 137.23,
         "invalidation": null
       },
       "reasons": [
-        "quant_signal แนะนำ neutral จากสภาพ trend_regime ที่เป็น down ร่วมกับ RSI14 ที่ 47.22 ในโซนกลาง",
-        "ราคา 125.34 อยู่ต่ำกว่า SMA20 ที่ 127.18 และ SMA50 ที่ 133.45 โดยมี dist_sma50_atr ที่ -0.89 สะท้อนแรงกดดันต่อเนื่อง"
+        "quant_signal แนะนำ neutral จาก trend_regime ขาลง และ RSI14 อยู่ที่ 48.36 ในโซนกลาง",
+        "ราคาอยู่ใกล้เคียง SMA20 (dist_sma20_atr 0.02) แต่ยังถูกกดดันใต้ SMA50 ที่ 133.49 (dist_sma50_atr -0.66) และผลตอบแทน 60 วันยังติดลบ -29.92%"
       ],
       "risks": [
-        "ผลตอบแทน 5 วันยังบวกอยู่ที่ 6.71% พร้อมการซื้อหุ้นคืนเสร็จสิ้นก่อนกำหนด ซึ่งอาจช่วยพยุงราคาเหนือแนวรับ 116.02"
+        "แรงรีบาวด์ระยะสั้นหลัง ret_5d พุ่งขึ้น 8.54% และค่าสัมประสิทธิ์เบต้าสูง 3.32 อาจทำให้ราคาผันผวนแรงตามกลุ่มชิป"
       ],
-      "catalyst": "ผลกระทบจากมาตรการควบคุมการส่งออกชิปไปยังจีนและความเชื่อมั่นในกลุ่มเซมิคอนดักเตอร์",
+      "catalyst": "ความคืบหน้าแผนลงทุน 10,000 ล้านดอลลาร์ใน AI และข้อจำกัดการส่งออก",
       "long_term": {
-        "view": "สะสมตามรอบวัฏจักรฟื้นตัวของชิปหน่วยความจำ",
-        "zone": "116.02 - 125.00"
+        "view": "neutral",
+        "zone": "116.02 - 127.29"
       },
       "search_grounding": false,
       "model": "gemini-3.8-flash",
       "events": {
         "earnings_date": "2027-01-27",
-        "trading_days_to_earnings": 23,
+        "trading_days_to_earnings": 22,
         "headlines": [
           {
-            "title": "SK hynix Finishes a 20 Trillion Won Stock Buyback Six Weeks Early",
+            "title": "SK Hynix says it will invest $10 billion in AI, semiconductors",
+            "publisher": "Reuters",
+            "published": "2026-12-23",
+            "relevance": 2
+          },
+          {
+            "title": "SK Hynix Stock Trades Near 4.5 Times Earnings After an 80% Margin Quarter",
             "publisher": "GuruFocus.com",
-            "published": "2026-12-22",
+            "published": "2026-12-23",
             "relevance": 2
           },
           {
-            "title": "SK hynix Sinks 6% on 331-0 China Chip Bill: “China Can’t Buy the Best Chips”",
+            "title": "Phillip Securities’ $1,800 Target Says Micron’s Selloff Went Too Far",
             "publisher": "TIKR",
-            "published": "2026-12-22",
+            "published": "2026-12-23",
             "relevance": 2
           },
           {
-            "title": "Micron Bought About $19 Billion of Its Own Stock in Seven Trading Days. Is It Buying the Peak?",
-            "publisher": "TIKR",
-            "published": "2026-12-22",
+            "title": "SK Hynix (NasdaqGS:SKHY) Stock Still Looks Undervalued On Its 25% YTD Drop",
+            "publisher": "Simply Wall St.",
+            "published": "2026-12-23",
             "relevance": 2
           },
           {
-            "title": "SK Hynix Stock Is Still Below Its $149 U.S. Offering Price. Here's What I Think of It Now.",
-            "publisher": "Motley Fool",
-            "published": "2026-12-22",
+            "title": "SK hynix (NasdaqGS:SKHY) Faces Export Control Risk, Is The Stock Still Undervalued?",
+            "publisher": "Simply Wall St.",
+            "published": "2026-12-23",
             "relevance": 2
-          },
-          {
-            "title": "Nvidia stock sinks 4% as S&P cuts chip giant's credit rating",
-            "publisher": "Yahoo Finance",
-            "published": "2026-12-22",
-            "relevance": 1
           }
         ],
+        "report_time": null,
         "earnings_moves": {
           "n": 2,
           "avg_abs_move_pct": 7.95,
           "max_abs_move_pct": 13.3,
-          "typical_day_pct": 3.92,
+          "typical_day_pct": 3.88,
           "up": 1,
           "moves": [
             {
@@ -1180,17 +1238,18 @@
         }
       },
       "earnings_in_window": false,
+      "report_after_window": false,
       "yesterday": {
         "call": "neutral 3d",
-        "result": "miss",
-        "note": "ออกที่ 125.34 (2026-12-22)"
+        "result": "hit",
+        "note": "ออกที่ 127.49 (2026-12-23)"
       }
     },
     "OKLO": {
-      "close": 20.39,
-      "source": "Yahoo Finance (2026-12-22 close)",
-      "atr14": 1.83,
-      "move_atr": 0.82,
+      "close": 20.48,
+      "source": "Yahoo Finance (2026-12-23 close)",
+      "atr14": 1.84,
+      "move_atr": 0.76,
       "analysis_mode": "short",
       "last_full_date": "2026-12-18",
       "bias": "neutral",
@@ -1200,23 +1259,29 @@
       "confidence": 55,
       "confidence_raw": 55,
       "confidence_calibrated": null,
+      "prob_up_ai": 53,
+      "prob_up_base": 53.8,
+      "month_range": [
+        15.53,
+        29.84
+      ],
       "horizon": "3d",
       "features": {
-        "ret_1d": -6.81,
-        "ret_5d": 11.85,
-        "ret_20d": -1.83,
-        "ret_60d": -45.06,
-        "rs_20d_vs_spy": -2.72,
+        "ret_1d": -6.4,
+        "ret_5d": 12.34,
+        "ret_20d": -1.4,
+        "ret_60d": -44.81,
+        "rs_20d_vs_spy": -3.08,
         "sma200": 44.53,
-        "dist_sma20_atr": 0.14,
-        "dist_sma50_atr": -1.5,
-        "dist_sma200_atr": -13.2,
+        "dist_sma20_atr": 0.18,
+        "dist_sma50_atr": -1.44,
+        "dist_sma200_atr": -13.07,
         "above_sma200": false,
-        "bb_pctb": 0.54,
+        "bb_pctb": 0.55,
         "macd_hist_atr": 0.27,
-        "rvol_20d_ann_pct": 93.7,
-        "pct_from_high": -82.38,
-        "pct_from_low": 18.0,
+        "rvol_20d_ann_pct": 93.3,
+        "pct_from_high": -82.3,
+        "pct_from_low": 18.52,
         "range_days": 252,
         "trend_regime": "down"
       },
@@ -1227,45 +1292,58 @@
       "state_base": {
         "state": "below200/mid",
         "p_up_3d": [
-          0.559,
-          0.518
+          0.553,
+          0.523
         ],
         "excess_vs_spy_pct": [
-          0.072,
-          -0.004
+          0.107,
+          0.065
         ],
         "n": [
-          19268,
-          20320
+          71940,
+          75147
         ],
+        "stocks": 165,
         "thin": false
       },
-      "rsi14": 46.7,
-      "pct_change": -6.81,
-      "vol_ratio_20d": 0.96,
+      "rsi14": 47.01,
+      "pct_change": -6.4,
+      "vol_ratio_20d": 0.74,
       "levels": {
         "support": 17.4,
         "resistance": 24.3,
         "invalidation": null
       },
       "reasons": [
-        "ตรงตาม quant_signal ที่ให้ neutral ในภาวะ trend_regime ขาลงใต้ SMA200 ที่ 44.53 (dist_sma200_atr อยู่ที่ -13.20)",
-        "สถิติ state_base_rate รูปแบบ below200/mid มี p_up_3d ในอดีตอยู่ที่ [0.559, 0.518] ไม่เอื้อต่อการเปิดสถานะฝั่งลบ"
+        "quant_signal แนะนำ neutral ในภาวะ trend_regime ขาลง โดย RSI14 อยู่ที่ 47.01",
+        "ราคาอยู่ต่ำกว่า SMA200 ลึกมาก (dist_sma200_atr -13.07) แม้จะประคองตัวเหนือ SMA20 เล็กน้อย (+0.18 ATR) แต่ ret_60d ยังติดลบหนัก -44.81%"
       ],
       "risks": [
-        "ความผันผวนสูงมากโดยมี ATR14 ถึง 1.83 และ ret_5d ปรับตัวขึ้นมา 11.85% อาจมีแรงเหวี่ยงทดสอบแนวต้าน 24.30"
+        "ความผันผวนสูงจาก beta_60d ที่ 2.62 และโมเมนตัมรีบาวด์ 5 วันก่อนหน้าที่บวกถึง 12.34%"
       ],
-      "catalyst": "กระแสข่าวสัญญาจัดหาพลังงานนิวเคลียร์แก่ศูนย์ข้อมูล AI",
+      "catalyst": "ความคืบหน้าการกำกับดูแลเตาปฏิกรณ์ Aurora ตามกำหนดการปี 2028",
       "long_term": {
-        "view": "เก็งกำไรระยะยาวในกลุ่มพลังงานนิวเคลียร์ทางเลือก",
-        "zone": "17.40 - 20.14"
+        "view": "bearish",
+        "zone": "17.40 - 20.15"
       },
       "search_grounding": false,
       "model": "gemini-3.8-flash",
       "events": {
         "earnings_date": "2027-03-16",
-        "trading_days_to_earnings": 56,
+        "trading_days_to_earnings": 55,
         "headlines": [
+          {
+            "title": "Oklo's First Aurora Reactor Targets 2028. Here Are the Regulatory Milestones That Decide Whether It Gets There.",
+            "publisher": "Motley Fool",
+            "published": "2026-12-23",
+            "relevance": 2
+          },
+          {
+            "title": "Bank of America Cut Oklo (OKLO) but Kept Its Buy. Why?",
+            "publisher": "Insider Monkey",
+            "published": "2026-12-23",
+            "relevance": 2
+          },
           {
             "title": "What a Fuel Pact Really Means for OKLO Stock After Shares Fell 72% in 2026",
             "publisher": "Barchart",
@@ -1283,20 +1361,9 @@
             "publisher": "Barchart",
             "published": "2026-12-21",
             "relevance": 2
-          },
-          {
-            "title": "Oklo Sinks 6%, NuScale Down 7% as AI Selloff Hits “The Longest of the Long Term”",
-            "publisher": "TIKR",
-            "published": "2026-12-22",
-            "relevance": 1
-          },
-          {
-            "title": "Vistra Stock Rose 6.5% On Amazon's Nuclear Power Deal",
-            "publisher": "Trefis",
-            "published": "2026-12-22",
-            "relevance": 1
           }
         ],
+        "report_time": null,
         "earnings_moves": {
           "n": 7,
           "avg_abs_move_pct": 12.71,
@@ -1343,19 +1410,20 @@
         }
       },
       "earnings_in_window": false,
+      "report_after_window": false,
       "yesterday": {
         "call": "neutral 3d",
-        "result": "hit",
-        "note": "ออกที่ 20.39 (2026-12-22)"
+        "result": "miss",
+        "note": "ออกที่ 20.48 (2026-12-23)"
       }
     },
     "LLY": {
-      "close": 1321.72,
-      "source": "Yahoo Finance (2026-12-22 close)",
-      "atr14": 34.68,
-      "move_atr": 0.21,
-      "analysis_mode": "short",
-      "last_full_date": "2026-12-16",
+      "close": 1329.23,
+      "source": "Yahoo Finance (2026-12-23 close)",
+      "atr14": 33.65,
+      "move_atr": 0.44,
+      "analysis_mode": "full",
+      "last_full_date": "2026-12-23",
       "bias": "neutral",
       "bias_raw": "neutral",
       "guard": null,
@@ -1363,103 +1431,111 @@
       "confidence": 56,
       "confidence_raw": 56,
       "confidence_calibrated": null,
+      "prob_up_ai": 54,
+      "prob_up_base": 54.2,
+      "month_range": [
+        1217.99,
+        1497.04
+      ],
       "horizon": "3d",
       "features": {
-        "ret_1d": 0.55,
-        "ret_5d": -1.91,
-        "ret_20d": -3.14,
-        "ret_60d": 11.56,
-        "rs_20d_vs_spy": -4.03,
-        "sma200": 1154.66,
-        "dist_sma20_atr": -1.55,
-        "dist_sma50_atr": -1.0,
-        "dist_sma200_atr": 4.82,
+        "ret_1d": 1.12,
+        "ret_5d": -1.35,
+        "ret_20d": -2.59,
+        "ret_60d": 12.19,
+        "rs_20d_vs_spy": -4.27,
+        "sma200": 1154.7,
+        "dist_sma20_atr": -1.39,
+        "dist_sma50_atr": -0.81,
+        "dist_sma200_atr": 5.19,
         "above_sma200": true,
-        "bb_pctb": 0.14,
-        "macd_hist_atr": -0.35,
-        "rvol_20d_ann_pct": 22.7,
-        "pct_from_high": -10.41,
-        "pct_from_low": 55.4,
+        "bb_pctb": 0.18,
+        "macd_hist_atr": -0.34,
+        "rvol_20d_ann_pct": 23.0,
+        "pct_from_high": -9.9,
+        "pct_from_low": 56.29,
         "range_days": 252,
         "trend_regime": "mixed"
       },
       "quant": {
         "bias": "neutral",
-        "rule": "no trend, RSI 40 mid-range"
+        "rule": "no trend, RSI 42 mid-range"
       },
       "state_base": {
         "state": "above200/mid",
         "p_up_3d": [
-          0.556,
-          0.535
+          0.553,
+          0.531
         ],
         "excess_vs_spy_pct": [
-          0.067,
-          0.05
+          0.094,
+          0.055
         ],
         "n": [
-          59507,
-          37670
+          192840,
+          137876
         ],
+        "stocks": 165,
         "thin": false
       },
-      "rsi14": 40.08,
-      "pct_change": 0.55,
-      "vol_ratio_20d": 0.7,
+      "rsi14": 42.18,
+      "pct_change": 1.12,
+      "vol_ratio_20d": 0.57,
       "levels": {
         "support": 1285.35,
         "resistance": 1429.0,
         "invalidation": null
       },
       "reasons": [
-        "สอดคล้องกับ quant_signal ที่แนะนำ neutral จาก trend_regime แบบ mixed และ RSI14 อยู่ที่ 40.08",
-        "แม้ราคา 1321.72 จะอยู่เหนือ SMA200 ที่ 1154.66 แต่ยังต่ำกว่า SMA20 ที่ 1375.62 ส่งผลให้ dist_sma20_atr ติดลบ -1.55"
+        "quant_signal เป็น neutral สอดคล้องกับ trend_regime แบบ mixed และ RSI14 อยู่ที่ 42.18",
+        "ราคาซื้อขายใต้ SMA20 (dist_sma20_atr -1.39) และใต้ SMA50 (-0.81 ATR) โดยมี bb_pctb ที่ 0.18 บ่งชี้การแกว่งตัวในกรอบแคบเหนือแนวรับ 1285.35"
       ],
       "risks": [
-        "แรงกดดันด้านการแข่งขันและการกำหนดราคายาลดน้ำหนัก Zepbound ขณะที่แนวรับ 1285.35 ทำหน้าที่เป็นฐาน"
+        "การรักษาฐานเหนือ SMA200 อย่างแข็งแกร่ง (dist_sma200_atr 5.19) อาจดึงดูดแรงซื้อสะสมกลับเข้ามา"
       ],
-      "catalyst": "การแข่งขันในตลาดยารักษาโรคอ้วนและเบาหวานจากคู่แข่งรายใหม่",
+      "catalyst": "การตอบรับของตลาดต่อการขยายตัวของยาลดน้ำหนักและการประเมินมูลค่าหุ้นหลังปิดดีลในปี 2026",
       "long_term": {
-        "view": "ถือลงทุนระยะยาวรับการเติบโตของพอร์ตยาชีวเภสัชภัณฑ์",
-        "zone": "1285.35 - 1320.00"
+        "view": "bullish",
+        "zone": "1285.35 - 1356.43"
       },
       "search_grounding": false,
       "model": "gemini-3.8-flash",
       "events": {
         "earnings_date": "2027-02-03",
-        "trading_days_to_earnings": 28,
+        "trading_days_to_earnings": 27,
         "headlines": [
           {
-            "title": "Novo Nordisk Is Down 40% From Its January High. Will $35 Hold?",
-            "publisher": "TIKR",
-            "published": "2026-12-21",
+            "title": "Truist Sees Eli Lilly Stock Reaching $1,708 After 15 Deals in 2026",
+            "publisher": "GuruFocus.com",
+            "published": "2026-12-23",
             "relevance": 2
           },
           {
-            "title": "AbbVie licenses China’s Raynovent obesity assets in $2.2bn deal",
-            "publisher": "Pharmaceutical Technology",
-            "published": "2026-12-21",
+            "title": "Here is What to Know Beyond Why Eli Lilly and Company (LLY) is a Trending Stock",
+            "publisher": "Zacks",
+            "published": "2026-12-23",
             "relevance": 2
           },
           {
-            "title": "Eli Lilly (LLY) Won the Vote Overwhelmingly. Why Did It Still Lose?",
-            "publisher": "Insider Monkey",
-            "published": "2026-12-21",
-            "relevance": 2
-          },
-          {
-            "title": "Eli Lilly (LLY) Is Under Fresh Obesity Drug Price Pressure",
+            "title": "Should Oral GLP 1 Approval Require Action From Eli Lilly (LLY) Investors?",
             "publisher": "Simply Wall St.",
-            "published": "2026-12-21",
+            "published": "2026-12-23",
             "relevance": 2
           },
           {
-            "title": "AbbVie boosts obesity drug portfolio with $2.2B deal for Zepbound challenger",
-            "publisher": "BioPharma Dive",
-            "published": "2026-12-21",
+            "title": "How Eli Lilly (LLY) Grew Revenue 39% as Drug Prices Fell 15%",
+            "publisher": "Insider Monkey",
+            "published": "2026-12-23",
             "relevance": 2
+          },
+          {
+            "title": "Is AbbVie the Next Big Weight Loss Stock?",
+            "publisher": "Motley Fool",
+            "published": "2026-12-23",
+            "relevance": 1
           }
         ],
+        "report_time": "before_open",
         "earnings_moves": {
           "n": 8,
           "avg_abs_move_pct": 8.07,
@@ -1511,17 +1587,18 @@
         }
       },
       "earnings_in_window": false,
+      "report_after_window": false,
       "yesterday": {
         "call": "neutral 3d",
         "result": "hit",
-        "note": "ออกที่ 1321.72 (2026-12-22)"
+        "note": "ออกที่ 1329.23 (2026-12-23)"
       }
     },
     "SCHD": {
-      "close": 34.34,
-      "source": "Yahoo Finance (2026-12-22 close)",
+      "close": 34.51,
+      "source": "Yahoo Finance (2026-12-23 close)",
       "atr14": 0.49,
-      "move_atr": 0.31,
+      "move_atr": 0.65,
       "analysis_mode": "short",
       "last_full_date": "2026-12-17",
       "bias": "neutral",
@@ -1531,65 +1608,72 @@
       "confidence": 54,
       "confidence_raw": 54,
       "confidence_calibrated": null,
+      "prob_up_ai": 56,
+      "prob_up_base": 58.4,
+      "month_range": [
+        33.18,
+        36.4
+      ],
       "horizon": "3d",
       "features": {
-        "ret_1d": 0.44,
-        "ret_5d": 3.93,
-        "ret_20d": -0.15,
-        "ret_60d": 4.03,
-        "rs_20d_vs_spy": -1.04,
+        "ret_1d": 0.94,
+        "ret_5d": 4.45,
+        "ret_20d": 0.35,
+        "ret_60d": 4.54,
+        "rs_20d_vs_spy": -1.33,
         "sma200": 33.13,
-        "dist_sma20_atr": -0.78,
-        "dist_sma50_atr": -1.24,
-        "dist_sma200_atr": 2.49,
+        "dist_sma20_atr": -0.44,
+        "dist_sma50_atr": -0.89,
+        "dist_sma200_atr": 2.79,
         "above_sma200": true,
-        "bb_pctb": 0.39,
-        "macd_hist_atr": -0.14,
-        "rvol_20d_ann_pct": 17.7,
-        "pct_from_high": -5.61,
-        "pct_from_low": 25.88,
+        "bb_pctb": 0.44,
+        "macd_hist_atr": -0.11,
+        "rvol_20d_ann_pct": 17.9,
+        "pct_from_high": -5.14,
+        "pct_from_low": 26.5,
         "range_days": 252,
         "trend_regime": "down"
       },
       "quant": {
         "bias": "neutral",
-        "rule": "downtrend: stand aside, bear calls lost over 15y (RSI 47)"
+        "rule": "downtrend: stand aside, bear calls lost over 15y (RSI 49)"
       },
       "state_base": {
         "state": "above200/mid",
         "p_up_3d": [
-          0.556,
-          0.535
+          0.553,
+          0.531
         ],
         "excess_vs_spy_pct": [
-          0.067,
-          0.05
+          0.094,
+          0.055
         ],
         "n": [
-          59507,
-          37670
+          192840,
+          137876
         ],
+        "stocks": 165,
         "thin": false
       },
-      "rsi14": 47.19,
-      "pct_change": 0.44,
-      "vol_ratio_20d": 1.03,
+      "rsi14": 49.16,
+      "pct_change": 0.94,
+      "vol_ratio_20d": 0.83,
       "levels": {
         "support": 32.81,
         "resistance": 35.44,
         "invalidation": null
       },
       "reasons": [
-        "เป็นไปตาม quant_signal ที่แนะนำ neutral ในช่วงแนวโน้มระยะสั้นอ่อนแอ (trend_regime: down)",
-        "ราคา 34.34 ถูกจำกัดใต้ SMA20 (34.72) และ SMA50 (34.94) โดยมี RSI14 อยู่ที่ 47.19 สะท้อนโมเมนตัมที่ไม่ชัดเจน"
+        "quant_signal แนะนำ neutral สอดรับกับ trend_regime ขาลงและ RSI14 ที่ 49.16",
+        "ราคาเคลื่อนไหวใต้ SMA20 (dist_sma20_atr -0.44) และใต้ SMA50 (-0.89 ATR) ขณะที่ rs_20d_vs_spy ชะลอตัวที่ -1.33"
       ],
       "risks": [
-        "ราคาฟื้นตัว 5 วันที่ 3.93% และยืนเหนือ SMA200 ที่ 33.13 (dist_sma200_atr อยู่ที่ 2.49)"
+        "ราคาได้รับแรงหนุนจาก SMA200 ที่ 33.13 (dist_sma200_atr 2.79) และการฟื้นตัว 5 วันที่ 4.45%"
       ],
-      "catalyst": "การปรับพอร์ตเข้าหาสินทรัพย์ปันผลสูงเพื่อลดความผันผวนของตลาด",
+      "catalyst": "กระแสเงินทุนหมุนเวียนเข้าสู่หุ้นปันผลและอัตราผลตอบแทนเงินปันผลล่าสุด",
       "long_term": {
-        "view": "ทยอยสะสมเพื่อสร้างกระแสเงินสดจากเงินปันผลสม่ำเสมอ",
-        "zone": "33.13 - 34.00"
+        "view": "neutral",
+        "zone": "33.13 - 34.73"
       },
       "search_grounding": false,
       "model": "gemini-3.8-flash",
@@ -1616,31 +1700,32 @@
             "relevance": 2
           },
           {
-            "title": "$400,000 In Nvidia At 62: What Are The Choices?",
-            "publisher": "Trefis",
-            "published": "2026-12-18",
-            "relevance": 2
+            "title": "$600,000 Split Evenly Across SCHD, JEPQ and O at the End of 2022 Has Paid Out About $183,000. It’s Still Worth About $726,000",
+            "publisher": "24/7 Wall St.",
+            "published": "2026-12-23",
+            "relevance": 1
           },
           {
-            "title": "IRA, Checkbook Or SCHD Shares: Which Gift Saves Tax?",
-            "publisher": "Trefis",
-            "published": "2026-12-18",
-            "relevance": 2
+            "title": "That 10% Distribution Might Be Partly Your Own Money Coming Back. What a $400,000 Income Portfolio Should Look Like Instead",
+            "publisher": "24/7 Wall St.",
+            "published": "2026-12-22",
+            "relevance": 1
           }
         ]
       },
       "earnings_in_window": false,
+      "report_after_window": false,
       "yesterday": {
         "call": "neutral 3d",
         "result": "miss",
-        "note": "ออกที่ 34.34 (2026-12-22)"
+        "note": "ออกที่ 34.51 (2026-12-23)"
       }
     },
     "VGT": {
-      "close": 107.13,
-      "source": "Yahoo Finance (2026-12-22 close)",
-      "atr14": 3.34,
-      "move_atr": 0.7,
+      "close": 108.37,
+      "source": "Yahoo Finance (2026-12-23 close)",
+      "atr14": 3.33,
+      "move_atr": 0.33,
       "analysis_mode": "short",
       "last_full_date": "2026-12-17",
       "bias": "neutral",
@@ -1650,65 +1735,72 @@
       "confidence": 55,
       "confidence_raw": 55,
       "confidence_calibrated": null,
+      "prob_up_ai": 55,
+      "prob_up_base": 58.4,
+      "month_range": [
+        99.67,
+        121.44
+      ],
       "horizon": "3d",
       "features": {
-        "ret_1d": -2.14,
-        "ret_5d": 8.06,
-        "ret_20d": 0.68,
-        "ret_60d": -14.36,
-        "rs_20d_vs_spy": -0.21,
+        "ret_1d": -1.0,
+        "ret_5d": 9.31,
+        "ret_20d": 1.84,
+        "ret_60d": -13.37,
+        "rs_20d_vs_spy": 0.16,
         "sma200": 111.94,
-        "dist_sma20_atr": 0.7,
-        "dist_sma50_atr": -1.13,
-        "dist_sma200_atr": -1.44,
+        "dist_sma20_atr": 1.06,
+        "dist_sma50_atr": -0.76,
+        "dist_sma200_atr": -1.07,
         "above_sma200": false,
-        "bb_pctb": 0.69,
-        "macd_hist_atr": 0.33,
-        "rvol_20d_ann_pct": 37.3,
-        "pct_from_high": -18.01,
-        "pct_from_low": 28.93,
+        "bb_pctb": 0.78,
+        "macd_hist_atr": 0.35,
+        "rvol_20d_ann_pct": 36.6,
+        "pct_from_high": -17.06,
+        "pct_from_low": 30.42,
         "range_days": 252,
         "trend_regime": "down"
       },
       "quant": {
         "bias": "neutral",
-        "rule": "downtrend: stand aside, bear calls lost over 15y (RSI 51)"
+        "rule": "downtrend: stand aside, bear calls lost over 15y (RSI 53)"
       },
       "state_base": {
         "state": "below200/mid",
         "p_up_3d": [
-          0.559,
-          0.518
+          0.553,
+          0.523
         ],
         "excess_vs_spy_pct": [
-          0.072,
-          -0.004
+          0.107,
+          0.065
         ],
         "n": [
-          19268,
-          20320
+          71940,
+          75147
         ],
+        "stocks": 165,
         "thin": false
       },
-      "rsi14": 50.79,
-      "pct_change": -2.14,
-      "vol_ratio_20d": 0.78,
+      "rsi14": 52.9,
+      "pct_change": -1.0,
+      "vol_ratio_20d": 0.58,
       "levels": {
         "support": 99.12,
         "resistance": 110.15,
         "invalidation": null
       },
       "reasons": [
-        "quant_signal ระบุ neutral ภายใต้ trend_regime ขาลงและราคาอยู่ต่ำกว่า SMA200 (111.94) ด้วย dist_sma200_atr ที่ -1.44",
-        "RSI14 อยู่ระดับกลางที่ 50.79 ขณะที่ p_up_3d ระยะยาวของกลุ่ม below200/mid อยู่ที่ [0.559, 0.518] ชี้ว่าไม่มีความได้เปรียบฝั่งขาย"
+        "quant_signal แนะนำ neutral ใน trend_regime ขาลง โดย RSI14 อยู่ที่ 52.90",
+        "ราคาปิดที่ 108.37 เข้าใกล้แนวต้าน 110.15 และยังอยู่ใต้ SMA200 ที่ 111.94 (dist_sma200_atr -1.07) ร่วมกับ bb_pctb ที่ 0.78 เริ่มตึงตัว"
       ],
       "risks": [
-        "การดีดตัว 5 วันที่ผ่านมาบวก 8.06% และราคายังประคองตัวเหนือ SMA20 ที่ 104.78 ได้"
+        "โมเมนตัมรีบาวด์ระยะสั้น ret_5d ที่ 9.31% พร้อม macd_hist_atr เป็นบวก 0.35"
       ],
-      "catalyst": "ความผันผวนของหุ้นเทคโนโลยีขนาดใหญ่และท่าทีนโยบายดอกเบี้ยของเฟด",
+      "catalyst": "ความคาดหวังต่อกลุ่มเทคโนโลยีและเซมิคอนดักเตอร์รวมถึงการเคลื่อนไหวของหุ้นหลักอย่าง QQQ",
       "long_term": {
-        "view": "สะสมกลุ่มเทคโนโลยีพื้นฐานแกร่งเมื่อเกิดการพักฐานใหญ่",
-        "zone": "99.12 - 104.78"
+        "view": "neutral",
+        "zone": "104.84 - 110.15"
       },
       "search_grounding": false,
       "model": "gemini-3.8-flash",
@@ -1716,6 +1808,12 @@
         "earnings_date": null,
         "trading_days_to_earnings": null,
         "headlines": [
+          {
+            "title": "Prediction: This Will Be the Price of Vanguard's Chip-Heavy Tech ETF by the End of 2027",
+            "publisher": "Motley Fool",
+            "published": "2026-12-23",
+            "relevance": 2
+          },
           {
             "title": "Prediction: This Vanguard ETF Will Beat the S&P 500 in 2027",
             "publisher": "Motley Fool",
@@ -1737,98 +1835,100 @@
         ]
       },
       "earnings_in_window": false,
+      "report_after_window": false,
       "yesterday": {
         "call": "neutral 3d",
         "result": "hit",
-        "note": "ออกที่ 107.13 (2026-12-22)"
+        "note": "ออกที่ 108.37 (2026-12-23)"
       }
     },
     "BSX": {
-      "close": 45.85,
-      "source": "Yahoo Finance (2026-12-22 close)",
-      "atr14": 1.42,
-      "move_atr": 0.22,
-      "analysis_mode": "short",
-      "last_full_date": "2026-12-16",
+      "close": 46.53,
+      "source": "Yahoo Finance (2026-12-23 close)",
+      "atr14": 1.43,
+      "move_atr": 0.69,
+      "analysis_mode": "full",
+      "last_full_date": "2026-12-23",
       "bias": "neutral",
       "bias_raw": "neutral",
       "guard": null,
       "from_screener": false,
-      "confidence": 55,
-      "confidence_raw": 55,
+      "confidence": 54,
+      "confidence_raw": 54,
       "confidence_calibrated": null,
+      "prob_up_ai": 53,
+      "prob_up_base": 53.8,
+      "month_range": [
+        42.11,
+        53.29
+      ],
       "horizon": "3d",
       "features": {
-        "ret_1d": 0.68,
-        "ret_5d": 0.44,
-        "ret_20d": 8.32,
-        "ret_60d": 3.94,
-        "rs_20d_vs_spy": 7.43,
+        "ret_1d": 2.17,
+        "ret_5d": 1.93,
+        "ret_20d": 9.92,
+        "ret_60d": 5.49,
+        "rs_20d_vs_spy": 8.24,
         "sma200": 49.93,
-        "dist_sma20_atr": 0.81,
-        "dist_sma50_atr": 1.1,
-        "dist_sma200_atr": -2.86,
+        "dist_sma20_atr": 1.26,
+        "dist_sma50_atr": 1.56,
+        "dist_sma200_atr": -2.38,
         "above_sma200": false,
-        "bb_pctb": 0.87,
-        "macd_hist_atr": 0.11,
-        "rvol_20d_ann_pct": 27.1,
-        "pct_from_high": -54.56,
-        "pct_from_low": 15.87,
+        "bb_pctb": 1.03,
+        "macd_hist_atr": 0.14,
+        "rvol_20d_ann_pct": 27.8,
+        "pct_from_high": -53.89,
+        "pct_from_low": 17.59,
         "range_days": 252,
         "trend_regime": "up"
       },
       "quant": {
         "bias": "bull",
-        "rule": "uptrend: close & SMA20 above SMA50, RSI 58"
+        "rule": "uptrend: close & SMA20 above SMA50, RSI 61"
       },
       "state_base": {
         "state": "below200/mid",
         "p_up_3d": [
-          0.559,
-          0.518
+          0.553,
+          0.523
         ],
         "excess_vs_spy_pct": [
-          0.072,
-          -0.004
+          0.107,
+          0.065
         ],
         "n": [
-          19268,
-          20320
+          71940,
+          75147
         ],
+        "stocks": 165,
         "thin": false
       },
-      "rsi14": 57.91,
-      "pct_change": 0.68,
-      "vol_ratio_20d": 1.08,
+      "rsi14": 61.03,
+      "pct_change": 2.17,
+      "vol_ratio_20d": 0.54,
       "levels": {
         "support": 42.56,
-        "resistance": 46.5,
+        "resistance": 46.65,
         "invalidation": null
       },
       "reasons": [
-        "เลือก neutral แย้งกับ quant_signal (bull) เนื่องจากผลการทดสอบย้อนหลัง rules_backtest_3d ใน BSX มี dir_rate เพียง 37.4% และ avg_excess_pct ติดลบ -1.02% สะท้อนว่าสัญญาณนี้ไม่มีแต้มต่อสำหรับหุ้นตัวนี้",
-        "ราคายังเคลื่อนไหวอยู่ใต้เส้น SMA200 (49.93) ถึง -2.86 ATR และเข้าใกล้แนวต้านสำคัญ 46.50 ขณะที่ bb_pctb เริ่มตึงตัวที่ 0.87"
+        "เลือก neutral แตกต่างจาก quant_signal (bull) เนื่องจากผลการทดสอบย้อนหลัง rules_backtest_3d ของกฎนี้กับ BSX อ่อนแอมาก (dir_rate เพียง 37.4% และ avg_excess_pct ติดลบ -1.016%)",
+        "ราคาปิดที่ 46.53 วิ่งขึ้นมาประชิดแนวต้านสำคัญ 46.65 โดยค่า bb_pctb แตะระดับ 1.03 สะท้อนภาวะตึงตัวระยะสั้น ขณะที่ยังอยู่ใต้ SMA200 (49.93)"
       ],
       "risks": [
-        "ราคาประคองตัวเหนือ SMA20 (44.69) และ SMA50 (44.29) ได้ต่อเนื่อง พร้อมโมเมนตัมความแข็งแกร่งสัมพัทธ์ rs_20d_vs_spy อยู่ที่ 7.43%"
+        "โมเมนตัม 20 วันยังแข็งแกร่ง (ret_20d +9.92%, rs_20d_vs_spy +8.24%) และ MACD histogram ยืนแดนบวก อาจกระตุ้นแรงเบรกเอาต์"
       ],
-      "catalyst": "การอนุมัติแบบมีเงื่อนไขจาก EU สำหรับการเข้าซื้อ Penumbra และการจัดการผลกระทบจากการเรียกคืน PFA catheter",
+      "catalyst": "การทดสอบแนวต้าน 46.65 และความคืบหน้าการควบรวมกิจการ Penumbra ภายใต้เงื่อนไขของสหภาพยุโรป",
       "long_term": {
-        "view": "ระมัดระวังเนื่องจากราคาอยู่ต่ำกว่าเส้น SMA200 ระยะยาวยังเป็นขาลง",
-        "zone": "42.50 - 46.50"
+        "view": "neutral",
+        "zone": "42.56-49.93"
       },
       "search_grounding": false,
       "model": "gemini-3.8-flash",
       "events": {
         "earnings_date": "2027-02-10",
-        "trading_days_to_earnings": 33,
+        "trading_days_to_earnings": 32,
         "headlines": [
-          {
-            "title": "Health Canada issues notice on Boston Scientific PFA catheter recall",
-            "publisher": "Medical Device Network",
-            "published": "2026-12-18",
-            "relevance": 2
-          },
           {
             "title": "Boston Scientific Stock Is Having Its Worst Year Since It Went Public in 1992",
             "publisher": "24/7 Wall St.",
@@ -1842,11 +1942,12 @@
             "relevance": 1
           }
         ],
+        "report_time": "before_open",
         "earnings_moves": {
           "n": 8,
           "avg_abs_move_pct": 5.79,
           "max_abs_move_pct": 17.59,
-          "typical_day_pct": 1.26,
+          "typical_day_pct": 1.27,
           "up": 5,
           "moves": [
             {
@@ -1893,17 +1994,18 @@
         }
       },
       "earnings_in_window": false,
+      "report_after_window": false,
       "yesterday": {
         "call": "neutral 3d",
-        "result": "hit",
-        "note": "ออกที่ 45.85 (2026-12-22)"
+        "result": "miss",
+        "note": "ออกที่ 46.53 (2026-12-23)"
       }
     },
     "WDC": {
-      "close": 351.5,
-      "source": "Yahoo Finance (2026-12-22 close)",
-      "atr14": 24.76,
-      "move_atr": 0.6,
+      "close": 362.62,
+      "source": "Yahoo Finance (2026-12-23 close)",
+      "atr14": 24.09,
+      "move_atr": 0.16,
       "analysis_mode": "short",
       "last_full_date": "2026-12-17",
       "bias": "neutral",
@@ -1913,72 +2015,91 @@
       "confidence": 55,
       "confidence_raw": 55,
       "confidence_calibrated": null,
+      "prob_up_ai": 54,
+      "prob_up_base": 53.8,
+      "month_range": [
+        291.58,
+        487.84
+      ],
       "horizon": "3d",
       "features": {
-        "ret_1d": -4.08,
-        "ret_5d": 12.24,
-        "ret_20d": 18.25,
-        "ret_60d": -22.45,
-        "rs_20d_vs_spy": 17.36,
-        "sma200": 427.05,
-        "dist_sma20_atr": 1.24,
-        "dist_sma50_atr": 1.04,
-        "dist_sma200_atr": -3.05,
+        "ret_1d": -1.05,
+        "ret_5d": 15.79,
+        "ret_20d": 21.99,
+        "ret_60d": -19.99,
+        "rs_20d_vs_spy": 20.31,
+        "sma200": 427.1,
+        "dist_sma20_atr": 1.71,
+        "dist_sma50_atr": 1.52,
+        "dist_sma200_atr": -2.68,
         "above_sma200": false,
-        "bb_pctb": 0.76,
-        "macd_hist_atr": 0.32,
-        "rvol_20d_ann_pct": 88.8,
-        "pct_from_high": -56.06,
-        "pct_from_low": 105.24,
+        "bb_pctb": 0.85,
+        "macd_hist_atr": 0.36,
+        "rvol_20d_ann_pct": 87.2,
+        "pct_from_high": -54.67,
+        "pct_from_low": 111.74,
         "range_days": 252,
         "trend_regime": "mixed"
       },
       "quant": {
         "bias": "neutral",
-        "rule": "no trend, RSI 56 mid-range"
+        "rule": "no trend, RSI 59 mid-range"
       },
       "state_base": {
         "state": "below200/mid",
         "p_up_3d": [
-          0.559,
-          0.518
+          0.553,
+          0.523
         ],
         "excess_vs_spy_pct": [
-          0.072,
-          -0.004
+          0.107,
+          0.065
         ],
         "n": [
-          19268,
-          20320
+          71940,
+          75147
         ],
+        "stocks": 165,
         "thin": false
       },
-      "rsi14": 55.8,
-      "pct_change": -4.08,
-      "vol_ratio_20d": 0.97,
+      "rsi14": 58.86,
+      "pct_change": -1.05,
+      "vol_ratio_20d": 0.68,
       "levels": {
         "support": 290.11,
         "resistance": 383.55,
         "invalidation": null
       },
       "reasons": [
-        "สอดคล้องกับ quant_signal (neutral) จาก trend_regime แบบผสมผสาน และโมเมนตัม RSI14 ที่ 55.80 อยู่ในระดับกึ่งกลาง",
-        "โครงสร้างราคายังอยู่ใต้ SMA200 (427.05) ถึง -3.05 ATR ท่ามกลางความผันผวนสูงมาก (ATR 24.76, RVOL 88.8% และ beta_60d สูงถึง 2.98)"
+        "สอดคล้องกับ quant_signal แนะนำ neutral เนื่องจาก trend_regime ยังเป็น mixed และราคาปัจจุบันยังต่ำกว่าเส้น SMA200 ที่ 427.10 (dist_sma200_atr -2.68)",
+        "ราคาเข้าใกล้กรอบแนวต้าน 383.55 หลังจากปรับตัวขึ้นแรงในรอบ 5 วัน (+15.79%) ขณะที่ปริมาณซื้อขายชะลอตัว (vol_ratio_20d 0.68)"
       ],
       "risks": [
-        "โมเมนตัมรีบาวด์ระยะสั้นยังแรง (ret_5d 12.24% และ rs_20d_vs_spy 17.36%) มีโอกาสขึ้นทดสอบแนวต้าน 383.55"
+        "ผลการทดสอบย้อนหลัง rules_backtest_3d แสดง dir_rate สูงถึง 69.2% และค่า beta_60d สูงถึง 2.99 ทำให้มีความอ่อนไหวต่อการฟื้นตัวของกลุ่มเทคโนโลยีสูง"
       ],
-      "catalyst": "กระแสการประเมินมูลค่าเทคโนโลยี AI Storage (UltraSMR และ TrackFlex) เทียบกับคู่แข่งในกลุ่มหน่วยความจำ",
+      "catalyst": "กระแสการประเมินมูลค่าหุ้นกลุ่ม AI Storage และการแข่งขันกับ STX ก่อนถึงรอบรายงานงบการเงิน",
       "long_term": {
-        "view": "ผันผวนสูงมากและยังอยู่ในแนวโน้มขาลงใหญ่ใต้ SMA200 แม้เริ่มมีแรงซื้อคืนจากฐานต่ำ",
-        "zone": "320.00 - 383.00"
+        "view": "neutral",
+        "zone": "320.00-427.10"
       },
       "search_grounding": false,
       "model": "gemini-3.8-flash",
       "events": {
         "earnings_date": "2027-01-28",
-        "trading_days_to_earnings": 24,
+        "trading_days_to_earnings": 23,
         "headlines": [
+          {
+            "title": "Is Western Digital (WDC) Still A Bargain After Its 8x Run?",
+            "publisher": "Simply Wall St.",
+            "published": "2026-12-23",
+            "relevance": 2
+          },
+          {
+            "title": "How One $100 Purchase of Western Digital (WDC) Grew to $1,448",
+            "publisher": "Insider Monkey",
+            "published": "2026-12-23",
+            "relevance": 2
+          },
           {
             "title": "STX vs. WDC: Which stock looks better positioned into next earnings?",
             "publisher": "Investing.com",
@@ -1996,25 +2117,14 @@
             "publisher": "Simply Wall St.",
             "published": "2026-12-22",
             "relevance": 2
-          },
-          {
-            "title": "The Market Won’t “Give Credit for These Long-Term Supply Agreements,” per Mike Santoli. Half of Micron’s 2028 Is Booked Anyway",
-            "publisher": "TIKR",
-            "published": "2026-12-20",
-            "relevance": 2
-          },
-          {
-            "title": "Import Prices “Smashed All Estimates” on Memory Chips. Micron’s Pricing Power Is Now the Fed’s Problem, Too",
-            "publisher": "TIKR",
-            "published": "2026-12-18",
-            "relevance": 2
           }
         ],
+        "report_time": "after_close",
         "earnings_moves": {
           "n": 8,
           "avg_abs_move_pct": 7.31,
           "max_abs_move_pct": 13.03,
-          "typical_day_pct": 3.6,
+          "typical_day_pct": 3.53,
           "up": 4,
           "moves": [
             {
@@ -2061,17 +2171,18 @@
         }
       },
       "earnings_in_window": false,
+      "report_after_window": false,
       "yesterday": {
-        "call": "neutral 3d",
+        "call": "bull 3d",
         "result": "miss",
-        "note": "ออกที่ 351.5 (2026-12-22)"
+        "note": "ออกที่ 362.62 (2026-12-23)"
       }
     },
     "CCJ": {
-      "close": 66.69,
-      "source": "Yahoo Finance (2026-12-22 close)",
-      "atr14": 2.69,
-      "move_atr": 0.26,
+      "close": 67.7,
+      "source": "Yahoo Finance (2026-12-23 close)",
+      "atr14": 2.67,
+      "move_atr": 0.12,
       "analysis_mode": "short",
       "last_full_date": "2026-12-17",
       "bias": "neutral",
@@ -2081,72 +2192,91 @@
       "confidence": 56,
       "confidence_raw": 56,
       "confidence_calibrated": null,
+      "prob_up_ai": 53,
+      "prob_up_base": 53.8,
+      "month_range": [
+        59.09,
+        81.46
+      ],
       "horizon": "3d",
       "features": {
-        "ret_1d": -1.02,
-        "ret_5d": 4.51,
-        "ret_20d": 8.44,
-        "ret_60d": -23.38,
-        "rs_20d_vs_spy": 7.55,
+        "ret_1d": 0.47,
+        "ret_5d": 6.1,
+        "ret_20d": 10.08,
+        "ret_60d": -22.22,
+        "rs_20d_vs_spy": 8.4,
         "sma200": 94.82,
-        "dist_sma20_atr": 0.58,
-        "dist_sma50_atr": -1.51,
-        "dist_sma200_atr": -10.45,
+        "dist_sma20_atr": 0.94,
+        "dist_sma50_atr": -1.15,
+        "dist_sma200_atr": -10.14,
         "above_sma200": false,
-        "bb_pctb": 0.68,
-        "macd_hist_atr": 0.32,
-        "rvol_20d_ann_pct": 38.4,
-        "pct_from_high": -50.69,
-        "pct_from_low": 17.52,
+        "bb_pctb": 0.78,
+        "macd_hist_atr": 0.35,
+        "rvol_20d_ann_pct": 38.0,
+        "pct_from_high": -49.94,
+        "pct_from_low": 19.3,
         "range_days": 252,
         "trend_regime": "down"
       },
       "quant": {
         "bias": "neutral",
-        "rule": "downtrend: stand aside, bear calls lost over 15y (RSI 49)"
+        "rule": "downtrend: stand aside, bear calls lost over 15y (RSI 52)"
       },
       "state_base": {
         "state": "below200/mid",
         "p_up_3d": [
-          0.559,
-          0.518
+          0.553,
+          0.523
         ],
         "excess_vs_spy_pct": [
-          0.072,
-          -0.004
+          0.107,
+          0.065
         ],
         "n": [
-          19268,
-          20320
+          71940,
+          75147
         ],
+        "stocks": 165,
         "thin": false
       },
-      "rsi14": 48.98,
-      "pct_change": -1.02,
-      "vol_ratio_20d": 0.72,
+      "rsi14": 51.67,
+      "pct_change": 0.47,
+      "vol_ratio_20d": 0.68,
       "levels": {
         "support": 62.4,
         "resistance": 69.78,
         "invalidation": null
       },
       "reasons": [
-        "สอดคล้องกับ quant_signal (neutral) ใน trend_regime ขาลงใต้ SMA200 (94.82) และ SMA50 (70.75) ซึ่งสถิติระยะยาวบ่งชี้ว่าการ follow-short มีความเสี่ยงขาดทุนสูง",
-        "RSI14 อยู่ที่ 48.98 ไม่มีทิศทางชัดเจน และปริมาณการซื้อขายยังซบเซา (vol_ratio_20d เพียง 0.72)"
+        "สอดคล้องกับ quant_signal แนะนำ neutral จากภาพใหญ่ที่เป็น downtrend ใต้เส้น SMA200 (94.82) ซึ่งสถิติระยะยาวชี้ว่าการเปิด bear ในโซนนี้มีความเสี่ยงสูง",
+        "การรีบาวด์ขึ้นมาปิดที่ 67.70 เริ่มเผชิญแนวต้าน 69.78 และเส้น SMA50 (70.77) ขณะที่ RSI14 อยู่ที่ 51.67 บ่งบอกถึงภาวะสมดุลไร้ทิศทางชัดเจน"
       ],
       "risks": [
-        "ราคาเริ่มประคองตัวเหนือ SMA20 (65.13) และแนวรับ 62.40 โดยมี ret_5d เป็นบวก 4.51%"
+        "โมเมนตัมการฟื้นตัวระยะสั้นยังคงอยู่ (ret_5d +6.10%, rs_20d_vs_spy +8.40%) ร่วมกับบทวิเคราะห์เชิงบวกต่อทิศทางพลังงานนิวเคลียร์"
       ],
-      "catalyst": "ความเห็นเชิงบวกต่ออุปสงค์เชื้อเพลิงนิวเคลียร์ระยะยาวปี 2027 และการเคลื่อนไหวของราคายูเรเนียม",
+      "catalyst": "มุมมองเชิงบวกของนักวิเคราะห์และการคาดการณ์ความต้องการเชื้อเพลิงยูเรเนียมในปี 2027",
       "long_term": {
-        "view": "ชะลอตัวในกรอบขาลงใต้ SMA200 กำลังพยายามสร้างฐานแนวรับ",
-        "zone": "62.00 - 70.00"
+        "view": "neutral",
+        "zone": "62.40-70.77"
       },
       "search_grounding": false,
       "model": "gemini-3.8-flash",
       "events": {
         "earnings_date": "2027-02-12",
-        "trading_days_to_earnings": 35,
+        "trading_days_to_earnings": 34,
         "headlines": [
+          {
+            "title": "Is Cameco (CCJ) a Buy as Wall Street Analysts Look Optimistic?",
+            "publisher": "Zacks",
+            "published": "2026-12-23",
+            "relevance": 2
+          },
+          {
+            "title": "Cameco Just Gained 15% in a Month but Is Still Down 27% in 2026. Did November Mark the Bottom?",
+            "publisher": "TIKR",
+            "published": "2026-12-23",
+            "relevance": 2
+          },
           {
             "title": "Cameco Keeps Sliding: Why National Bank Still Sees 34% Upside After Cutting Its Target",
             "publisher": "TIKR",
@@ -2166,6 +2296,7 @@
             "relevance": 1
           }
         ],
+        "report_time": "before_open",
         "earnings_moves": {
           "n": 7,
           "avg_abs_move_pct": 2.07,
@@ -2212,43 +2343,50 @@
         }
       },
       "earnings_in_window": false,
+      "report_after_window": false,
       "yesterday": {
         "call": "neutral 3d",
         "result": "hit",
-        "note": "ออกที่ 66.69 (2026-12-22)"
+        "note": "ออกที่ 67.7 (2026-12-23)"
       }
     },
     "COP": {
-      "close": 135.24,
-      "source": "Yahoo Finance (2026-12-22 close)",
-      "atr14": 3.56,
-      "move_atr": 0.81,
+      "close": 135.37,
+      "source": "Yahoo Finance (2026-12-23 close)",
+      "atr14": 3.49,
+      "move_atr": 0.86,
       "analysis_mode": "short",
       "last_full_date": "2026-12-21",
       "bias": "neutral",
       "bias_raw": "neutral",
       "guard": null,
       "from_screener": true,
-      "confidence": 56,
-      "confidence_raw": 56,
+      "confidence": 55,
+      "confidence_raw": 55,
       "confidence_calibrated": null,
+      "prob_up_ai": 54,
+      "prob_up_base": 54.2,
+      "month_range": [
+        124.68,
+        151.39
+      ],
       "horizon": "3d",
       "features": {
-        "ret_1d": 2.17,
-        "ret_5d": 9.92,
-        "ret_20d": 2.31,
-        "ret_60d": 7.3,
-        "rs_20d_vs_spy": 1.42,
+        "ret_1d": 2.27,
+        "ret_5d": 10.02,
+        "ret_20d": 2.41,
+        "ret_60d": 7.4,
+        "rs_20d_vs_spy": 0.73,
         "sma200": 126.36,
-        "dist_sma20_atr": 0.5,
-        "dist_sma50_atr": -0.97,
-        "dist_sma200_atr": 2.49,
+        "dist_sma20_atr": 0.55,
+        "dist_sma50_atr": -0.95,
+        "dist_sma200_atr": 2.58,
         "above_sma200": true,
-        "bb_pctb": 0.58,
+        "bb_pctb": 0.59,
         "macd_hist_atr": 0.05,
-        "rvol_20d_ann_pct": 30.9,
-        "pct_from_high": -12.34,
-        "pct_from_low": 49.02,
+        "rvol_20d_ann_pct": 31.0,
+        "pct_from_high": -12.26,
+        "pct_from_low": 49.17,
         "range_days": 252,
         "trend_regime": "down"
       },
@@ -2259,44 +2397,45 @@
       "state_base": {
         "state": "above200/mid",
         "p_up_3d": [
-          0.556,
-          0.535
+          0.553,
+          0.531
         ],
         "excess_vs_spy_pct": [
-          0.067,
-          0.05
+          0.094,
+          0.055
         ],
         "n": [
-          59507,
-          37670
+          192840,
+          137876
         ],
+        "stocks": 165,
         "thin": false
       },
-      "rsi14": 52.78,
-      "pct_change": 2.17,
-      "vol_ratio_20d": 1.07,
+      "rsi14": 52.98,
+      "pct_change": 2.27,
+      "vol_ratio_20d": 0.56,
       "levels": {
         "support": 122.0,
         "resistance": 137.53,
         "invalidation": null
       },
       "reasons": [
-        "สอดคล้องกับ quant_signal (neutral) แม้ราคาจะยืนเหนือ SMA200 (126.36) แต่ยังติดแนวต้าน SMA50 (138.69) และแนวต้าน 137.53 ในโครงสร้างระยะกลาง",
-        "RSI14 อยู่ที่ 52.78 สะท้อนความสมดุลของแรงซื้อและแรงขายหลังราคาดีดตัวเร็วใน 5 วัน (ret_5d 9.92%)"
+        "สอดคล้องกับ quant_signal แนะนำ neutral โดยราคาปรับตัวขึ้นเข้าใกล้แนวต้าน 137.53 และเส้น SMA50 (138.69) ขณะที่โมเมนตัม screener ระยะยาวไม่ได้รับประกันการขึ้นระยะสั้น 3 วัน",
+        "การดีดตัว 5 วันที่ผ่านมา (+10.02%) เกิดขึ้นบนปริมาณการซื้อขายที่ต่ำกว่าค่าเฉลี่ย (vol_ratio_20d 0.56) บ่งชี้ว่าเป็นการรีบาวด์ตามราคาน้ำมันดิบมากกว่าแรงซื้อสะสม"
       ],
       "risks": [
-        "ราคาน้ำมันดิบ Brent ปรับตัวขึ้นแรงกว่า 6% จากเหตุการณ์โจมตีเรือขนส่งในตะวันออกกลาง ซึ่งเป็นปัจจัยกระตุ้นเชิงบวกโดยตรงต่อกลุ่ม E&P"
+        "ราคายืนเหนือ SMA200 (126.36) ได้อย่างมั่นคง และความตึงเครียดด้านการเดินเรือในตะวันออกกลางอาจช่วยหนุนราคาน้ำมันดิบต่อเนื่อง"
       ],
-      "catalyst": "ความเสี่ยงด้านภูมิรัฐศาสตร์และการขนส่งน้ำมันในตะวันออกกลางที่อาจดันราคาน้ำมันดิบต่อเนื่อง",
+      "catalyst": "สถานการณ์ความไม่สงบในตะวันออกกลางที่กระทบต่อค่าพรีเมียมความเสี่ยงของราคาน้ำมันดิบโลก",
       "long_term": {
-        "view": "แข็งแกร่งกว่าตลาดทั่วไป ยืนเหนือ SMA200 ได้มั่นคง อยู่ในช่วงสะสมกำลัง",
-        "zone": "126.00 - 138.00"
+        "view": "neutral-to-bullish",
+        "zone": "126.36-138.69"
       },
       "search_grounding": false,
       "model": "gemini-3.8-flash",
       "events": {
         "earnings_date": "2027-02-04",
-        "trading_days_to_earnings": 29,
+        "trading_days_to_earnings": 28,
         "headlines": [
           {
             "title": "Plot Twist: Brent Jumped Over 6% on Mideast Shipping Attacks. Exxon’s War Premium Isn’t Gone After All",
@@ -2305,30 +2444,31 @@
             "relevance": 2
           },
           {
+            "title": "Are You Overpaying For ExxonMobil Stock Versus Its Rivals?",
+            "publisher": "Trefis",
+            "published": "2026-12-23",
+            "relevance": 1
+          },
+          {
+            "title": "EVs and Plug-In Hybrids Now Displace “About 1.5 Million Barrels a Day,” per Javier Blas. That’s a Problem for Exxon",
+            "publisher": "TIKR",
+            "published": "2026-12-23",
+            "relevance": 1
+          },
+          {
+            "title": "Should You Buy Chevron Stock For Its Cash?",
+            "publisher": "Trefis",
+            "published": "2026-12-23",
+            "relevance": 1
+          },
+          {
             "title": "High Oil Prices Persist: Will BP's Energy Business Gain?",
             "publisher": "Zacks",
             "published": "2026-12-22",
             "relevance": 1
-          },
-          {
-            "title": "Cenovus vs. ConocoPhillips: Which Energy Stock is the Better Buy?",
-            "publisher": "Zacks",
-            "published": "2026-12-21",
-            "relevance": 1
-          },
-          {
-            "title": "Crude Oil Prices Today: What’s Driving WTI and What Investors Should Watch Next",
-            "publisher": "24/7 Wall St.",
-            "published": "2026-12-21",
-            "relevance": 1
-          },
-          {
-            "title": "Tanker Attacks Made Oil Pricier But These 3 Funds Split The Theme",
-            "publisher": "Simply Wall St.",
-            "published": "2026-12-18",
-            "relevance": 1
           }
         ],
+        "report_time": "before_open",
         "earnings_moves": {
           "n": 8,
           "avg_abs_move_pct": 1.42,
@@ -2380,6 +2520,7 @@
         }
       },
       "earnings_in_window": false,
+      "report_after_window": false,
       "yesterday": {
         "call": "",
         "result": "n/a",
@@ -2387,10 +2528,10 @@
       }
     },
     "CVX": {
-      "close": 208.29,
-      "source": "Yahoo Finance (2026-12-22 close)",
-      "atr14": 4.53,
-      "move_atr": 0.88,
+      "close": 208.5,
+      "source": "Yahoo Finance (2026-12-23 close)",
+      "atr14": 4.55,
+      "move_atr": 0.93,
       "analysis_mode": "short",
       "last_full_date": "2026-12-21",
       "bias": "neutral",
@@ -2400,23 +2541,29 @@
       "confidence": 55,
       "confidence_raw": 55,
       "confidence_calibrated": null,
+      "prob_up_ai": 54,
+      "prob_up_base": 54.2,
+      "month_range": [
+        194.85,
+        228.62
+      ],
       "horizon": "3d",
       "features": {
-        "ret_1d": 1.96,
-        "ret_5d": 8.81,
-        "ret_20d": 1.03,
-        "ret_60d": 0.93,
-        "rs_20d_vs_spy": 0.14,
+        "ret_1d": 2.06,
+        "ret_5d": 8.92,
+        "ret_20d": 1.13,
+        "ret_60d": 1.03,
+        "rs_20d_vs_spy": -0.55,
         "sma200": 198.87,
-        "dist_sma20_atr": 0.35,
-        "dist_sma50_atr": -1.43,
-        "dist_sma200_atr": 2.08,
+        "dist_sma20_atr": 0.39,
+        "dist_sma50_atr": -1.38,
+        "dist_sma200_atr": 2.12,
         "above_sma200": true,
-        "bb_pctb": 0.55,
+        "bb_pctb": 0.56,
         "macd_hist_atr": 0.04,
-        "rvol_20d_ann_pct": 29.3,
-        "pct_from_high": -11.92,
-        "pct_from_low": 40.07,
+        "rvol_20d_ann_pct": 29.4,
+        "pct_from_high": -11.83,
+        "pct_from_low": 40.22,
         "range_days": 252,
         "trend_regime": "down"
       },
@@ -2427,46 +2574,54 @@
       "state_base": {
         "state": "above200/mid",
         "p_up_3d": [
-          0.556,
-          0.535
+          0.553,
+          0.531
         ],
         "excess_vs_spy_pct": [
-          0.067,
-          0.05
+          0.094,
+          0.055
         ],
         "n": [
-          59507,
-          37670
+          192840,
+          137876
         ],
+        "stocks": 165,
         "thin": false
       },
-      "rsi14": 51.51,
-      "pct_change": 1.96,
-      "vol_ratio_20d": 0.83,
+      "rsi14": 51.75,
+      "pct_change": 2.06,
+      "vol_ratio_20d": 0.54,
       "levels": {
         "support": 190.45,
         "resistance": 213.92,
         "invalidation": null
       },
       "reasons": [
-        "สอดคล้องกับ quant_signal ที่ให้ neutral ในสภาวะ trend_regime down โดยราคายังอยู่ใต้ SMA50 (dist_sma50_atr -1.43)",
-        "โมเมนตัม RSI 14 อยู่ที่ 51.51 และ MACD hist ใกล้ศูนย์ (0.04 ATR) บ่งชี้ภาวะเคลื่อนไหวในกรอบสะสมตัว",
-        "วอลุ่มการซื้อขายยังไม่หนาแน่น (vol_ratio_20d 0.83) แม้ราคาจะรีบาวด์ในช่วง 5 วันที่ผ่านมา"
+        "สอดคล้องกับ quant_signal ที่แนะนำ neutral เนื่องจาก trend_regime อยู่ในฝั่ง down และราคาอยู่ต่ำกว่า SMA50 ถึง -1.38 ATR แม้ระยะสั้น 5 วันจะรีบาวด์ 8.92%",
+        "ปริมาณการซื้อขายยังไม่สนับสนุนการกลับตัวชัดเจน โดย vol_ratio_20d อยู่ที่เพียง 0.54 เท่า และมีแนวต้านใกล้เคียงที่ 213.92 (ห่างไม่ถึง 1 ATR)",
+        "state_base_rate (above200/mid) มีโอกาสขึ้น 3 วันเฉลี่ย 53.1%-55.3% แต่ rs_20d_vs_spy ติดลบ -0.55% แสดงถึงการยังคง Underperform ภาพรวม"
       ],
       "risks": [
-        "แรงส่งระยะสั้น 5 วันปรับตัวขึ้นเด่น +8.81% และราคายังประคองตัวเหนือ SMA200 (dist_sma200_atr 2.08)"
+        "ราคายืนเหนือ SMA200 (198.87) และ SMA20 (206.73) ได้แล้ว หากโมเมนตัมต่อเนื่องอาจทะลุแนวต้าน 213.92 สู่ระดับแนวโน้มขาขึ้นรอบใหม่",
+        "การปรับตัวขึ้นแรงของกลุ่มพลังงานเชื่อมโยงกับ XOM (correlation 0.94)"
       ],
-      "catalyst": "การเคลื่อนไหวของราคาน้ำมันดิบโลกและทิศทางเม็ดเงินหมุนเวียนในกลุ่มพลังงาน",
+      "catalyst": "การเคลื่อนไหวของราคาน้ำมันดิบและดีลพลังงานในต่างประเทศ",
       "long_term": {
-        "view": "neutral to bullish",
-        "zone": "190 - 215"
+        "view": "neutral",
+        "zone": "198.87 - 214.78"
       },
       "search_grounding": false,
       "model": "gemini-3.8-flash",
       "events": {
         "earnings_date": "2027-01-29",
-        "trading_days_to_earnings": 25,
+        "trading_days_to_earnings": 24,
         "headlines": [
+          {
+            "title": "Chevron or Spire: Only One Gets My Dividend Dollars for the Next 10 Years",
+            "publisher": "TIKR",
+            "published": "2026-12-23",
+            "relevance": 2
+          },
           {
             "title": "Exxon vs. Chevron: Which Oil Stock Offers Better Value in 2027?",
             "publisher": "Zacks",
@@ -2474,30 +2629,25 @@
             "relevance": 2
           },
           {
-            "title": "Trane Technologies Bets $6.75 Billion on Data Center Cooling With Baltimore Aircoil Deal",
-            "publisher": "MarketBeat",
-            "published": "2026-12-21",
-            "relevance": 2
+            "title": "Sector Update: Energy",
+            "publisher": "MT Newswires",
+            "published": "2026-12-23",
+            "relevance": 1
           },
           {
-            "title": "Chevron or Avient: I Can Only Pick One Dividend Stock for the Next 20 Years. Here’s Mine",
-            "publisher": "TIKR",
-            "published": "2026-12-21",
-            "relevance": 2
+            "title": "European Equities Gain as Oil Prices Fall; Shell, Chevron, China Firms Sign Gas Deal With Kazakhstan",
+            "publisher": "MT Newswires",
+            "published": "2026-12-23",
+            "relevance": 1
           },
           {
-            "title": "Better Dividend Stock for Retirees: Altria vs. Chevron",
-            "publisher": "TIKR",
-            "published": "2026-12-20",
-            "relevance": 2
-          },
-          {
-            "title": "Goldman Sachs Sees Oil Prices Defying Wall Street",
-            "publisher": "GuruFocus.com",
-            "published": "2026-12-22",
+            "title": "Are You Overpaying For ExxonMobil Stock Versus Its Rivals?",
+            "publisher": "Trefis",
+            "published": "2026-12-23",
             "relevance": 1
           }
         ],
+        "report_time": "before_open",
         "earnings_moves": {
           "n": 8,
           "avg_abs_move_pct": 2.24,
@@ -2549,18 +2699,19 @@
         }
       },
       "earnings_in_window": false,
+      "report_after_window": false,
       "yesterday": {
         "call": "",
         "result": "n/a",
         "note": "ไม่มีรายการครบกำหนด"
       }
     },
-    "XOM": {
-      "close": 158.67,
-      "source": "Yahoo Finance (2026-12-22 close)",
-      "atr14": 3.6,
-      "move_atr": 0.77,
-      "analysis_mode": "full",
+    "KO": {
+      "close": 93.59,
+      "source": "Yahoo Finance (2026-12-23 close)",
+      "atr14": 1.58,
+      "move_atr": 0.51,
+      "analysis_mode": "short",
       "last_full_date": "2026-12-22",
       "bias": "neutral",
       "bias_raw": "neutral",
@@ -2569,72 +2720,259 @@
       "confidence": 55,
       "confidence_raw": 55,
       "confidence_calibrated": null,
+      "prob_up_ai": 53,
+      "prob_up_base": 54.2,
+      "month_range": [
+        88.82,
+        100.49
+      ],
       "horizon": "3d",
       "features": {
-        "ret_1d": 1.78,
-        "ret_5d": 8.21,
-        "ret_20d": 1.13,
-        "ret_60d": -2.37,
-        "rs_20d_vs_spy": 0.24,
-        "sma200": 157.59,
-        "dist_sma20_atr": 0.29,
-        "dist_sma50_atr": -2.22,
-        "dist_sma200_atr": 0.3,
+        "ret_1d": 0.87,
+        "ret_5d": 0.28,
+        "ret_20d": -2.39,
+        "ret_60d": 7.35,
+        "rs_20d_vs_spy": -4.07,
+        "sma200": 85.55,
+        "dist_sma20_atr": -0.86,
+        "dist_sma50_atr": -0.86,
+        "dist_sma200_atr": 5.1,
         "above_sma200": true,
-        "bb_pctb": 0.55,
-        "macd_hist_atr": 0.08,
-        "rvol_20d_ann_pct": 29.0,
-        "pct_from_high": -15.82,
-        "pct_from_low": 35.22,
+        "bb_pctb": 0.29,
+        "macd_hist_atr": -0.21,
+        "rvol_20d_ann_pct": 15.1,
+        "pct_from_high": -6.93,
+        "pct_from_low": 39.13,
+        "range_days": 252,
+        "trend_regime": "mixed"
+      },
+      "quant": {
+        "bias": "neutral",
+        "rule": "no trend, RSI 45 mid-range"
+      },
+      "state_base": {
+        "state": "above200/mid",
+        "p_up_3d": [
+          0.553,
+          0.531
+        ],
+        "excess_vs_spy_pct": [
+          0.094,
+          0.055
+        ],
+        "n": [
+          192840,
+          137876
+        ],
+        "stocks": 165,
+        "thin": false
+      },
+      "rsi14": 44.72,
+      "pct_change": 0.87,
+      "vol_ratio_20d": 0.49,
+      "levels": {
+        "support": 91.69,
+        "resistance": 97.19,
+        "invalidation": null
+      },
+      "reasons": [
+        "ตรงกับ quant_signal ที่ชี้ว่าไม่มีแนวโน้มชัดเจน (trend_regime: mixed) ขณะที่ RSI14 อยู่กึ่งกลางที่ 44.72",
+        "ราคาอยู่ใต้เส้น SMA20 (94.95) และ SMA50 (94.94) ที่ระดับ -0.86 ATR และ Relative Strength อ่อนแอกว่าตลาด (rs_20d_vs_spy -4.07%)",
+        "ปริมาณการซื้อขายเบาบางต่อเนื่องด้วย vol_ratio_20d เพียง 0.49 เท่า และ MACD hist ATR ยังติดลบ (-0.21)"
+      ],
+      "risks": [
+        "ราคายังอยู่เหนือ SMA200 (85.55) ค่อนข้างห่างถึง 5.10 ATR โครงสร้างระยะยาวยังคงแข็งแกร่ง",
+        "มีแนวรับใกล้เคียงที่ 91.69 ซึ่งอาจเกิด technical rebound หากตลาดหมุนเข้ากลุ่ม defensive"
+      ],
+      "catalyst": "การปรับกลยุทธ์การจัดจำหน่ายและมุมมองกำไรปี 2027",
+      "long_term": {
+        "view": "bull",
+        "zone": "91.69 - 94.95"
+      },
+      "search_grounding": false,
+      "model": "gemini-3.8-flash",
+      "events": {
+        "earnings_date": "2027-02-09",
+        "trading_days_to_earnings": 31,
+        "headlines": [
+          {
+            "title": "Coca-Cola vs. Lululemon: Coca-Cola Is Raising Its Profit Outlook While Lululemon Faces a Major Reset. Which Stock Wins in 2027?",
+            "publisher": "Motley Fool",
+            "published": "2026-12-23",
+            "relevance": 2
+          },
+          {
+            "title": "Better Buy in 2027: Coca-Cola (KO) or PepsiCo (PEP)?",
+            "publisher": "Motley Fool",
+            "published": "2026-12-22",
+            "relevance": 2
+          },
+          {
+            "title": "Coca-Cola (KO) Stock May Trade Near Fair Value After Nordic Bottling Shift",
+            "publisher": "Simply Wall St.",
+            "published": "2026-12-22",
+            "relevance": 2
+          },
+          {
+            "title": "Wolverine Adds Former Macy’s Finance Head Felicia Williams to Its Board",
+            "publisher": "Footwear News",
+            "published": "2026-12-22",
+            "relevance": 2
+          },
+          {
+            "title": "Two Retirees Each Collect $6,000 a Month in Dividends. One Owes the IRS About $10,000 a Year. The Other Owes Nothing, Because Hers Come Out of a Roth",
+            "publisher": "24/7 Wall St.",
+            "published": "2026-12-23",
+            "relevance": 1
+          }
+        ],
+        "report_time": "before_open",
+        "earnings_moves": {
+          "n": 8,
+          "avg_abs_move_pct": 2.77,
+          "max_abs_move_pct": 5.0,
+          "typical_day_pct": 0.72,
+          "up": 5,
+          "moves": [
+            {
+              "date": "2026-10-27",
+              "move_pct": -1.64,
+              "surprise_pct": 3.3
+            },
+            {
+              "date": "2026-07-28",
+              "move_pct": 5.0,
+              "surprise_pct": 4.0
+            },
+            {
+              "date": "2026-04-28",
+              "move_pct": 3.86,
+              "surprise_pct": 5.9
+            },
+            {
+              "date": "2026-02-10",
+              "move_pct": -1.49,
+              "surprise_pct": 2.7
+            },
+            {
+              "date": "2025-10-21",
+              "move_pct": 4.06,
+              "surprise_pct": 5.3
+            },
+            {
+              "date": "2025-07-22",
+              "move_pct": -0.59,
+              "surprise_pct": 3.9
+            },
+            {
+              "date": "2025-04-29",
+              "move_pct": 0.78,
+              "surprise_pct": 1.9
+            },
+            {
+              "date": "2025-02-11",
+              "move_pct": 4.73,
+              "surprise_pct": 6.4
+            }
+          ]
+        }
+      },
+      "earnings_in_window": false,
+      "report_after_window": false,
+      "yesterday": {
+        "call": "",
+        "result": "n/a",
+        "note": "ไม่มีรายการครบกำหนด"
+      }
+    },
+    "XOM": {
+      "close": 159.18,
+      "source": "Yahoo Finance (2026-12-23 close)",
+      "atr14": 3.61,
+      "move_atr": 0.91,
+      "analysis_mode": "short",
+      "last_full_date": "2026-12-22",
+      "bias": "neutral",
+      "bias_raw": "neutral",
+      "guard": null,
+      "from_screener": true,
+      "confidence": 54,
+      "confidence_raw": 54,
+      "confidence_calibrated": null,
+      "prob_up_ai": 53,
+      "prob_up_base": 54.2,
+      "month_range": [
+        148.0,
+        175.76
+      ],
+      "horizon": "3d",
+      "features": {
+        "ret_1d": 2.1,
+        "ret_5d": 8.56,
+        "ret_20d": 1.45,
+        "ret_60d": -2.06,
+        "rs_20d_vs_spy": -0.23,
+        "sma200": 157.6,
+        "dist_sma20_atr": 0.43,
+        "dist_sma50_atr": -2.08,
+        "dist_sma200_atr": 0.44,
+        "above_sma200": true,
+        "bb_pctb": 0.57,
+        "macd_hist_atr": 0.09,
+        "rvol_20d_ann_pct": 29.2,
+        "pct_from_high": -15.55,
+        "pct_from_low": 35.66,
         "range_days": 252,
         "trend_regime": "down"
       },
       "quant": {
         "bias": "neutral",
-        "rule": "downtrend: stand aside, bear calls lost over 15y (RSI 49)"
+        "rule": "downtrend: stand aside, bear calls lost over 15y (RSI 50)"
       },
       "state_base": {
         "state": "above200/mid",
         "p_up_3d": [
-          0.556,
-          0.535
+          0.553,
+          0.531
         ],
         "excess_vs_spy_pct": [
-          0.067,
-          0.05
+          0.094,
+          0.055
         ],
         "n": [
-          59507,
-          37670
+          192840,
+          137876
         ],
+        "stocks": 165,
         "thin": false
       },
-      "rsi14": 49.49,
-      "pct_change": 1.78,
-      "vol_ratio_20d": 0.92,
+      "rsi14": 50.27,
+      "pct_change": 2.1,
+      "vol_ratio_20d": 0.59,
       "levels": {
         "support": 145.68,
         "resistance": 164.3,
         "invalidation": null
       },
       "reasons": [
-        "สอดคล้องกับ quant_signal ที่แนะวางตัวเป็นกลางตาม trend_regime down และระยะห่างใต้ SMA50 ถึง -2.22 ATR",
-        "ดัชนี RSI 14 อยู่ที่ 49.49 ซึ่งอยู่กึ่งกลาง ไม่แสดงทิศทางแนวโน้มชี้นำที่ชัดเจน",
-        "การเคลื่อนไหวสัมพันธ์สูงมากกับกลุ่มพลังงาน (moves_with CVX 0.94) ที่ยังไม่มีปัจจัยขับเคลื่อนเดี่ยวเฉพาะตัว"
+        "ตรงกับ quant_signal แบบ neutral เนื่องจากโครงสร้างใหญ่ยังเป็น downtrend โดยราคาอยู่ต่ำกว่า SMA50 (166.69) ถึง -2.08 ATR",
+        "การรีบาวด์ 5 วัน (+8.56%) เกิดขึ้นบนปริมาณการซื้อขายเบาบาง (vol_ratio_20d 0.59 เท่า) และเข้าใกล้แนวต้าน 164.30",
+        "ความสัมพันธ์เชิงสถิติกับ CVX สูงถึง 0.94 ทำให้การเคลื่อนไหวมีลักษณะเกาะกลุ่มพลังงานโดยยังขาด catalyst เฉพาะตัว"
       ],
       "risks": [
-        "ราคาเริ่มยืนปิดเหนือเส้น SMA200 ได้เล็กน้อย (dist_sma200_atr 0.30) และมีแรงซื้อเก็งกำไรระยะสั้นตามบทวิเคราะห์เชิงมูลค่า"
+        "ราคายังประคองตัวเหนือ SMA200 (157.60) และ SMA20 (157.64) ได้ โดย MACD hist ATR พลิกเป็นบวกเล็กน้อยที่ 0.09",
+        "การขยับขึ้นต่อเนื่องของราคาน้ำมันอาจหนุนให้ทะลุแนวต้าน 164.30 ขึ้นไปทดสอบ bear_invalidation ที่ 166.10"
       ],
-      "catalyst": "รายงานและการประเมินมูลค่าหุ้นกลุ่มพลังงานปี 2027 ท่ามกลางความผันผวนของราคาน้ำมัน",
+      "catalyst": "ทิศทางราคาน้ำมันดิบโลกและประเด็นการประเมินมูลค่าหุ้นกลุ่มพลังงาน",
       "long_term": {
-        "view": "neutral to bullish",
-        "zone": "145 - 165"
+        "view": "neutral",
+        "zone": "157.60 - 166.69"
       },
       "search_grounding": false,
       "model": "gemini-3.8-flash",
       "events": {
         "earnings_date": "2027-01-29",
-        "trading_days_to_earnings": 25,
+        "trading_days_to_earnings": 24,
         "headlines": [
           {
             "title": "Exxon vs. Chevron: Which Oil Stock Offers Better Value in 2027?",
@@ -2655,18 +2993,19 @@
             "relevance": 2
           },
           {
-            "title": "How Investors Are Reacting To ExxonMobil Stock Papua LNG Approval",
-            "publisher": "Simply Wall St.",
-            "published": "2026-12-22",
+            "title": "Two Retirees Each Collect $6,000 a Month in Dividends. One Owes the IRS About $10,000 a Year. The Other Owes Nothing, Because Hers Come Out of a Roth",
+            "publisher": "24/7 Wall St.",
+            "published": "2026-12-23",
             "relevance": 1
           },
           {
-            "title": "Your 2026 RMD Is Due Dec. 31 and Missing It Costs 25%. These 2 ETFs Are Where the Money Goes After It Lands",
-            "publisher": "24/7 Wall St.",
-            "published": "2026-12-22",
+            "title": "Are You Overpaying For ExxonMobil Stock Versus Its Rivals?",
+            "publisher": "Trefis",
+            "published": "2026-12-23",
             "relevance": 1
           }
         ],
+        "report_time": "before_open",
         "earnings_moves": {
           "n": 8,
           "avg_abs_move_pct": 1.22,
@@ -2718,344 +3057,186 @@
         }
       },
       "earnings_in_window": false,
+      "report_after_window": false,
       "yesterday": {
         "call": "",
         "result": "n/a",
         "note": "ไม่มีรายการครบกำหนด"
       }
     },
-    "GILD": {
-      "close": 161.51,
-      "source": "Yahoo Finance (2026-12-22 close)",
-      "atr14": 4.39,
-      "move_atr": 1.33,
+    "MO": {
+      "close": 76.83,
+      "source": "Yahoo Finance (2026-12-23 close)",
+      "atr14": 1.74,
+      "move_atr": 0.59,
       "analysis_mode": "full",
-      "last_full_date": "2026-12-22",
-      "bias": "neutral",
-      "bias_raw": "neutral",
+      "last_full_date": "2026-12-23",
+      "bias": "bull",
+      "bias_raw": "bull",
       "guard": null,
       "from_screener": true,
-      "confidence": 56,
-      "confidence_raw": 56,
-      "confidence_calibrated": null,
+      "confidence": 58,
+      "confidence_raw": 58,
+      "confidence_calibrated": 50,
+      "prob_up_ai": 56,
+      "prob_up_base": 54.2,
+      "month_range": [
+        71.75,
+        84.32
+      ],
       "horizon": "3d",
       "features": {
-        "ret_1d": 3.76,
-        "ret_5d": 4.58,
-        "ret_20d": -5.32,
-        "ret_60d": 6.11,
-        "rs_20d_vs_spy": -6.21,
-        "sma200": 144.2,
-        "dist_sma20_atr": -1.39,
-        "dist_sma50_atr": -0.84,
-        "dist_sma200_atr": 3.94,
+        "ret_1d": 1.36,
+        "ret_5d": 4.35,
+        "ret_20d": 4.11,
+        "ret_60d": 11.14,
+        "rs_20d_vs_spy": 2.43,
+        "sma200": 70.92,
+        "dist_sma20_atr": 0.12,
+        "dist_sma50_atr": 0.46,
+        "dist_sma200_atr": 3.4,
         "above_sma200": true,
-        "bb_pctb": 0.32,
-        "macd_hist_atr": -0.37,
-        "rvol_20d_ann_pct": 31.7,
-        "pct_from_high": -10.11,
-        "pct_from_low": 38.18,
+        "bb_pctb": 0.54,
+        "macd_hist_atr": -0.1,
+        "rvol_20d_ann_pct": 24.5,
+        "pct_from_high": -4.33,
+        "pct_from_low": 40.46,
         "range_days": 252,
-        "trend_regime": "mixed"
+        "trend_regime": "up"
       },
       "quant": {
-        "bias": "neutral",
-        "rule": "no trend, RSI 45 mid-range"
+        "bias": "bull",
+        "rule": "uptrend: close & SMA20 above SMA50, RSI 53"
       },
       "state_base": {
         "state": "above200/mid",
         "p_up_3d": [
-          0.556,
-          0.535
+          0.553,
+          0.531
         ],
         "excess_vs_spy_pct": [
-          0.067,
-          0.05
+          0.094,
+          0.055
         ],
         "n": [
-          59507,
-          37670
+          192840,
+          137876
         ],
+        "stocks": 165,
         "thin": false
       },
-      "rsi14": 45.46,
-      "pct_change": 3.76,
-      "vol_ratio_20d": 1.13,
+      "rsi14": 52.5,
+      "pct_change": 1.36,
+      "vol_ratio_20d": 0.74,
       "levels": {
-        "support": 151.1,
-        "resistance": 173.24,
-        "invalidation": null
+        "support": 72.69,
+        "resistance": 78.75,
+        "invalidation": 71.82
       },
       "reasons": [
-        "สอดคล้องกับ quant_signal ที่ให้ neutral โดย trend_regime ยังเป็น mixed และ RSI 14 อยู่ที่ 45.46",
-        "สัญญาณโมเมนตัมระยะกลางยังอ่อนแอ โดย MACD hist ติดลบ (-0.37 ATR) และราคาอยู่ใต้ SMA20 (-1.39 ATR)",
-        "ผลตอบแทนเปรียบเทียบเทียบตลาดอ่อนแอกว่า (rs_20d_vs_spy -6.21%) สะท้อนแรงขายกดดันก่อนหน้า"
+        "สอดคล้องกับ quant_signal ที่เป็น bull: ราคาและ SMA20 (76.61) ยืนเหนือ SMA50 (76.03) และ SMA200 (70.92) ชัดเจน ยืนยันแนวโน้มขาขึ้น (trend_regime: up)",
+        "Relative Strength โดดเด่นกว่าดัชนีหลักอย่างชัดเจนด้วย rs_20d_vs_spy +2.43% และผลตอบแทนสะสม ret_60d +11.14%",
+        "โมเมนตัม RSI14 อยู่ในระดับสมดุลที่ 52.50 ไม่ Overbought พร้อมกับระยะห่างเหนือ SMA200 ถึง 3.40 ATR"
       ],
       "risks": [
-        "ข่าวเชิงบวกที่ FDA อนุมัติยา Zenddmya ส่งผลให้วอลุ่มเทรดหนาแน่นขึ้น (vol_ratio_20d 1.13) และอาจหนุนโมเมนตัมต่อเนื่อง"
+        "MACD hist ATR ยังติดลบเล็กน้อยที่ -0.10 และราคาเข้าใกล้แนวต้านสำคัญที่ 78.75",
+        "vol_ratio_20d อยู่ที่ 0.74 เท่า ยังไม่แสดงถึงแรงซื้อสถาบันอย่างหนาแน่น"
       ],
-      "catalyst": "กระแสตอบรับของตลาดหลัง FDA อนุมัติยา Zenddmya สำหรับรักษาโรคมะเร็ง",
+      "catalyst": "กระแสเงินหมุนเวียนเข้าสู่หุ้น Defensive และเงินปันผลสูง",
       "long_term": {
-        "view": "bullish",
-        "zone": "150 - 170"
+        "view": "bull",
+        "zone": "72.69 - 76.03"
       },
       "search_grounding": false,
       "model": "gemini-3.8-flash",
       "events": {
-        "earnings_date": "2027-02-09",
-        "trading_days_to_earnings": 32,
+        "earnings_date": "2027-01-28",
+        "trading_days_to_earnings": 23,
         "headlines": [
           {
-            "title": "FDA Approves Gilead's Zenddmya, the Cancer Drug Behind a $7 Billion Charge",
-            "publisher": "GuruFocus.com",
+            "title": "Altria vs. Philip Morris: Which Stock Should Investors Favor?",
+            "publisher": "Zacks",
             "published": "2026-12-22",
             "relevance": 2
           },
           {
-            "title": "Gilead (GILD) Stock Still Trades At A Discount As Its 154% Run Continues",
-            "publisher": "Simply Wall St.",
-            "published": "2026-12-22",
+            "title": "Can Altria's Cigarette Portfolio Strategy Drive Competitive Gains?",
+            "publisher": "Zacks",
+            "published": "2026-12-21",
             "relevance": 2
           },
           {
-            "title": "LEGN Stock Eyes Worst Day In Over A Month As Carvykti Faces New Competitor From Gilead: Analyst Terms It ‘Worst-Case Scenario’",
-            "publisher": "Stocktwits",
-            "published": "2026-12-22",
-            "relevance": 2
+            "title": "A $300,000 Portfolio in Albertsons Companies, Altria and Verizon Pays $17,607 a Year in Dividends. Here’s What Happens if One Cuts",
+            "publisher": "TIKR",
+            "published": "2026-12-23",
+            "relevance": 1
           },
           {
-            "title": "Gilead Sciences rises after FDA grants accelerated approval to Zenddmya",
-            "publisher": "Investing.com",
-            "published": "2026-12-22",
-            "relevance": 2
+            "title": "Sector Update: Consumer Stocks Advance Late Afternoon",
+            "publisher": "MT Newswires",
+            "published": "2026-12-23",
+            "relevance": 1
           },
           {
-            "title": "Legend Biotech plunges after FDA approves rival Gilead’s Arcellx-developed therapy",
-            "publisher": "Investing.com",
-            "published": "2026-12-22",
-            "relevance": 2
+            "title": "Sector Update: Consumer Stocks Advance in Afternoon Trading",
+            "publisher": "MT Newswires",
+            "published": "2026-12-23",
+            "relevance": 1
           }
         ],
+        "report_time": "before_open",
         "earnings_moves": {
           "n": 8,
-          "avg_abs_move_pct": 4.15,
-          "max_abs_move_pct": 8.28,
-          "typical_day_pct": 1.08,
-          "up": 5,
+          "avg_abs_move_pct": 5.11,
+          "max_abs_move_pct": 9.32,
+          "typical_day_pct": 0.93,
+          "up": 4,
           "moves": [
             {
               "date": "2026-10-29",
-              "move_pct": 3.06,
-              "surprise_pct": 16.2
+              "move_pct": 5.15,
+              "surprise_pct": 0.9
             },
             {
-              "date": "2026-08-04",
-              "move_pct": -2.58,
-              "surprise_pct": 6.9
+              "date": "2026-07-30",
+              "move_pct": -9.32,
+              "surprise_pct": -1.2
             },
             {
-              "date": "2026-05-07",
-              "move_pct": -2.04,
-              "surprise_pct": 6.2
-            },
-            {
-              "date": "2026-02-10",
-              "move_pct": 5.82,
-              "surprise_pct": 2.8
-            },
-            {
-              "date": "2025-10-30",
-              "move_pct": 1.14,
-              "surprise_pct": 15.7
-            },
-            {
-              "date": "2025-08-07",
-              "move_pct": 8.28,
-              "surprise_pct": 2.7
-            },
-            {
-              "date": "2025-04-24",
-              "move_pct": -2.81,
-              "surprise_pct": 1.9
-            },
-            {
-              "date": "2025-02-11",
-              "move_pct": 7.46,
-              "surprise_pct": 11.7
-            }
-          ]
-        }
-      },
-      "earnings_in_window": false,
-      "yesterday": {
-        "call": "",
-        "result": "n/a",
-        "note": "ไม่มีรายการครบกำหนด"
-      }
-    },
-    "KO": {
-      "close": 93.28,
-      "source": "Yahoo Finance (2026-12-22 close)",
-      "atr14": 1.59,
-      "move_atr": 0.31,
-      "analysis_mode": "full",
-      "last_full_date": "2026-12-22",
-      "bias": "neutral",
-      "bias_raw": "neutral",
-      "guard": null,
-      "from_screener": true,
-      "confidence": 55,
-      "confidence_raw": 55,
-      "confidence_calibrated": null,
-      "horizon": "3d",
-      "features": {
-        "ret_1d": 0.54,
-        "ret_5d": -0.05,
-        "ret_20d": -2.71,
-        "ret_60d": 7.0,
-        "rs_20d_vs_spy": -3.6,
-        "sma200": 85.55,
-        "dist_sma20_atr": -1.04,
-        "dist_sma50_atr": -1.04,
-        "dist_sma200_atr": 4.86,
-        "above_sma200": true,
-        "bb_pctb": 0.25,
-        "macd_hist_atr": -0.22,
-        "rvol_20d_ann_pct": 14.9,
-        "pct_from_high": -7.24,
-        "pct_from_low": 38.67,
-        "range_days": 252,
-        "trend_regime": "down"
-      },
-      "quant": {
-        "bias": "neutral",
-        "rule": "downtrend: stand aside, bear calls lost over 15y (RSI 43)"
-      },
-      "state_base": {
-        "state": "above200/mid",
-        "p_up_3d": [
-          0.556,
-          0.535
-        ],
-        "excess_vs_spy_pct": [
-          0.067,
-          0.05
-        ],
-        "n": [
-          59507,
-          37670
-        ],
-        "thin": false
-      },
-      "rsi14": 42.98,
-      "pct_change": 0.54,
-      "vol_ratio_20d": 0.76,
-      "levels": {
-        "support": 91.69,
-        "resistance": 97.19,
-        "invalidation": null
-      },
-      "reasons": [
-        "สอดคล้องกับ quant_signal ที่ระบุ trend_regime down โดยราคาอยู่ต่ำกว่าทั้ง SMA20 และ SMA50 (-1.04 ATR ทั้งคู่)",
-        "ปริมาณการซื้อขายค่อนข้างเบาบาง (vol_ratio_20d 0.76) สะท้อนภาวะขาดแรงขับเคลื่อนทิศทางชัดเจน",
-        "โมเมนตัม RSI 14 อยู่ที่ 42.98 และ MACD hist ติดลบ (-0.22 ATR) ยืนยันการแกว่งพักฐาน"
-      ],
-      "risks": [
-        "ราคาอยู่เหนือ SMA200 ค่อนข้างมาก (+4.86 ATR) และแถบ Bollinger Band อยู่ในโซนต่ำ (bb_pctb 0.25) ซึ่งอาจมีแรงซื้อแนวรับทางเทคนิค"
-      ],
-      "catalyst": "การปรับกลยุทธ์การจำหน่ายเครื่องดื่มและการโยกย้ายเงินลงทุนเข้าสู่กลุ่มสินค้าจำเป็น Defensive",
-      "long_term": {
-        "view": "neutral to bullish",
-        "zone": "91 - 96"
-      },
-      "search_grounding": false,
-      "model": "gemini-3.8-flash",
-      "events": {
-        "earnings_date": "2027-02-09",
-        "trading_days_to_earnings": 32,
-        "headlines": [
-          {
-            "title": "Better Buy in 2027: Coca-Cola (KO) or PepsiCo (PEP)?",
-            "publisher": "Motley Fool",
-            "published": "2026-12-22",
-            "relevance": 2
-          },
-          {
-            "title": "Coca-Cola (KO) Stock May Trade Near Fair Value After Nordic Bottling Shift",
-            "publisher": "Simply Wall St.",
-            "published": "2026-12-22",
-            "relevance": 2
-          },
-          {
-            "title": "Wolverine Adds Former Macy’s Finance Head Felicia Williams to Its Board",
-            "publisher": "Footwear News",
-            "published": "2026-12-22",
-            "relevance": 2
-          },
-          {
-            "title": "Better Dividend Stock to Buy Before the End of the Year With $1,000: Coca-Cola or Realty Income?",
-            "publisher": "Motley Fool",
-            "published": "2026-12-22",
-            "relevance": 2
-          },
-          {
-            "title": "What Is Coca-Cola (KO) Planning With Its New Exclusive Sprite Launch?",
-            "publisher": "Simply Wall St.",
-            "published": "2026-12-21",
-            "relevance": 2
-          }
-        ],
-        "earnings_moves": {
-          "n": 8,
-          "avg_abs_move_pct": 2.77,
-          "max_abs_move_pct": 5.0,
-          "typical_day_pct": 0.71,
-          "up": 5,
-          "moves": [
-            {
-              "date": "2026-10-27",
-              "move_pct": -1.64,
-              "surprise_pct": 3.3
-            },
-            {
-              "date": "2026-07-28",
-              "move_pct": 5.0,
-              "surprise_pct": 4.0
-            },
-            {
-              "date": "2026-04-28",
-              "move_pct": 3.86,
+              "date": "2026-04-30",
+              "move_pct": 6.52,
               "surprise_pct": 5.9
             },
             {
-              "date": "2026-02-10",
-              "move_pct": -1.49,
-              "surprise_pct": 2.7
+              "date": "2026-01-29",
+              "move_pct": -5.34,
+              "surprise_pct": -1.3
             },
             {
-              "date": "2025-10-21",
-              "move_pct": 4.06,
-              "surprise_pct": 5.3
+              "date": "2025-10-30",
+              "move_pct": -7.81,
+              "surprise_pct": 0.1
             },
             {
-              "date": "2025-07-22",
-              "move_pct": -0.59,
-              "surprise_pct": 3.9
+              "date": "2025-07-30",
+              "move_pct": 3.61,
+              "surprise_pct": 4.0
             },
             {
               "date": "2025-04-29",
-              "move_pct": 0.78,
-              "surprise_pct": 1.9
+              "move_pct": 1.0,
+              "surprise_pct": 3.5
             },
             {
-              "date": "2025-02-11",
-              "move_pct": 4.73,
-              "surprise_pct": 6.4
+              "date": "2025-01-30",
+              "move_pct": -2.13,
+              "surprise_pct": 0.8
             }
           ]
         }
       },
       "earnings_in_window": false,
+      "report_after_window": false,
       "yesterday": {
         "call": "",
         "result": "n/a",
