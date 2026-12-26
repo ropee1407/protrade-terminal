@@ -116,7 +116,8 @@ local function canChase(mob: Fighter, target: Fighter): boolean
 	return home < mob.Leash + (if mob.Def.Ranged then 40 else 0) and math.abs(position.Y - mob.Pos.Y) < 120 and not Land.inTown(position)
 end
 
-local PLAIN_BOLT = { Kind = "Bolt", Cooldown = 0, Energy = 0, Mastery = 0, Damage = 1, Speed = 85, Range = 95, Radius = 3.5 }
+-- Softer than a blow: a whole camp of these can shoot at once.
+local PLAIN_BOLT = { Kind = "Bolt", Cooldown = 0, Energy = 0, Mastery = 0, Damage = 0.7, Speed = 85, Range = 95, Radius = 3.5 }
 
 local function attack(mob: Fighter, target: Fighter, now: number)
 	mob.NextAttack = now + MobConfig.AttackEvery * (0.85 + math.random() * 0.3)
