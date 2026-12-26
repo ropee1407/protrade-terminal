@@ -625,7 +625,7 @@ Methods.WorldRoot = {
 	end,
 	BulkMoveTo = function(_, parts, frames, _mode)
 		assert(#parts == #frames, "BulkMoveTo needs one CFrame per part")
-		for index, part in parts do part._props.CFrame = frames[index] end
+		for index, part in parts do part._props.CFrame, part._props.Position = frames[index], frames[index].Position end
 	end,
 	GetPartBoundsInBox = function() return {} end,
 	GetPartBoundsInRadius = function() return {} end,

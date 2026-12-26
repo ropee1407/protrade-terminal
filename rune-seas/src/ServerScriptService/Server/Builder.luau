@@ -394,11 +394,13 @@ Builder.Landmarks = {
 		for wall = 0, 6 do
 			local angle = math.rad(wall * 40 - 120)
 			local height = 18 + (wall * 37) % 23
-			put(parent, base * CFrame.new(math.cos(angle) * 46, height / 2, math.sin(angle) * 46) * CFrame.Angles(0, -angle, 0), v3(6, height, 27), p.Stone, M.Limestone)
-			put(parent, base * CFrame.new(math.cos(angle) * 46, height + 2, math.sin(angle) * 46) * CFrame.Angles(0, -angle, math.rad(8)), v3(7, 4, 9), p.Stone:Lerp(Color3.new(0, 0, 0), 0.12), M.Limestone)
+			put(parent, base * CFrame.new(math.cos(angle) * 66, height / 2, math.sin(angle) * 66) * CFrame.Angles(0, -angle, 0), v3(6, height, 34), p.Stone, M.Limestone)
+			put(parent, base * CFrame.new(math.cos(angle) * 66, height + 2, math.sin(angle) * 66) * CFrame.Angles(0, -angle, math.rad(8)), v3(7, 4, 9), p.Stone:Lerp(Color3.new(0, 0, 0), 0.12), M.Limestone)
 		end
 	end,
 } :: { [string]: (parent: Instance, base: CFrame, p: Palette) -> () }
 Builder.Landmarks.Emberwake = Builder.Landmarks.Emberdeep
+-- How much ground each one covers.
+Builder.LandmarkRadius = { Emberdeep = 27, Emberwake = 27, Rimehold = 34, Vigrid = 24, Hearthhaven = 8, ShatteredBifrost = 6 } :: { [string]: number }
 
 return Builder

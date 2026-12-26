@@ -221,6 +221,40 @@ end
 
 local PIER_LENGTH = 70
 
+-- The spot nearest the peak where the landmark leaves every camp and the town clear.
+local function landmarkSpot(island: Island, room: number): (number, number)
+	if island.Base then
+		return 0, 0
+	end
+	if island.Id == "DrownedBastion" then
+		-- These ruins are the boss's own ring.
+		for _, camp in island.Camps do
+			if camp.Count == 1 then
+				return Land.offset(camp.Angle, camp.Distance)
+			end
+		end
+	end
+	local peakX, peakZ = Land.offset(island.PeakAngle, island.Radius * 0.4)
+	local townX, townZ = Land.offset(island.Town.Angle, island.Town.Distance)
+	local bestX, bestZ, best = peakX, peakZ, math.huge
+	for x = -island.Radius, island.Radius, 8 do
+		for z = -island.Radius, island.Radius, 8 do
+			local away = math.sqrt((x - peakX) ^ 2 + (z - peakZ) ^ 2)
+			if away < best and Land.relative(island, x, z) > 6 and math.sqrt((x - townX) ^ 2 + (z - townZ) ^ 2) > island.Town.Radius + room + 8 then
+				local clear = true
+				for _, camp in island.Camps do
+					local campX, campZ = Land.offset(camp.Angle, camp.Distance)
+					clear = clear and math.sqrt((x - campX) ^ 2 + (z - campZ) ^ 2) > camp.Radius + room
+				end
+				if clear then
+					bestX, bestZ, best = x, z, away
+				end
+			end
+		end
+	end
+	return bestX, bestZ
+end
+
 local function settle(folder: Folder, islandId: string, island: Island)
 	local palette = Builder.Palettes[island.Biome]
 	local town = Land.town(island)
@@ -314,10 +348,7 @@ local function settle(folder: Folder, islandId: string, island: Island)
 	end
 	local landmark = Builder.Landmarks[islandId]
 	if landmark then
-		local px, pz = Land.offset(island.PeakAngle, island.Radius * 0.4)
-		if island.Base then
-			px, pz = 0, 0
-		end
+		local px, pz = landmarkSpot(island, Builder.LandmarkRadius[islandId] or 20)
 		landmark(folder, CFrame.new(island.X + px, if island.Base then island.Base else Land.relative(island, px, pz) - 4, island.Z + pz), palette)
 	end
 

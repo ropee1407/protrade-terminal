@@ -3,6 +3,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local StarterGui = game:GetService("StarterGui")
 
 local Bodies = require(script.Parent.Bodies)
 local Formula = require(ReplicatedStorage.Shared.Formula)
@@ -621,6 +622,9 @@ end
 
 function Hud.start()
 	root = Style.screen("Hud", 5)
+	-- Roblox's own health bar and tool bar would sit on top of these.
+	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Health, false)
+	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false)
 	build()
 	Link.Relabel:Connect(build)
 	Style.Resized:Connect(build)

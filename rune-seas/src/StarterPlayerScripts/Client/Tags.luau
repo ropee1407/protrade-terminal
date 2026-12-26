@@ -24,10 +24,9 @@ local Color = Style.Color
 
 local Tags = {}
 
-local layer: ScreenGui
-
-local function board(size: UDim2, reach: number, offset: Vector3): BillboardGui
-	return Style.make("BillboardGui", { Size = size, MaxDistance = reach, StudsOffsetWorldSpace = offset, LightInfluence = 0, ResetOnSpawn = false, Parent = layer })
+-- Hangs on a part or an attachment and goes when that goes.
+local function board(host: Instance, size: UDim2, reach: number, offset: Vector3): BillboardGui
+	return Style.make("BillboardGui", { Size = size, MaxDistance = reach, StudsOffsetWorldSpace = offset, LightInfluence = 0, Parent = host })
 end
 
 local function word(parent: Instance, text: string, size: number, color: Color3, y: number): TextLabel
@@ -40,12 +39,7 @@ type MobTag = { Gui: BillboardGui, Bar: Style.Bar, Name: TextLabel, Share: numbe
 local mobTags: { [number]: MobTag } = {}
 
 local function mobTag(mob: Bodies.Mob)
-	local gui = board(UDim2.fromOffset(170, 34), if mob.Boss then 260 else 95, Vector3.new(0, mob.Height + 1.6, 0))
-	gui.Adornee = nil
-	-- Bodies move by code, so the tag hangs on the first part and corrects its height.
-	local part = mob.Figure.Parts[1]
-	gui.Adornee = part
-	gui.StudsOffsetWorldSpace = Vector3.new(0, mob.Pos.Y + mob.Height + 1.4 - part.Position.Y, 0)
+	local gui = board(mob.Figure.Parts[1], UDim2.fromOffset(240, 34), if mob.Boss then 260 else 95, Vector3.new(0, mob.Height + 1.4, 0))
 	local name = word(gui, "", 14, Color.Text, 0)
 	local bar = Style.bar(gui, Color.Health, UDim2.fromOffset(96, 6), UDim2.new(0.5, 0, 0, 21), Vector2.new(0.5, 0))
 	bar.Set(mob.Share)
@@ -70,8 +64,7 @@ local function dress(other: Player)
 		if not head or other == player or other:GetAttribute("Stealth") then
 			return
 		end
-		local tag = board(UDim2.fromOffset(220, 52), 140, Vector3.new(0, 2.6, 0))
-		tag.Adornee = head
+		local tag = board(head, UDim2.fromOffset(220, 52), 140, Vector3.new(0, 2.6, 0))
 		gui = tag
 		local title = other:GetAttribute("Title") :: string?
 		local info = title and Titles.Titles[title]
@@ -118,8 +111,7 @@ local function npcTag(model: Instance)
 	if type(kind) ~= "string" or not post or not post:IsA("BasePart") then
 		return
 	end
-	local gui = board(UDim2.fromOffset(190, 46), 120, Vector3.new(0, 5.4, 0))
-	gui.Adornee = post
+	local gui = board(post, UDim2.fromOffset(190, 46), 120, Vector3.new(0, 5.4, 0))
 	local tint = if kind == "Quest" then Color.Accent else Color.Text
 	Style.glyph(gui, NPC_ICON[kind] or "Style", tint, 22, UDim2.new(0.5, 0, 0, 0), Vector2.new(0.5, 0), 0.1)
 	word(gui, Text.name("Npc", kind), 14, tint, 25)
@@ -159,8 +151,7 @@ local function pop(position: Vector3, text: string, tone: string)
 	if #numbers < 26 then
 		local grip = Instance.new("Attachment")
 		grip.Parent = workspace.Terrain
-		local gui = board(UDim2.fromOffset(150, 40), 240, Vector3.zero)
-		gui.Adornee = grip
+		local gui = board(grip, UDim2.fromOffset(150, 40), 240, Vector3.zero)
 		gui.AlwaysOnTop = true
 		local label = Style.text(gui, "", 20, { Font = Enum.Font.BuilderSansExtraBold, TextXAlignment = Enum.TextXAlignment.Center, Size = UDim2.fromScale(1, 1), TextStrokeTransparency = 0.2 })
 		table.insert(numbers, { Grip = grip, Gui = gui, Label = label, Born = 0, From = position, Drift = Vector3.zero })
@@ -200,8 +191,7 @@ type Marker = { Grip: Attachment, Gui: BillboardGui, Label: TextLabel, At: Vecto
 local function marker(color: Color3, glyph: string): Marker
 	local grip = Instance.new("Attachment")
 	grip.Parent = workspace.Terrain
-	local gui = board(UDim2.fromOffset(200, 52), math.huge, Vector3.zero)
-	gui.Adornee = grip
+	local gui = board(grip, UDim2.fromOffset(200, 52), math.huge, Vector3.zero)
 	gui.AlwaysOnTop = true
 	gui.Enabled = false
 	Style.glyph(gui, glyph, color, 24, UDim2.new(0.5, 0, 0, 0), Vector2.new(0.5, 0), 0.12)
@@ -291,7 +281,7 @@ local function sight()
 	for index = 1, math.max(#glows, #targets) do
 		local glow = glows[index]
 		if not glow and targets[index] then
-			glow = Style.make("Highlight", { FillTransparency = 0.75, FillColor = Color.Bad, OutlineColor = Color.Bad, DepthMode = Enum.HighlightDepthMode.AlwaysOnTop, Parent = layer })
+			glow = Style.make("Highlight", { FillTransparency = 0.75, FillColor = Color.Bad, OutlineColor = Color.Bad, DepthMode = Enum.HighlightDepthMode.AlwaysOnTop, Parent = workspace.Terrain })
 			glows[index] = glow
 		end
 		glow.Adornee = targets[index]
@@ -318,6 +308,11 @@ local function slow()
 	for id, tag in mobTags do
 		local mob = Bodies.All[id]
 		if mob then
+			-- The tag hangs on the body, which sits at its own height and moves with each pose.
+			local lift = mob.Pos.Y + mob.Height + 1.4 - mob.Figure.Parts[1].Position.Y
+			if math.abs(tag.Gui.StudsOffsetWorldSpace.Y - lift) > 0.3 then
+				tag.Gui.StudsOffsetWorldSpace = Vector3.new(0, lift, 0)
+			end
 			local line = mobLine(mob)
 			if tag.Name.Text ~= line then
 				tag.Name.Text = line
@@ -332,8 +327,6 @@ local function slow()
 end
 
 function Tags.start()
-	local _, gui = Style.screen("Tags", 0)
-	layer = gui
 	goal = marker(Color.Accent, "Quest")
 	wantedMark = marker(Color.Bad, "Instinct")
 

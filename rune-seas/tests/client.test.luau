@@ -44,7 +44,7 @@ end
 test("the client starts without an error and lifts the cover", function()
 	clean()
 	assert(not player.PlayerGui:FindFirstChild("Cover"), "still covered")
-	for _, name in { "Hud", "Window", "Tags", "Cards" } do
+	for _, name in { "Hud", "Window", "Cards" } do
 		assert(player.PlayerGui:FindFirstChild(name), name .. " is missing")
 	end
 	assert(string.find(words(), "Lv. 1900", 1, true), "level is not shown")
@@ -185,6 +185,10 @@ test("monsters of every body are drawn, hit and removed", function()
 	for _, mob in Bodies.All do
 		seen[mob.Def.Body] = true
 		assert(#mob.Figure.Parts > 4, mob.DefId .. " has no body")
+		local tag = mob.Figure.Parts[1]:FindFirstChildOfClass("BillboardGui")
+		assert(tag, mob.DefId .. " has no name tag")
+		local above = mob.Figure.Parts[1].Position.Y + tag.StudsOffsetWorldSpace.Y - mob.Pos.Y - mob.Height
+		assert(math.abs(above - 1.4) < 1.2, mob.DefId .. " name tag is " .. above .. " above its head")
 	end
 	assert(Mobs)
 	assert(next(seen), "nothing to see")
