@@ -1,38 +1,38 @@
 {
- "fetched_at": "2026-12-19T10:19:18+00:00",
- "risk_free_pct": 4.979,
+ "fetched_at": "2026-12-26T11:16:56+00:00",
+ "risk_free_pct": 5.028,
  "source": "Yahoo Finance via yfinance (annual statements)",
  "tickers": {
   "SPY": {
    "name": "State Street SPDR S&P 500 ETF Trust",
    "quote_type": "ETF",
    "currency": "USD",
-   "price_at_fetch": 727.39,
-   "pe": 22.065958,
+   "price_at_fetch": 740.23,
+   "pe": 22.45547,
    "yield": 0.010299999
   },
   "QQQ": {
    "name": "Invesco QQQ Trust",
    "quote_type": "ETF",
    "currency": "USD",
-   "price_at_fetch": 677.9,
-   "pe": 25.461367,
+   "price_at_fetch": 680.84,
+   "pe": 25.57179,
    "yield": 0.0047
   },
   "DIA": {
    "name": "State Street SPDR Dow Jones Industrial Average ETF Trust",
    "quote_type": "ETF",
    "currency": "USD",
-   "price_at_fetch": 495.34,
-   "pe": 19.198736,
+   "price_at_fetch": 504.53,
+   "pe": 19.554928,
    "yield": 0.014099999
   },
   "MSFT": {
    "name": "Microsoft Corporation",
    "quote_type": "EQUITY",
    "currency": "USD",
-   "price_at_fetch": 452.15,
-   "market_cap": 3357753737216,
+   "price_at_fetch": 466.63,
+   "market_cap": 3465285206016,
    "beta": 1.057,
    "financial_currency": "USD",
    "fx_to_trading": 1.0,
@@ -57,6 +57,20 @@
     9611000000.0,
     null
    ],
+   "capex": [
+    115948000000.0,
+    64551000000.0,
+    44477000000.0,
+    28107000000.0,
+    null
+   ],
+   "ppe": [
+    337253000000.0,
+    229789000000.0,
+    154552000000.0,
+    109987000000.0,
+    null
+   ],
    "revenue": [
     331839000000.0,
     281724000000.0,
@@ -73,7 +87,7 @@
    "cash": 76651000000.0,
    "equity": 442387000000.0,
    "shares_hist": [
-    7427000000.0,
+    7428434704.0,
     7434158655.0,
     7434138859.0,
     7432000000.0,
@@ -84,8 +98,8 @@
    "name": "NVIDIA Corporation",
    "quote_type": "EQUITY",
    "currency": "USD",
-   "price_at_fetch": 141.22,
-   "market_cap": 3389279961088,
+   "price_at_fetch": 141.83,
+   "market_cap": 3403919917056,
    "beta": 2.318,
    "financial_currency": "USD",
    "fx_to_trading": 1.0,
@@ -108,6 +122,20 @@
     4737000000.0,
     3549000000.0,
     2709000000.0,
+    null
+   ],
+   "capex": [
+    6042000000.0,
+    3236000000.0,
+    1069000000.0,
+    1833000000.0,
+    null
+   ],
+   "ppe": [
+    13250000000.0,
+    8076000000.0,
+    5260000000.0,
+    4845000000.0,
     null
    ],
    "revenue": [
@@ -139,11 +167,11 @@
    "name": "SK hynix Inc.",
    "quote_type": "EQUITY",
    "currency": "USD",
-   "price_at_fetch": 132.26,
-   "market_cap": 932662149120,
+   "price_at_fetch": 124.43,
+   "market_cap": 877447151616,
    "beta": 2.485,
    "financial_currency": "KRW",
-   "fx_to_trading": 0.0007423905190080404,
+   "fx_to_trading": 0.0007503113592974842,
    "years": [
     "2025-12",
     "2024-12",
@@ -164,6 +192,20 @@
     null,
     null,
     2491000000.0
+   ],
+   "capex": [
+    28579343000000.0,
+    16662640000000.0,
+    8779848000000.0,
+    19748882000000.0,
+    null
+   ],
+   "ppe": [
+    79839161000000.0,
+    62644345000000.0,
+    55399697000000.0,
+    62008513000000.0,
+    null
    ],
    "revenue": [
     97146675000000.0,
@@ -192,8 +234,8 @@
    "name": "Oklo Inc.",
    "quote_type": "EQUITY",
    "currency": "USD",
-   "price_at_fetch": 21.89,
-   "market_cap": 4274889216,
+   "price_at_fetch": 20.72,
+   "market_cap": 4046400256,
    "beta": 1.363,
    "financial_currency": "USD",
    "fx_to_trading": 1.0,
@@ -216,6 +258,20 @@
     12484000.0,
     777000.0,
     288248.0,
+    null
+   ],
+   "capex": [
+    33205000.0,
+    352000.0,
+    83000.0,
+    149560.0,
+    null
+   ],
+   "ppe": [
+    43696000.0,
+    2184000.0,
+    661000.0,
+    447903.0,
     null
    ],
    "revenue": [
@@ -247,8 +303,8 @@
    "name": "Eli Lilly and Company",
    "quote_type": "EQUITY",
    "currency": "USD",
-   "price_at_fetch": 1315.0,
-   "market_cap": 1171329646592,
+   "price_at_fetch": 1349.81,
+   "market_cap": 1202336563200,
    "beta": 0.402,
    "financial_currency": "USD",
    "fx_to_trading": 1.0,
@@ -271,6 +327,20 @@
     646000000.0,
     629000000.0,
     371100000.0,
+    null
+   ],
+   "capex": [
+    10849000000.0,
+    8404000000.0,
+    7392000000.0,
+    2985300000.0,
+    null
+   ],
+   "ppe": [
+    24674000000.0,
+    17103000000.0,
+    12913600000.0,
+    10144000000.0,
     null
    ],
    "revenue": [
@@ -302,24 +372,24 @@
    "name": "Schwab U.S. Dividend Equity ETF",
    "quote_type": "ETF",
    "currency": "USD",
-   "price_at_fetch": 34.19,
-   "pe": 18.390333,
+   "price_at_fetch": 34.82,
+   "pe": 18.779428,
    "yield": 0.0298
   },
   "VGT": {
    "name": "Vanguard Information Technology Index Fund ETF Shares",
    "quote_type": "ETF",
    "currency": "USD",
-   "price_at_fetch": 109.06,
-   "pe": 25.602848,
+   "price_at_fetch": 108.91,
+   "pe": 25.567636,
    "yield": 0.0044
   },
   "BSX": {
    "name": "Boston Scientific Corporation",
    "quote_type": "EQUITY",
    "currency": "USD",
-   "price_at_fetch": 45.01,
-   "market_cap": 65240788992,
+   "price_at_fetch": 47.05,
+   "market_cap": 68197715968,
    "beta": 0.556,
    "financial_currency": "USD",
    "fx_to_trading": 1.0,
@@ -342,6 +412,20 @@
     266000000.0,
     233000000.0,
     220000000.0,
+    null
+   ],
+   "capex": [
+    1130000000.0,
+    1070000000.0,
+    800000000.0,
+    612000000.0,
+    null
+   ],
+   "ppe": [
+    4035000000.0,
+    3295000000.0,
+    3298000000.0,
+    2831000000.0,
     null
    ],
    "revenue": [
@@ -373,8 +457,8 @@
    "name": "Western Digital Corporation",
    "quote_type": "EQUITY",
    "currency": "USD",
-   "price_at_fetch": 365.1,
-   "market_cap": 136665423872,
+   "price_at_fetch": 359.77,
+   "market_cap": 134670278656,
    "beta": 2.37,
    "financial_currency": "USD",
    "fx_to_trading": 1.0,
@@ -397,6 +481,20 @@
     265000000.0,
     295000000.0,
     318000000.0,
+    null
+   ],
+   "capex": [
+    418000000.0,
+    412000000.0,
+    487000000.0,
+    821000000.0,
+    null
+   ],
+   "ppe": [
+    2476000000.0,
+    2343000000.0,
+    2359000000.0,
+    3620000000.0,
     null
    ],
    "revenue": [
@@ -428,11 +526,11 @@
    "name": "Cameco Corporation",
    "quote_type": "EQUITY",
    "currency": "USD",
-   "price_at_fetch": 67.8,
-   "market_cap": 29529139200,
+   "price_at_fetch": 67.65,
+   "market_cap": 29463808000,
    "beta": 1.171,
    "financial_currency": "CAD",
-   "fx_to_trading": 0.6933370232582092,
+   "fx_to_trading": 0.69730144739151,
    "years": [
     "2025-12",
     "2024-12",
@@ -452,6 +550,20 @@
     6775000.0,
     3692000.0,
     3318000.0,
+    null
+   ],
+   "capex": [
+    333025000.0,
+    211635000.0,
+    153631000.0,
+    143448000.0,
+    null
+   ],
+   "ppe": [
+    3325077000.0,
+    3286515000.0,
+    3368772000.0,
+    3473490000.0,
     null
    ],
    "revenue": [
