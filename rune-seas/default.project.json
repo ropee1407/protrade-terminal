@@ -1,0 +1,46 @@
+{
+  "name": "RuneSeas",
+  "tree": {
+    "$className": "DataModel",
+    "Workspace": {
+      "$properties": {
+        "StreamingEnabled": true,
+        "StreamingMinRadius": 256,
+        "StreamingTargetRadius": 1024,
+        "StreamOutBehavior": "Opportunistic",
+        "FallenPartsDestroyHeight": -400,
+        "Gravity": 196.2
+      },
+      "Terrain": {
+        "$className": "Terrain",
+        "$properties": {
+          "WaterColor": [0.14, 0.38, 0.48],
+          "WaterReflectance": 0.35,
+          "WaterTransparency": 0.45,
+          "WaterWaveSize": 0.25,
+          "WaterWaveSpeed": 12,
+          "Decoration": false
+        }
+      }
+    },
+    "Lighting": {
+      "$properties": {
+        "Ambient": [0.36, 0.38, 0.45],
+        "OutdoorAmbient": [0.48, 0.5, 0.56],
+        "Brightness": 2.4,
+        "EnvironmentDiffuseScale": 0.6,
+        "EnvironmentSpecularScale": 0.4,
+        "GeographicLatitude": 38,
+        "GlobalShadows": true
+      }
+    },
+    "Players": { "$properties": { "CharacterAutoLoads": false } },
+    "ReplicatedStorage": { "$path": "src/ReplicatedStorage" },
+    "ServerScriptService": { "$path": "src/ServerScriptService" },
+    "StarterGui": { "$properties": { "ScreenOrientation": "LandscapeSensor" } },
+    "StarterPlayer": {
+      "$properties": { "EnableMouseLockOption": true, "CameraMaxZoomDistance": 60, "CharacterUseJumpPower": false },
+      "StarterPlayerScripts": { "$path": "src/StarterPlayerScripts" }
+    }
+  }
+}
