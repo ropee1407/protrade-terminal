@@ -1,6 +1,6 @@
 {
-  "asof": "2026-12-28",
-  "generated_at": "2026-12-28T22:55:49+00:00",
+  "asof": "2026-12-29",
+  "generated_at": "2026-12-30T03:09:46+00:00",
   "fundamentals_fetched_at": "2026-12-26T11:16:56+00:00",
   "risk_free_pct": 5.03,
   "erp_pct": 5.0,
@@ -34,23 +34,23 @@
     },
     "MSFT": {
       "kind": "stock",
-      "price": 463.73,
+      "price": 461.84,
       "currency": "USD",
       "fair_value": {
         "bear": 190.66,
         "base": 249.82,
         "bull": 325.77
       },
-      "margin_of_safety_pct": -85.6,
+      "margin_of_safety_pct": -84.9,
       "verdict": "overvalued",
       "implied_growth_pct": 27.9,
       "implied_growth_edge": null,
       "epv": 91.22,
       "graham": 155.37,
-      "pe": 25.7,
-      "p_owner_earnings": 63.1,
+      "pe": 25.6,
+      "p_owner_earnings": 62.8,
       "owner_earnings_yield_pct": 1.6,
-      "pb": 7.78,
+      "pb": 7.75,
       "cyclical": false,
       "sensitivity": {
         "discount_pct": [
@@ -141,7 +141,7 @@
       },
       "alt_funded": {
         "base": 367.89,
-        "mos": -26.1,
+        "mos": -25.5,
         "owner_earnings_ps": 12.89,
         "growth_capex_ps": 5.54,
         "ppe_to_sales": 0.821
@@ -150,23 +150,23 @@
     },
     "NVDA": {
       "kind": "stock",
-      "price": 141.85,
+      "price": 140.11,
       "currency": "USD",
       "fair_value": {
         "bear": 121.16,
         "base": 157.94,
         "bull": 204.89
       },
-      "margin_of_safety_pct": 10.2,
+      "margin_of_safety_pct": 11.3,
       "verdict": "slightly_undervalued",
-      "implied_growth_pct": 18.0,
+      "implied_growth_pct": 17.7,
       "implied_growth_edge": null,
       "epv": 28.36,
       "graham": 27.16,
-      "pe": 28.4,
-      "p_owner_earnings": 37.7,
+      "pe": 28.0,
+      "p_owner_earnings": 37.2,
       "owner_earnings_yield_pct": 2.7,
-      "pb": 21.64,
+      "pb": 21.38,
       "cyclical": false,
       "sensitivity": {
         "discount_pct": [
@@ -257,7 +257,7 @@
       },
       "alt_funded": {
         "base": 166.66,
-        "mos": 14.9,
+        "mos": 15.9,
         "owner_earnings_ps": 4.01,
         "growth_capex_ps": 0.25,
         "ppe_to_sales": 0.07
@@ -266,23 +266,23 @@
     },
     "SKHY": {
       "kind": "stock",
-      "price": 121.48,
+      "price": 117.32,
       "currency": "USD",
       "fair_value": {
         "bear": 83.17,
         "base": 108.52,
         "bull": 140.9
       },
-      "margin_of_safety_pct": -11.9,
-      "verdict": "overvalued",
-      "implied_growth_pct": 22.1,
+      "margin_of_safety_pct": -8.1,
+      "verdict": "fair",
+      "implied_growth_pct": 21.5,
       "implied_growth_edge": null,
       "epv": 14.07,
       "graham": 36.3,
-      "pe": 26.6,
-      "p_owner_earnings": 46.8,
-      "owner_earnings_yield_pct": 2.1,
-      "pb": 9.47,
+      "pe": 25.7,
+      "p_owner_earnings": 45.2,
+      "owner_earnings_yield_pct": 2.2,
+      "pb": 9.15,
       "cyclical": true,
       "sensitivity": {
         "discount_pct": [
@@ -373,7 +373,7 @@
       },
       "alt_funded": {
         "base": 204.63,
-        "mos": 40.6,
+        "mos": 42.7,
         "owner_earnings_ps": 5.63,
         "growth_capex_ps": 3.04,
         "ppe_to_sales": 1.153
@@ -382,11 +382,11 @@
     },
     "OKLO": {
       "kind": "na",
-      "price": 20.44,
-      "owner_earnings_yield_pct": -3.9,
+      "price": 20.23,
+      "owner_earnings_yield_pct": -4.0,
       "reason": "กระแสเงินสดของเจ้าของติดลบ ประเมินด้วย DCF ไม่ได้ (ยังเผาเงินสด)",
       "cash_runway_years": 7.8,
-      "pb": 2.7,
+      "pb": 2.68,
       "owner_earnings": [
         -0.8,
         -0.26,
@@ -397,23 +397,23 @@
     },
     "LLY": {
       "kind": "stock",
-      "price": 1346.24,
+      "price": 1350.39,
       "currency": "USD",
       "fair_value": {
         "bear": 150.02,
         "base": 208.61,
         "bull": 283.39
       },
-      "margin_of_safety_pct": -545.3,
+      "margin_of_safety_pct": -547.3,
       "verdict": "overvalued",
-      "implied_growth_pct": 55.0,
+      "implied_growth_pct": 55.1,
       "implied_growth_edge": null,
       "epv": -34.05,
       "graham": 124.62,
-      "pe": 58.1,
-      "p_owner_earnings": 224.6,
+      "pe": 58.3,
+      "p_owner_earnings": 225.3,
       "owner_earnings_yield_pct": 0.4,
-      "pb": 45.19,
+      "pb": 45.33,
       "cyclical": true,
       "sensitivity": {
         "discount_pct": [
@@ -504,7 +504,7 @@
       },
       "alt_funded": {
         "base": 493.94,
-        "mos": -172.6,
+        "mos": -173.4,
         "owner_earnings_ps": 14.56,
         "growth_capex_ps": 8.57,
         "ppe_to_sales": 0.379
@@ -529,23 +529,23 @@
     },
     "BSX": {
       "kind": "stock",
-      "price": 47.04,
+      "price": 46.01,
       "currency": "USD",
       "fair_value": {
         "bear": 49.53,
         "base": 67.15,
         "bull": 89.74
       },
-      "margin_of_safety_pct": 29.9,
-      "verdict": "slightly_undervalued",
-      "implied_growth_pct": 10.7,
+      "margin_of_safety_pct": 31.5,
+      "verdict": "undervalued",
+      "implied_growth_pct": 10.4,
       "implied_growth_edge": null,
       "epv": 10.52,
       "graham": 27.42,
-      "pe": 23.5,
-      "p_owner_earnings": 22.0,
-      "owner_earnings_yield_pct": 4.6,
-      "pb": 2.81,
+      "pe": 23.0,
+      "p_owner_earnings": 21.5,
+      "owner_earnings_yield_pct": 4.7,
+      "pb": 2.75,
       "cyclical": false,
       "sensitivity": {
         "discount_pct": [
@@ -636,7 +636,7 @@
       },
       "alt_funded": {
         "base": 78.12,
-        "mos": 39.8,
+        "mos": 41.1,
         "owner_earnings_ps": 2.62,
         "growth_capex_ps": 0.48,
         "ppe_to_sales": 0.21
@@ -645,23 +645,23 @@
     },
     "WDC": {
       "kind": "stock",
-      "price": 358.47,
+      "price": 350.88,
       "currency": "USD",
       "fair_value": {
         "bear": 280.89,
         "base": 367.26,
         "bull": 477.51
       },
-      "margin_of_safety_pct": 2.4,
+      "margin_of_safety_pct": 4.5,
       "verdict": "fair",
-      "implied_growth_pct": 19.5,
+      "implied_growth_pct": 19.1,
       "implied_growth_edge": null,
       "epv": 33.52,
       "graham": 115.04,
-      "pe": 14.4,
-      "p_owner_earnings": 40.6,
+      "pe": 14.1,
+      "p_owner_earnings": 39.7,
       "owner_earnings_yield_pct": 2.5,
-      "pb": 15.14,
+      "pb": 14.82,
       "cyclical": true,
       "sensitivity": {
         "discount_pct": [
@@ -752,7 +752,7 @@
       },
       "alt_funded": {
         "base": 390.15,
-        "mos": 8.1,
+        "mos": 10.1,
         "owner_earnings_ps": 9.95,
         "growth_capex_ps": 1.12,
         "ppe_to_sales": 0.27
@@ -761,23 +761,23 @@
     },
     "CCJ": {
       "kind": "stock",
-      "price": 67.08,
+      "price": 66.29,
       "currency": "USD",
       "fair_value": {
         "bear": 54.33,
         "base": 71.01,
         "bull": 92.3
       },
-      "margin_of_safety_pct": 5.5,
+      "margin_of_safety_pct": 6.6,
       "verdict": "fair",
-      "implied_growth_pct": 18.9,
+      "implied_growth_pct": 18.7,
       "implied_growth_edge": null,
       "epv": 13.89,
       "graham": 15.32,
-      "pe": 71.1,
-      "p_owner_earnings": 39.3,
-      "owner_earnings_yield_pct": 2.5,
-      "pb": 6.07,
+      "pe": 70.2,
+      "p_owner_earnings": 38.9,
+      "owner_earnings_yield_pct": 2.6,
+      "pb": 6.0,
       "cyclical": false,
       "sensitivity": {
         "discount_pct": [
@@ -868,7 +868,7 @@
       },
       "alt_funded": {
         "base": 77.72,
-        "mos": 13.7,
+        "mos": 14.7,
         "owner_earnings_ps": 2.24,
         "growth_capex_ps": 0.53,
         "ppe_to_sales": 1.102
