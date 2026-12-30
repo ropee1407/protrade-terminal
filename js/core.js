@@ -94,7 +94,7 @@ function hoursSinceClose(dStr) {
 // v4.18 outside view: long-run base rates next to the short live record, so a bear-heavy month
 // that happened to fall does not read as skill.
 // v4.21: the long-run 3-day base rate of the ticker's state (200-day trend x RSI zone), as a small chip.
-const STATE_TH = { above200: 'เหนือ SMA200', below200: 'ใต้ SMA200', oversold: 'RSI ต่ำ (≤30)', mid: 'RSI กลาง', overbought: 'RSI สูง (≥70)' };
+const STATE_TH = { above200: 'เหนือเส้น 200 วัน', below200: 'ใต้เส้น 200 วัน', oversold: 'RSI ต่ำ (≤30)', mid: 'RSI กลาง', overbought: 'RSI สูง (≥70)' };
 function stateBaseChip(sb) {
     if (!sb || !Array.isArray(sb.p_up_3d)) return '';
     const [t, z] = String(sb.state || '').split('/');
@@ -166,9 +166,42 @@ function countTradingDaysBetween(startStr, endStr, holidays = []) {
     return count;
 }
 
+// v4.83: the AI quotes the pipeline's variable names ("trend_regime down", "rs_20d_vs_spy +2.1%"), about 5 per stock per day.
+// The page shows them in plain Thai. Names and units only: every number stays as the AI wrote it, except that a 0-1 rate is
+// shown in %. The data files keep the original text, and a name missing here is shown unchanged.
+const TERMS = {
+    quant_signal: 'กฎพื้นฐาน', trend_regime: 'เทรนด์', rs_20d_vs_spy: 'ผลตอบแทน 20 วันเทียบ SPY', macd_hist_atr: 'แรงส่ง MACD', bb_pctb: 'ตำแหน่งในกรอบ Bollinger',
+    rules_backtest_3d: 'สถิติย้อนหลังของกฎพื้นฐาน', dir_rate: 'อัตราทายทิศถูก', beat_spy_rate: 'อัตราชนะ SPY', avg_excess_pct: 'เฉลี่ยเทียบ SPY', avg_ret_pct: 'ผลตอบแทนเฉลี่ย',
+    state_base_rate: 'ฐานสถิติ 15 ปี', state_base: 'ฐานสถิติ 15 ปี', p_up_3d: 'โอกาสขึ้นใน 3 วัน', vol_ratio_20d: 'วอลุ่มเทียบปกติ', vol_ratio: 'วอลุ่มเทียบปกติ',
+    beta_60d: 'beta', beta_net_pct: 'น้ำหนักสุทธิตามตลาด', open_book: 'พอร์ตจำลอง', book_risk: 'ความเสี่ยงของพอร์ตจำลอง', bull_invalidation: 'จุดยอมแพ้ฝั่งขึ้น', bear_invalidation: 'จุดยอมแพ้ฝั่งลง',
+    rvol_20d_ann_pct: 'ความผันผวนต่อปี', rvol_20d: 'ความผันผวนต่อปี', ticker_track_record: 'สถิติที่ AI เคยทายตัวนี้', track_record: 'สถิติผลงาน AI', miss_streak: 'พลาดติดกัน',
+    payoff_by_bias: 'ผลตอบแทนแยกตามทิศที่ทาย', typical_day_pct: 'วันปกติขยับ', avg_abs_move_pct: 'ขยับเฉลี่ย', pct_from_high: 'ห่างจุดสูงสุด 1 ปี', pct_from_low: 'ห่างจุดต่ำสุด 1 ปี',
+    excess_vs_spy: 'ส่วนต่างจาก SPY', excess_vs_spy_pct: 'ส่วนต่างจาก SPY', mom_12_1: 'โมเมนตัม 12 เดือน', move_atr: 'ขยับวันนี้เทียบวันปกติ', moves_with: 'เคลื่อนไหวคล้าย',
+    from_screener: 'มาจากตัวคัดกรอง', macro_summary: 'สรุปภาพตลาด', follows_last_day_move: 'ทายตามทิศวันล่าสุด', trading_days_to_earnings: 'วันทำการก่อนงบ', earnings_in_window: 'มีงบในช่วงที่ทาย',
+    net_pct: 'น้ำหนักสุทธิ', beta_net: 'น้ำหนักสุทธิตามตลาด', effective_bets: 'เดิมพันที่ไม่ซ้ำกัน', effective_names: 'จำนวนหุ้นที่ไม่ซ้ำกัน', market_share: 'ส่วนที่มาจากทิศตลาด', fair_vs_spy: 'เทียบ SPY',
+    upcoming_earnings: 'งบที่ใกล้ประกาศ', follows_last_day_move_rate: 'ทายตามทิศวันล่าสุด', always_bull: 'ทายขึ้นทุกตัว', ai_rate: 'อัตราถูกของ AI'
+};
+const BIAS_WORD = { up: 'ขาขึ้น', bull: 'ขาขึ้น', down: 'ขาลง', bear: 'ขาลง', mixed: 'ผสม', neutral: 'ยืนดู' };
+function plainTerms(text) {
+    const M = '\u0001', unit = u => (m, label, sep, v) => `${label}${sep}${v}${u}\u0002`;  // M marks a swapped-in word and \u0002 the end of a unit, for the spacing step at the end
+    return String(text ?? '')
+        .replace(/\b(?:above|below)200\/(?:mid|oversold|overbought)\b/g, s => s.split('/').map(k => STATE_TH[k]).join(', '))
+        .replace(/\babove_sma200\s*[:=]?\s*(true|false)\b/gi, (m, v) => M + (/true/i.test(v) ? 'อยู่เหนือเส้น 200 วัน' : 'อยู่ใต้เส้น 200 วัน'))
+        .replace(/\b(trend_regime|quant_signal)\s*[:=]?\s*(\(?)(up|down|mixed|bull|bear|neutral)\b/g, (m, k, open, v) => `${M}${TERMS[k]}${open ? ' (' : k === 'trend_regime' ? '' : ' '}${BIAS_WORD[v]}`)
+        .replace(/\b(?:dir_rate|beat_spy_rate|p_up_3d)(?:\s*(?:อยู่ที่|เพียง|สูงถึง|ที่|[:=])?\s*[[(]?)0\.\d+(?:\s*(?:และ|,|-|–)\s*0\.\d+)?(?![\d%]|\s*%)/g, s => s.replace(/0\.\d+/g, v => `${+(v * 100).toFixed(1)}%`))
+        .replace(/\bdist_sma(\d+)_atr\b/g, `${M}ห่างเส้น $1 วัน`)
+        .replace(/(ห่างเส้น \d+ วัน)([\s:=]+)([+-]?\d+(?:\.\d+)?)(?![\d%]|\.\d|\s*(?:ATR|เท่า|%))/g, unit(' ATR'))
+        .replace(/\bret_(\d+)d\b/g, `${M}ผลตอบแทน $1 วัน`)
+        .replace(/\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+(?:\.[a-z0-9_]+)*/g, w => { const th = TERMS[w] || TERMS[w.split('.').pop()]; return th ? M + th : w; })
+        .replace(/(วอลุ่มเทียบปกติ)([\s:=]+)(\d+(?:\.\d+)?)(?![\d%]|\.\d|\s*(?:x\b|เท่า|%))/g, unit(' เท่า'))
+        .replace(/\bSMA\s?(\d+)\b/g, `${M}เส้น $1 วัน`).replace(/\bRSI14\b/g, 'RSI')
+        .replace(/(^|[^\w\-/])(bull|bear|neutral|mixed)(?![\w\-/]| [a-z(])/g, (m, pre, v) => `${pre}${M}${BIAS_WORD[v]}`)
+        .replace(/ฐานสถิติ\s*\u0001ฐานสถิติ/g, 'ฐานสถิติ').replace(/([\u0E00-\u0E7F]) \u0001/g, '$1').replace(/[\u0001\u0002]/g, '');  // Thai runs on without a space before the swapped word
+}
+
 function parseMdSafe(md) {
     if (!md) return '';
-    const safe = esc(md);
+    const safe = esc(plainTerms(md));
     const lines = safe.split('\n');
     const out = [];
     let inTable = false;

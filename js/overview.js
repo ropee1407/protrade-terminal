@@ -95,7 +95,9 @@ function overviewRows() {
 
 function renderOverview() {
     const rows = overviewRows();
-    $('#ov-summary').innerHTML = dailyBrief();
+    const top = $('#ov-summary');
+    top.innerHTML = dailyBrief();
+    top.querySelectorAll('[data-call]').forEach(b => b.onclick = () => { pick(b.dataset.call); setTab('insight'); });
     renderDesk();
 
     if (ovSort.key) {
@@ -189,7 +191,7 @@ function renderInsight() {
                 <div>${list('<i class="ph-fill ph-check-circle text-emerald-500 mr-1"></i> เหตุผลที่สนับสนุน', data.reasons)}</div>
                 <div>${list('<i class="ph-fill ph-warning text-red-500 mr-1"></i> ความเสี่ยง / ข้อโต้แย้ง', data.risks)}</div>
             </div>
-            ${data.catalyst ? `<div class="mt-5 p-3 rounded-lg border-l-2 border-blue-500 bg-blue-900/10 text-sm"><b class="text-blue-400">ตัวเร่งที่ต้องจับตา:</b> <span class="text-slate-300">${esc(data.catalyst)}</span></div>` : ''}
+            ${data.catalyst ? `<div class="mt-5 p-3 rounded-lg border-l-2 border-blue-500 bg-blue-900/10 text-sm"><b class="text-blue-400">ตัวเร่งที่ต้องจับตา:</b> <span class="text-slate-300">${esc(plainTerms(data.catalyst))}</span></div>` : ''}
         </div>
         ${stats.length ? `<div class="card p-5 lg:p-6">
             <h3 class="section-h"><i class="ph-fill ph-chart-polar text-blue-400"></i> ตัวเลขทางเทคนิค</h3>
@@ -197,7 +199,7 @@ function renderInsight() {
             <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">${stats.map(([l, v, raw, hint]) => `<div class="kpi !p-2.5" title="${esc(hint)}"><div class="kpi-label">${l}</div><div class="font-mono text-base font-bold ${color(raw)}">${v}</div></div>`).join('')}</div>
         </div>` : ''}
         ${lt || heads.length ? `<div class="card p-5 lg:p-6">
-            ${lt ? `<h3 class="section-h"><i class="ph-duotone ph-binoculars text-purple-400"></i> มุมมองระยะยาว</h3><p class="text-sm text-slate-300">${esc(lt.view || '')}</p>${lt.zone ? `<p class="text-sm font-mono mt-2"><span class="text-slate-400 font-sans">โซนราคาที่น่าสนใจ:</span> <span class="text-purple-300 font-bold">${esc(lt.zone)}</span></p>` : ''}` : ''}
+            ${lt ? `<h3 class="section-h"><i class="ph-duotone ph-binoculars text-purple-400"></i> มุมมองระยะยาว</h3><p class="text-sm text-slate-300">${esc(plainTerms(lt.view))}</p>${lt.zone ? `<p class="text-sm font-mono mt-2"><span class="text-slate-400 font-sans">โซนราคาที่น่าสนใจ:</span> <span class="text-purple-300 font-bold">${esc(lt.zone)}</span></p>` : ''}` : ''}
             ${heads.length ? `<div class="${lt ? 'mt-5 pt-5 border-t border-slate-800' : ''}"><h3 class="section-h"><i class="ph-duotone ph-newspaper text-sky-400"></i> ข่าวที่ AI อ่านรอบนี้</h3><p class="text-xs text-slate-400 mb-3">จาก Yahoo Finance บางข่าวเป็นบทความความเห็น</p><ul class="space-y-2">${heads.map(h => `<li class="text-sm text-slate-300 flex gap-3"><span class="font-mono text-xs text-slate-500 shrink-0 pt-0.5">${esc(h.published || '')}</span><span>${esc(h.title || '')}${h.publisher ? ` <span class="text-slate-500">· ${esc(h.publisher)}</span>` : ''}${h.relevance === 1 ? ' <span class="pill text-slate-400">ข่าวรวมหลายตัว</span>' : h.relevance === 0 ? ' <span class="pill text-slate-400">ไม่ได้พูดถึงตัวนี้โดยตรง</span>' : ''}</span></li>`).join('')}</ul></div>` : ''}
         </div>` : ''}
         ${tickerCalls(cur)}

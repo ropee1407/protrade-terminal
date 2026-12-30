@@ -70,6 +70,9 @@ try {
     for (const [t, label] of tabs) {
       await page.click(`#tabs button[data-t="${t}"]`);
       await page.waitForTimeout(400);
+      // v4.83: the open tab must be visible in the strip (on a phone five of the nine start outside it)
+      const off = await page.evaluate(() => { const n = document.querySelector('#tabs').getBoundingClientRect(), b = document.querySelector('#tabs [aria-selected=true]').getBoundingClientRect(); return b.left < n.left - 1 || b.right > n.right + 1; });
+      if (off) fail(name, `tab "${label}" is open but its button is outside the visible strip`);
       const r = await page.evaluate(() => {
         const shown = [...document.querySelectorAll('section.pn')].filter((s) => !s.classList.contains('hidden') && s.offsetHeight > 0);
         const main = document.querySelector('main');
@@ -183,7 +186,7 @@ try {
           if (rangeCoverage([c('NVDA', '2026-12-23')]).inside !== 0 || rangeCoverage([c('SPY', '2026-12-23')]).inside !== 1 || rangeCoverage([c('NVDA', '2026-12-16')]).inside !== 1) out.push('rangeCoverage Christmas');
           const n = (d, o = 'hit') => ({ bias: 'neutral', date: d, outcome: o });
           if (Math.abs(neutralChance([n('2026-12-16'), n('2026-12-23', 'miss'), n('2026-12-23', null)]) - 0.425) > 1e-9 || neutralChance([]) !== 0.36) out.push('neutralChance'); }
-        if (confTag('neutral', 52) !== 'กลาง' || confTag('bull', 60) !== '60%' || confTag('bear', null) !== '' || confTag(undefined, undefined) !== '') out.push('confTag');
+        if (confTag('neutral', 52) !== 'ยืนดู' || confTag('bull', 60) !== '60%' || confTag('bear', null) !== '' || confTag(undefined, undefined) !== '') out.push('confTag');
         {   // v4.70 known answers: level 1.5 ATR away, at the close, unknown kind, report ahead with and without history
           const lg = (b, z) => 1 / (1 + Math.exp(-(b[0] + b[1] * z + b[2] * z * z))), R = [1.9771, -2.7595, 0.2638], near = (a, b) => Math.abs(a - b) < 1e-9;
           const at = z => 100 * Math.exp(z * 0.02), wz = 1.5 * 0.02 / (1.31 * Math.hypot(0.02 * Math.sqrt(3), 0.05) / Math.sqrt(3));
@@ -222,8 +225,30 @@ try {
         const wf = withFee([0, 12], 12);
         if (!(Math.abs(wf[0] + 1) < 1e-9 && Math.abs(wf[1] - 10.88) < 1e-9 && withFee([5], 0)[0] === 5)) out.push('withFee');
         if (!(Math.abs(d2.miss10) < 1e-9 && Math.abs(d2.cagr - 100) < 1e-9)) out.push('drawdownStats miss10');
+        { const pt = [  // v4.83: names and units change, numbers do not
+            ['อยู่ใน trend_regime down (dist_sma200_atr -1.0, ret_60d -9.99%)', 'อยู่ในเทรนด์ขาลง (ห่างเส้น 200 วัน -1.0 ATR, ผลตอบแทน 60 วัน -9.99%)'],
+            ['dist_sma50_atr -0.57 ATR', 'ห่างเส้น 50 วัน -0.57 ATR'], ['quant_signal (bear) (trend_regime: up)', 'กฎพื้นฐาน (ขาลง) (เทรนด์ขาขึ้น)'],
+            ['dir_rate 0.111, dir_rate 69.2%, p_up_3d อยู่ที่ 0.553 และ 0.523', 'อัตราทายทิศถูก 11.1%, อัตราทายทิศถูก 69.2%, โอกาสขึ้นใน 3 วัน อยู่ที่ 55.3% และ 52.3%'],
+            ['vol_ratio_20d 0.64 SMA20 (659.24) RSI14 54.5', 'วอลุ่มเทียบปกติ 0.64 เท่า เส้น 20 วัน (659.24) RSI 54.5'],
+            ['state_base_rate (below200/mid) above_sma200: false', 'ฐานสถิติ 15 ปี (ใต้เส้น 200 วัน, RSI กลาง) อยู่ใต้เส้น 200 วัน'],
+            ['ทาย bear ตามฐานสถิติ state_base ไม่ใช่ always-bull (Bull)', 'ทายขาลง ตามฐานสถิติ 15 ปี ไม่ใช่ always-bull (Bull)'], ['open_book.beta_net_pct 0.1% new_name_x 5', 'น้ำหนักสุทธิตามตลาด 0.1% new_name_x 5'], ['<b>', '<b>'], [null, '']];
+          pt.forEach(([a, b]) => { if (plainTerms(a) !== b) out.push('plainTerms ' + plainTerms(a)); }); }
+        { const h = (ticker, date, bias, outcome, close, extra) => ({ ticker, date, bias, outcome, horizon: '3d', entry_close: 100, atr14: 2, outcome_close: close, outcome_date: outcome ? '2026-10-09' : null, target_date: '2026-10-09', ...extra });
+          const H = [h('A', '2026-10-06', 'bull', 'hit', 102), h('B', '2026-10-06', 'bear', 'miss', 110), h('C', '2026-10-06', 'neutral', 'hit', 100), h('D', '2026-10-06', 'neutral', 'miss', 103),
+                     h('A', '2026-10-05', 'bull', 'miss', 90, { outcome_date: '2026-10-08' }), h('A', '2026-10-07', 'bull', null, null, { target_date: '2026-10-12' }), h('B', '2026-10-08', 'bull', null, null, { target_date: '2026-10-13' })];
+          const a = latestRound(H), b = nextRound(H, '2026-10-09');
+          if (a.date !== '2026-10-09' || a.from.join() !== '2026-10-06' || a.n !== 4 || a.dirHit !== 1 || a.dirN !== 2 || a.neuIn !== 1 || a.neuN !== 2 || a.rangeIn !== 3 || a.rangeN !== 4 || Math.abs(a.dir[1].move - 10) > 1e-9) out.push('latestRound ' + JSON.stringify(a));
+          if (b.target !== '2026-10-12' || b.n !== 1 || b.from.join() !== '2026-10-07' || latestRound([]) !== null || nextRound(null, null) !== null || nextDay('2026-12-31') !== '2027-01-01') out.push('nextRound ' + JSON.stringify(b)); }
+        { setTab('overview');  // a call card and a stock in the list both open that stock's analysis, and the title follows the tab
+          const c = document.querySelector('#today-calls [data-call]'), anyCall = Object.values(appData.analysis.tickers).some(d => d.bias === 'bull' || d.bias === 'bear');
+          if (anyCall !== !!c) out.push('call cards missing');
+          if (c) { const t = c.dataset.call; c.click(); if (tab !== 'insight' || cur !== t || $('#h1').textContent !== t) out.push('call card click'); }
+          setTab('score'); if ($('#h1').textContent !== 'ผลงาน AI') out.push('tab title');
+          $('#wl button').click(); if (tab !== 'insight' || $('#h1').textContent !== cur) out.push('openStock'); }
+        if (!/>ขึ้น 60%</.test(chip('bull', ' 60%')) || !/>ยืนดู</.test(chip('neutral')) || !/—/.test(chip(null))) out.push('chip');
+        if ([[0.48, 0.4], [0.55, 0.4], [0.3, 0.4], [null, 0.4]].map(([ai, bull]) => dirTone({ ai, bull })).join() !== 'warn,good,bad,neutral') out.push('dirTone');
         const fl = biasFlips({ A: { bias: 'neutral', yesterday: { call: 'bear 3d' } }, B: { bias: 'neutral', yesterday: { call: 'bear 3d' } }, C: { bias: 'bull', yesterday: { call: 'bull 3d' } }, D: { bias: 'bull' } });
-        if (fl !== 'ลง→กลาง: A, B') out.push('biasFlips ' + fl);
+        if (fl !== 'ลง→ยืนดู: A, B') out.push('biasFlips ' + fl);
         const bb = buyBelowList({ mos_bar_pct: 30, tickers: { X: { kind: 'stock', price: 100, fair_value: { base: 100 } }, Y: { kind: 'stock', price: 50, fair_value: { base: 100 } }, Z: { kind: 'etf', price: 1, fair_value: { base: 9 } } } });
         if (!(bb.length === 2 && bb[0].t === 'Y' && Math.abs(bb[0].fall + 40) < 1e-9 && Math.abs(bb[1].fall - 30) < 1e-9)) out.push('buyBelowList');
         return out;

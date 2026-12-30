@@ -82,7 +82,8 @@ function renderWL() {
             b.appendChild(confSpan);
         }
 
-        b.onclick = () => pick(t);
+        if (on) b.setAttribute('aria-current', 'true');
+        b.onclick = () => openStock(t);
 
         const d = document.createElement('button');
         d.className = 'p-2 text-slate-500 hover:text-red-400 opacity-0 md:opacity-100 group-hover:opacity-100';
@@ -109,10 +110,14 @@ function renderWL() {
         b.title = `${a.name || a.s}: โมเมนตัม 12-1 ${isNum(a.mom_12_1) ? a.mom_12_1.toFixed(0) + '%' : '—'}`;
         const dot = { bull: 'bg-emerald-500', bear: 'bg-red-500' }[s.bias] || (s.bias ? 'bg-amber-400' : 'bg-slate-700');
         b.innerHTML = `<span class="h-2 w-2 rounded-full ${dot}"></span><span class="${on ? 'font-bold' : ''}">${esc(a.s)}</span>${confTag(s.bias, s.confidence) ? `<span class="text-[10px] text-slate-500 ml-auto">${confTag(s.bias, s.confidence)}</span>` : ''}`;
-        b.onclick = () => pick(a.s);
+        if (on) b.setAttribute('aria-current', 'true');
+        b.onclick = () => openStock(a.s);
         li.append(b); ul.append(li);
     });
 }
+
+// From a whole-market tab a click on a stock opens its analysis; on a stock tab it only switches the stock
+function openStock(t) { pick(t); if (TAB_TITLE[tab]) setTab('insight'); }
 
 function pick(t) {
     cur = t;
@@ -139,10 +144,26 @@ $('#add').onsubmit = e => {
     pick(t);
 };
 
+// v4.83: tabs about the whole market carry their own title; the stock's name stands only over pages about that stock
+const TAB_TITLE = { overview: 'ภาพรวม', screen: 'คัดกรองหุ้น', review: 'ตลาดวันนี้', score: 'ผลงาน AI', research: 'วิจัยระยะยาว' };
+
+// Strips that scroll sideways on a phone: keep the chosen item in view, and fade the edge while more is hidden there
+function centerIn(box, el) {
+    if (box && el && box.scrollWidth > box.clientWidth) box.scrollLeft = el.offsetLeft - (box.clientWidth - el.offsetWidth) / 2;
+    edgeFade(box);
+}
+function edgeFade(box) {
+    if (box) box.classList.toggle('fade-right', box.scrollWidth - box.clientWidth - box.scrollLeft > 4);
+}
+['#tabs', '#wl'].forEach(id => { const box = $(id); box.addEventListener('scroll', () => edgeFade(box), { passive: true }); window.addEventListener('resize', () => edgeFade(box)); });
+
 function head() {
-    $('#h1').textContent = cur; $('#it').textContent = cur;
+    const title = TAB_TITLE[tab];
+    $('#h1').textContent = title || cur; $('#it').textContent = cur;
+    $('#h1').classList.toggle('font-mono', !title);
+    centerIn($('#wl'), $('#wl [aria-current]'));
     const sec = ((appData.watchlist && appData.watchlist.sectors) || {})[cur];
-    $('#h1-sub').textContent = (sec ? sec + ' · ' : '') + 'AI วิเคราะห์หุ้นสหรัฐ ทุกวันทำการ';
+    $('#h1-sub').textContent = (sec && !title ? sec + ' · ' : '') + 'AI วิเคราะห์หุ้นสหรัฐ ทุกวันทำการ';
     const meta = appData.analysis ? appData.analysis.meta : null;
     const f = $('#fresh');
 
@@ -156,7 +177,8 @@ function head() {
     }
 
     const a = Math.floor((Date.now() - new Date(meta.asof)) / 864e5);
-    f.textContent = 'ข้อมูล ณ ' + meta.asof;
+    f.textContent = `ข้อมูล ${thaiDay(meta.asof)}`;
+    f.title = `ราคาปิดวันที่ ${thaiDate(meta.asof)}`;
     let bs = 'text-emerald-400 border-emerald-500/30 bg-emerald-500/10';
     if (a > 3) bs = 'text-red-400 border-red-500/30 bg-red-500/10'; else if (a > 1) bs = 'text-amber-400 border-amber-500/30 bg-amber-500/10';
 
@@ -171,6 +193,8 @@ function setTab(t) {
     try { localStorage.setItem('pt_tab', t); } catch (e) {}
     $$('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.t === t));
     $$('.pn').forEach(p => { const on = p.id === 'p-' + t; p.classList.toggle('hidden', !on); p.classList.toggle('flex', on); });
+    centerIn($('#tabs'), $('#tabs [aria-selected=true]'));
+    head();
     loadTab();
     if (t === 'overview') renderOverview();
     if (t === 'review') renderReview();

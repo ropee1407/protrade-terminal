@@ -37,9 +37,62 @@ function forwardLeader() {
              desc: best ? ((fw.plans || {})[best[0]] || {}).desc : '' };
 }
 
+// v4.83: green only when the AI also beats a coin flip; above "always up" but under half is amber
+const dirTone = d => !isNum(d.ai) || !isNum(d.bull) ? 'neutral' : d.ai < d.bull ? 'bad' : d.ai > 0.5 ? 'good' : 'warn';
+
 function aiBook() {
     const ai = appData.portfolio && appData.portfolio.live && appData.portfolio.live.ai;
     return ai && isNum(ai.total_return_pct) ? ai : null;
+}
+
+const thaiDay = iso => thaiDate(iso).split(' ').slice(0, 2).join(' ');
+const nextDay = iso => new Date(Date.parse(`${iso}T00:00:00Z`) + 864e5).toISOString().slice(0, 10);
+
+// v4.83: the two things a daily visitor asks first. Which calls came due in the newest round, and when is the next one?
+function latestRound(hist) {
+    const done = (hist || []).filter(r => ['hit', 'miss'].includes(r.outcome) && r.outcome_date && isNum(r.outcome_close) && isNum(r.entry_close));
+    if (!done.length) return null;
+    const date = done.reduce((m, r) => r.outcome_date > m ? r.outcome_date : m, ''), rows = done.filter(r => r.outcome_date === date);
+    const dir = rows.filter(r => r.bias === 'bull' || r.bias === 'bear'), neu = rows.filter(r => r.bias === 'neutral'), rg = rangeCoverage(rows);
+    return { date, from: [...new Set(rows.map(r => r.date))].sort(), n: rows.length, dirN: dir.length, dirHit: dir.filter(r => r.outcome === 'hit').length,
+        dir: dir.map(r => ({ t: r.ticker, bias: r.bias, ok: r.outcome === 'hit', move: (r.outcome_close / r.entry_close - 1) * 100 })),
+        neuN: neu.length, neuIn: neu.filter(r => r.outcome === 'hit').length, rangeN: rg.n, rangeIn: rg.inside };
+}
+function nextRound(hist, asof) {
+    const open = (hist || []).filter(r => !r.outcome && r.target_date && asof && r.target_date > asof);
+    if (!open.length) return null;
+    const target = open.reduce((m, r) => r.target_date < m ? r.target_date : m, open[0].target_date), rows = open.filter(r => r.target_date === target);
+    return { target, from: [...new Set(rows.map(r => r.date))].sort(), n: rows.length };
+}
+
+// The 3-day range of one stock with everything that changes it: a report inside the window, Christmas week, a fund
+function range3d(t, data) {
+    const em = (data.events || {}).earnings_moves || {}, inE = !!data.earnings_in_window, inR = inE && !data.report_after_window;  // inR: the news reaches the price inside the 3 days
+    const move = inE && em.n >= EARN_MIN_N && isNum(em.avg_abs_move_pct) ? em.avg_abs_move_pct : null;
+    const xmas = quietWeek(((appData.analysis || {}).meta || {}).asof), narrow = xmas && !inR && !isFund(t);  // v4.73
+    return { inE, inR, move, xmas, narrow, g: expRange(data.close, data.atr14, inR ? { move } : null, narrow) };
+}
+
+// v4.83: one card per stock the AI takes a side on, strongest lean first
+const CALLS_SHOWN = 6;
+function callCards(T) {
+    const lean = d => isNum(d.prob_up_ai) && isNum(d.prob_up_base) ? (d.prob_up_ai - d.prob_up_base) * (d.bias === 'bear' ? -1 : 1) : -99;
+    const calls = Object.keys(T).filter(t => T[t] && (T[t].bias === 'bull' || T[t].bias === 'bear')).sort((a, b) => lean(T[b]) - lean(T[a]));
+    if (!calls.length) return '';
+    const cards = calls.slice(0, CALLS_SHOWN).map(t => {
+        const d = T[t], up = d.bias === 'bull', g = range3d(t, d).g, inv = (d.levels || {}).invalidation;
+        const row = (l, v) => `<div class="flex justify-between gap-3"><span class="text-slate-400">${l}</span><span class="text-slate-200 font-mono text-right">${v}</span></div>`;
+        return `<button type="button" data-call="${esc(t)}" class="kpi w-full text-left hover:border-blue-500 transition-colors">
+            <div class="flex items-baseline justify-between gap-2 mb-2"><span class="text-lg font-bold font-mono text-white">${esc(t)}</span><span class="text-sm font-bold ${up ? 'text-emerald-400' : 'text-red-400'}">${up ? 'มองขึ้น' : 'มองลง'}</span></div>
+            <div class="space-y-1 text-xs">${row('ราคาปิด', num(d.close))}
+            ${isNum(d.prob_up_ai) ? row('AI ให้โอกาสขึ้น', `${d.prob_up_ai}%${isNum(d.prob_up_base) ? ` <span class="text-slate-400">(ปกติ ${Math.round(d.prob_up_base)}%)</span>` : ''}`) : ''}
+            ${isNum(d.confidence_calibrated) ? row('มั่นใจระดับนี้เคยถูก', `${d.confidence_calibrated}%`) : ''}
+            ${g ? row('ช่วงราคาใน 3 วัน', `${num(g[0])} – ${num(g[1])}`) : ''}
+            ${isNum(inv) ? row('จุดยอมแพ้', num(inv)) : ''}</div></button>`;
+    }).join('');
+    return `<div class="mt-5" id="today-calls"><h3 class="text-sm font-bold text-white mb-2">ตัวที่ AI เลือกทิศ</h3>
+        <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">${cards}</div>
+        <p class="text-xs text-slate-400 mt-2">${calls.length > CALLS_SHOWN ? `อีก ${calls.length - CALLS_SHOWN} ตัวอยู่ในตารางด้านล่าง · ` : ''}มุมมอง 3 วันทำการ แตะเพื่อดูเหตุผล · โอกาสขึ้นที่ AI ให้ยังไม่พิสูจน์ว่าแม่นกว่าค่าปกติ · ใช้ศึกษา ไม่ใช่คำแนะนำซื้อขาย</p></div>`;
 }
 
 function dailyBrief() {
@@ -56,7 +109,8 @@ function dailyBrief() {
     if (!tot) { mood = 'ยังไม่มีผลวิเคราะห์รอบล่าสุด'; tone = 'neutral'; }
     else if (bull > bear && bull * 3 >= tot) { mood = `AI มองบวก ${bull} จาก ${tot} ตัว`; tone = 'good'; }
     else if (bear > bull && bear * 3 >= tot) { mood = `AI ระวังขาลง ${bear} จาก ${tot} ตัว`; tone = 'bad'; }
-    else { mood = `AI ยังไม่มีมุมมองชัด: เป็นกลาง ${neu} จาก ${tot} ตัว`; tone = 'warn'; }
+    else if (!bull && !bear) { mood = `AI ยืนดูทั้ง ${tot} ตัว`; tone = 'warn'; }
+    else { mood = `AI ${[bull ? `มองขึ้น ${bull} ตัว` : '', bear ? `มองลง ${bear} ตัว` : ''].filter(Boolean).join(' ')} ยืนดู ${neu} ตัว`; tone = 'warn'; }
     const why = spy.regime === 'down'
         ? 'SPY อยู่ในเทรนด์ขาลง สถิติ 15 ปีชี้ว่าการเดาทิศในช่วงแบบนี้ไม่คุ้ม ระบบจึงเลือกยืนดูมากกว่าเดา'
         : spy.regime === 'up' ? 'SPY อยู่ในเทรนด์ขาขึ้น ซึ่งระยะยาวเป็นช่วงที่ทายขึ้นได้ผลดีกว่า'
@@ -69,7 +123,7 @@ function dailyBrief() {
         kpiTile('หุ้นที่ปิดบวก', withRet.length ? `${up}/${withRet.length}` : '—', 'ในรายการที่ติดตาม',
             withRet.length ? (up * 2 >= withRet.length ? 'good' : 'bad') : 'neutral'),
         kpiTile('AI ทายทิศถูก', pctTxt(d.ai), d.n ? `ทายขึ้นทุกตัว ${pctTxt(d.bull)} · ${d.n} ครั้ง` : 'ยังไม่มีผลครบกำหนด',
-            isNum(d.ai) && isNum(d.bull) ? (d.ai >= d.bull ? 'good' : 'bad') : 'neutral',
+            dirTone(d),
             'นับเฉพาะ call ที่ทาย bull/bear และครบกำหนดแล้ว เทียบกับการทายว่าขึ้นทุกตัว'),
         kpiTile('พอร์ตจำลอง AI', book ? sgn(book.total_return_pct) : '—', book ? `SPY ช่วงเดียวกัน ${sgn(book.benchmark_return_pct)}` : 'รอข้อมูล',
             book ? (book.total_return_pct >= book.benchmark_return_pct ? 'good' : 'bad') : 'neutral',
@@ -78,15 +132,17 @@ function dailyBrief() {
 
     const earnSoon = all.filter(r => isNum(r.earn) && r.earn <= 10).sort((a, b) => a.earn - b.earn);
     const [vTxt, vTone] = edgeVerdict(tr.unc.edge);
-    const fl = forwardLeader();
-    const flTxt = !fl ? 'เริ่มบันทึกหลังบอทรันรอบถัดไป'
-        : fl.days < 20 ? `เพิ่งเริ่ม ${fl.days} วันทำการ (${fl.plans} แผน) ผลช่วงสั้นยังเป็นดวง ต้องรอหลายเดือน`
-        : fl.key ? `นำอยู่: ${esc(fl.desc || fl.key)} (${sgn(fl.vs)} เทียบ SPY, ${fl.days} วัน)` : '—';
+    const lr = latestRound(appData.history), nx = nextRound(appData.history, meta.asof), days = a => a.map(thaiDay).join(', ');
+    const lrTxt = lr ? [
+        lr.dirN ? `ทายทิศถูก ${lr.dirHit} จาก ${lr.dirN} (${lr.dir.map(x => `<span class="${x.ok ? 'text-emerald-400' : 'text-red-400'}">${esc(x.t)} ${sgn(x.move, 1)}</span>`).join(', ')})` : 'ไม่มีตัวที่เลือกทิศ',
+        lr.neuN ? `ยืนดู ${lr.neuN} ตัว ราคาอยู่ในกรอบ ${lr.neuIn}` : '',
+        lr.rangeN ? `ช่วงราคา 3 วันถูก ${lr.rangeIn} จาก ${lr.rangeN}` : ''].filter(Boolean).join(' · ') : '';
     const li = (icon, cls, title, body) => `<li class="brief-item"><i class="ph-fill ${icon} ${cls}"></i><div><span class="text-slate-200 font-semibold">${title}</span> <span class="text-slate-400">${body}</span></div></li>`;
     const bullets = [
-        li('ph-calendar-star', 'text-amber-400', 'งบใน 10 วัน:', earnSoon.length ? earnSoon.map(r => `${esc(r.ticker)} (อีก ${r.earn} วัน)`).join(' · ') + ' ช่วงงบราคาแกว่งแรง ระบบลดความมั่นใจให้อัตโนมัติ' : 'ไม่มีหุ้นในรายการที่ประกาศงบเร็วๆ นี้'),
-        li('ph-target', TONE[vTone], 'ผลงาน AI:', vTxt),
-        li('ph-chart-bar', 'text-blue-400', 'ทดสอบกับอนาคตจริง:', flTxt),
+        lr ? li('ph-check-circle', 'text-emerald-400', `ผลที่เพิ่งออก (คำทาย ${days(lr.from)}):`, lrTxt) : '',
+        nx ? li('ph-calendar-star', 'text-blue-400', 'ผลรอบถัดไป:', `คำทาย ${days(nx.from)} (${nx.n} ตัว) ครบกำหนดหลังตลาดปิด ${thaiDay(nx.target)} น่าจะขึ้นเว็บช่วงเช้า ${thaiDay(nextDay(nx.target))} เวลาไทย`) : '',
+        li('ph-target', TONE[vTone], 'ผลงานรวม:', vTxt),
+        earnSoon.length ? li('ph-calendar-star', 'text-amber-400', 'งบใน 10 วัน:', earnSoon.map(r => `${esc(r.ticker)} (อีก ${r.earn} วัน)`).join(' · ') + ' ช่วงงบราคาแกว่งแรง ระบบลดความมั่นใจให้อัตโนมัติ') : '',
         (() => {
             const T = (appData.analysis && appData.analysis.tickers) || {};
             const g = Object.keys(T).filter(k => T[k] && T[k].guard);
@@ -96,11 +152,12 @@ function dailyBrief() {
     ].join('');
 
     return `<div class="card brief p-5 lg:p-6">
-        <div class="eyebrow">สรุปวันนี้ · ข้อมูลปิดตลาด ${thaiDate(meta.asof)}</div>
+        <div class="eyebrow">สรุปวันนี้ · ข้อมูลปิดตลาด ${thaiDate(meta.asof)}${/\+07:00$/.test(meta.generated_at || '') ? ` · อัปเดต ${thaiDay(meta.generated_at)} ${meta.generated_at.slice(11, 16)} น.` : ''}</div>
         <h2 class="text-xl lg:text-2xl font-bold mt-1 ${TONE[tone]}">${mood}</h2>
         <p class="text-sm text-slate-300 mt-1 max-w-3xl">${why}</p>
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-4">${tiles}</div>
-        <ul class="mt-4 space-y-2">${bullets}</ul>
+        ${callCards((appData.analysis && appData.analysis.tickers) || {})}
+        <ul class="mt-5 space-y-2">${bullets}</ul>
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-5">${tiles}</div>
     </div>`;
 }
 
@@ -112,8 +169,7 @@ function scoreBrief() {
     const [vTxt, vTone] = edgeVerdict(tr.unc.edge);
     const book = aiBook(), fl = forwardLeader();
     const tiles = [
-        kpiTile('AI ทายทิศถูก', pctTxt(d.ai), d.aiCi ? `95%: ${pctTxt(d.aiCi[0])}–${pctTxt(d.aiCi[1])} · ${d.n} ครั้ง` : 'ยังไม่มีผล',
-            isNum(d.ai) && isNum(d.bull) ? (d.ai >= d.bull ? 'good' : 'bad') : 'neutral'),
+        kpiTile('AI ทายทิศถูก', pctTxt(d.ai), d.aiCi ? `95%: ${pctTxt(d.aiCi[0])}–${pctTxt(d.aiCi[1])} · ${d.n} ครั้ง` : 'ยังไม่มีผล', dirTone(d)),
         kpiTile('ถ้าทายขึ้นทุกตัว', pctTxt(d.bull), 'ตัวเทียบพื้นฐาน', 'neutral', 'ถ้า AI ไม่ชนะตัวเลขนี้ แปลว่ายังไม่ได้เพิ่มคุณค่า'),
         kpiTile('AI เกิน SPY ต่อ call', ex ? sgn(ex.mean) : '—', ex && ex.ci ? `95%: ${sgn(ex.ci[0])} ถึง ${sgn(ex.ci[1])}` : 'ข้อมูลยังไม่พอ',
             ex && ex.verdict === 'positive' ? 'good' : ex && ex.verdict === 'negative' ? 'bad' : 'warn'),
@@ -170,7 +226,7 @@ function insightBrief(data, f, tt) {
     const tiles = [
         kpiTile('ราคาปิด', num(data.close), `วันนี้ ${sgn(data.pct_change)} · 20 วัน ${sgn(f.ret_20d)}`,
             isNum(data.pct_change) ? (data.pct_change >= 0 ? 'good' : 'bad') : 'neutral'),
-        data.bias === 'neutral' ? kpiTile('ความมั่นใจของ AI', 'กลาง', 'AI ไม่ฟันธงทิศ ดูช่วงราคา 3 วันด้านล่างแทน', 'neutral',
+        data.bias === 'neutral' ? kpiTile('ความมั่นใจของ AI', 'ยืนดู', 'AI ไม่ฟันธงทิศ ดูช่วงราคา 3 วันด้านล่างแทน', 'neutral',
             `AI ให้คะแนนมุมมองนี้ ${data.confidence || 0}% แต่ตัวเลขของมุมมองเป็นกลางไม่ใช่โอกาสถูก จึงไม่แสดง`)
         : kpiTile('ความมั่นใจของ AI', `${data.confidence || 0}%`,
             capped ? `AI ให้ ${data.confidence_raw}% แต่ระบบจำกัดตามผลงานจริง`
@@ -208,7 +264,7 @@ function insightBrief(data, f, tt) {
     return `<div class="card brief p-5 lg:p-6">
         <div class="eyebrow">สรุป ${esc(cur)}${sec ? ` · ${esc(sec)}` : ''} · ข้อมูลปิดตลาด ${thaiDate(meta.asof)}</div>
         <h2 class="text-xl lg:text-2xl font-bold mt-1 ${TONE[tone]}">${head}</h2>
-        ${first ? `<p class="text-sm text-slate-300 mt-1 max-w-4xl">${formatArg(esc(first))}</p>` : ''}
+        ${first ? `<p class="text-sm text-slate-300 mt-1 max-w-4xl">${formatArg(esc(plainTerms(first)))}</p>` : ''}
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-4">${tiles}</div>
         <div class="flex flex-wrap gap-2 mt-4">${pills}</div>
         ${data.guard === 'bear_vs_base_rate' ? `<p class="text-xs text-sky-300 mt-3"><i class="ph-fill ph-shield-check mr-1"></i>AI เสนอขาลง แต่ระบบปรับเป็นยืนดู: สถิติ 15 ปีของหุ้นในสภาพนี้ขึ้นใน 3 วันเกินครึ่ง และ call ขาลงที่ผ่านมาขาดทุนรวม เหตุผลด้านลบของ AI ยังแสดงด้านล่างให้อ่านเป็นความเสี่ยง</p>` : ''}
@@ -219,8 +275,7 @@ function insightBrief(data, f, tt) {
 function priceLevels(data) {
     const L = data.levels || {}, c = data.close, s = L.support, r = L.resistance, inv = L.invalidation;
     const away = v => isNum(v) && isNum(c) && c ? `ห่างจากราคาปิด ${sgn((v / c - 1) * 100, 1)}` : '';
-    const em = (data.events || {}).earnings_moves || {}, inE = !!data.earnings_in_window, inR = inE && !data.report_after_window;  // inR: the news reaches the price inside the 3 days
-    const move = inE && em.n >= EARN_MIN_N && isNum(em.avg_abs_move_pct) ? em.avg_abs_move_pct : null;
+    const { inE, inR, move, xmas, narrow, g } = range3d(cur, data);
     // v4.70: rounded to 5%, because that is how exact the formula proved to be
     const chance = (kind, v) => { const p = touchChance(kind, c, v, data.atr14, inE ? { move } : null, isFund(cur));
         return p === null ? '' : `<div class="kpi-sub !text-slate-200">โอกาสไปถึงใน 3 วัน ${p < 0.05 ? 'ไม่ถึง 5%' : `ราว ${Math.round(p * 20) * 5}%`}</div>`; };
@@ -234,8 +289,7 @@ function priceLevels(data) {
             <div class="flex justify-between text-xs font-mono mt-2"><span class="text-emerald-400">แนวรับ ${num(s)}</span><span class="text-slate-200">ราคาปิดอยู่ ${pos.toFixed(0)}% ของกรอบ</span><span class="text-red-400">แนวต้าน ${num(r)}</span></div></div>`;
     }
     // v4.68: the 80% range of the close 3 trading days out, with how often it really held
-    const xmas = quietWeek(((appData.analysis || {}).meta || {}).asof), narrow = xmas && !inR && !isFund(cur);  // v4.73
-    const g = expRange(c, data.atr14, inR ? { move } : null, narrow), live = rangeCoverage(appData.history);
+    const live = rangeCoverage(appData.history);
     const range = g ? `<div class="kpi mb-5" id="range-3d">
             <div class="kpi-label">อีก 3 วันทำการ ราคาปิดน่าจะอยู่ในช่วง</div>
             <div class="kpi-value text-white">${num(g[0])} – ${num(g[1])}</div>
@@ -583,12 +637,11 @@ function weekRecapCard() {
     const meta = appData.analysis && appData.analysis.meta;
     const w = meta && weekRecap(appData.history, appData.prices, meta.asof);
     if (!w) return '';
-    const TH = { bull: 'ขึ้น', bear: 'ลง', neutral: 'กลาง' };
     const mv = m => `${esc(m.t)} ${sgn(m.r)}`;
     const up = w.movers.filter(m => m.r > 0).slice(0, 3), dn = w.movers.filter(m => m.r < 0).slice(-3).reverse();
     const rate = w.n ? w.hits / w.n : null;
-    const split = ['bull', 'bear', 'neutral'].filter(k => w[k].n).map(k => `${TH[k]} ${w[k].hits}/${w[k].n}`).join(' · ');
-    const call = r => `${esc(r.ticker)} ทาย${TH[r.bias]} (${thaiDate(r.date)}) ราคาไป ${sgn(r.ret_pct)} ${r.outcome === 'hit' ? 'ถูก' : 'พลาด'}`;
+    const split = ['bull', 'bear', 'neutral'].filter(k => w[k].n).map(k => `${BIAS_TH[k]} ${w[k].hits}/${w[k].n}`).join(' · ');
+    const call = r => `${esc(r.ticker)} ทาย${BIAS_TH[r.bias]} (${thaiDate(r.date)}) ราคาไป ${sgn(r.ret_pct)} ${r.outcome === 'hit' ? 'ถูก' : 'พลาด'}`;
     const tiles = [
         kpiTile('SPY 5 วันทำการ', sgn(w.spy), `${thaiDate(w.from)} ถึง ${thaiDate(w.to)}`, isNum(w.spy) ? (w.spy >= 0 ? 'good' : 'bad') : 'neutral'),
         kpiTile('AI ทายถูก (ครบกำหนดในช่วงนี้)', w.n ? `${w.hits}/${w.n}` : '—', w.n ? `${pctTxt(rate)}${split ? ` · ${split}` : ''}` : 'ยังไม่มี call ครบกำหนด',
@@ -742,7 +795,7 @@ function renderDrawdown() {
 
 // v4.43: which tickers changed view since the previous run (yesterday.call is like 'bear 3d').
 function biasFlips(T) {
-    const TH = { bull: 'ขึ้น', bear: 'ลง', neutral: 'กลาง' }, groups = {};
+    const TH = BIAS_TH, groups = {};
     Object.keys(T || {}).forEach(k => {
         const now = T[k] && T[k].bias, y = T[k] && T[k].yesterday && T[k].yesterday.call;
         const was = typeof y === 'string' ? y.split(/\s+/)[0] : null;

@@ -5,7 +5,7 @@
 const BI = { bull: ['ขาขึ้น (Bullish)', 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30'], bear: ['ขาลง (Bearish)', 'text-red-400 bg-red-500/10 border-red-500/30'], neutral: ['ไซด์เวย์ (Sideway)', 'text-amber-400 bg-amber-500/10 border-amber-500/30'] };
 const formatArg = (txt) => txt.replace(/\(Bull\)/gi, '<span class="bg-emerald-900/40 text-emerald-400 px-1.5 py-0.5 rounded text-[10px] uppercase font-bold mr-1">Bull</span>')
     .replace(/\(Skeptic\)/gi, '<span class="bg-red-900/40 text-red-400 px-1.5 py-0.5 rounded text-[10px] uppercase font-bold mr-1">Skeptic</span>');
-const list = (t, a) => a && a.length ? `<h4 class="text-xs font-bold text-slate-400 mt-4 mb-2">${t}</h4><ul class="list-none text-sm space-y-2 text-slate-300">${a.map(x => `<li class="flex items-start"><i class="ph-fill ph-caret-right text-slate-500 mt-1 mr-1.5 shrink-0"></i> <span>${formatArg(esc(x))}</span></li>`).join('')}</ul>` : '';
+const list = (t, a) => a && a.length ? `<h4 class="text-xs font-bold text-slate-400 mt-4 mb-2">${t}</h4><ul class="list-none text-sm space-y-2 text-slate-300">${a.map(x => `<li class="flex items-start"><i class="ph-fill ph-caret-right text-slate-500 mt-1 mr-1.5 shrink-0"></i> <span>${formatArg(esc(plainTerms(x)))}</span></li>`).join('')}</ul>` : '';
 
 // ---------- Analytics helpers (mirror scripts/quant_features.py) ----------
 const isNum = v => typeof v === 'number' && isFinite(v);
@@ -49,7 +49,7 @@ function neutralChance(hist) {
 }
 // v4.72: a neutral call names no direction, so its confidence is not the chance of anything (it said 57% on average, 36% came
 // true, and higher numbers were not right more often). Lists show the word instead of a percentage.
-const confTag = (bias, conf) => bias === 'neutral' ? 'กลาง' : conf ? `${conf}%` : '';
+const confTag = (bias, conf) => bias === 'neutral' ? 'ยืนดู' : conf ? `${conf}%` : '';
 
 // earn: null, or { move } when a report is inside the 3 days (move = average % move on past reports, null if unknown)
 // quiet: a single stock in Christmas week; a report ahead wins over it
@@ -143,7 +143,8 @@ const BIAS_CHIP = {
     bear: 'text-red-400 bg-red-500/10 border-red-500/30',
     neutral: 'text-amber-400 bg-amber-500/10 border-amber-500/30'
 };
-const chip = (bias, extra = '') => bias ? `<span class="inline-block px-1.5 py-0.5 rounded border text-[10px] font-bold uppercase ${BIAS_CHIP[bias] || 'text-slate-400 border-slate-700'}">${esc(bias)}${extra}</span>` : '<span class="text-slate-500">—</span>';
+const BIAS_TH = { bull: 'ขึ้น', bear: 'ลง', neutral: 'ยืนดู' };  // v4.83: one word for each view on every page
+const chip = (bias, extra = '') => bias ? `<span class="inline-block px-1.5 py-0.5 rounded border text-[10px] font-bold uppercase ${BIAS_CHIP[bias] || 'text-slate-400 border-slate-700'}">${esc(BIAS_TH[bias] || bias)}${extra}</span>` : '<span class="text-slate-500">—</span>';
 const REGIME = { up: ['ขาขึ้น', 'text-emerald-400'], down: ['ขาลง', 'text-red-400'], mixed: ['ผสม', 'text-amber-400'], unknown: ['—', 'text-slate-500'] };
 
 function priceDays() { return Object.keys(appData.prices || {}).sort(); }

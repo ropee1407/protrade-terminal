@@ -63,7 +63,7 @@ function renderScreener() {
         const tr = SCR_TREND[r.trend] || SCR_TREND.unknown, ru = SCR_RULE[r.rule] || SCR_RULE.neutral;
         const pick = (R.picks || []).includes(r.s);
         const ai = ((appData.analysis && appData.analysis.tickers) || {})[r.s];
-        const aiChip = ai && ai.bias ? `<button data-go="${esc(r.s)}" class="ml-1 text-[10px] px-1.5 rounded border ${({ bull: 'border-emerald-500/40 text-emerald-300', bear: 'border-red-500/40 text-red-300' })[ai.bias] || 'border-slate-600 text-slate-300'}" title="ดูบทวิเคราะห์ AI">AI ${({ bull: 'ขึ้น', bear: 'ลง' })[ai.bias] || 'กลาง'}</button>` : '';
+        const aiChip = ai && ai.bias ? `<button data-go="${esc(r.s)}" class="ml-1 text-[10px] px-1.5 rounded border ${({ bull: 'border-emerald-500/40 text-emerald-300', bear: 'border-red-500/40 text-red-300' })[ai.bias] || 'border-slate-600 text-slate-300'}" title="ดูบทวิเคราะห์ AI">AI ${({ bull: 'ขึ้น', bear: 'ลง' })[ai.bias] || 'ยืนดู'}</button>` : '';
         return `<tr class="border-t border-slate-800 hover:bg-slate-800/40">
             <td class="px-2 py-1.5 sticky left-0 bg-slate-900 z-10"><div class="flex items-center gap-1.5"><span class="font-mono font-bold text-slate-100">${esc(r.s)}</span>${r.w ? '<i class="ph-fill ph-target text-blue-400" title="อยู่ในรายชื่อที่ AI วิเคราะห์"></i>' : ''}${pick ? '<i class="ph-fill ph-check-circle text-emerald-400" title="กฎโมเมนตัมเลือกวันนี้"></i>' : ''}${aiChip}</div>
                 <div class="text-[11px] text-slate-400 max-w-[11rem] truncate font-sans">${esc(r.name || '')} · ${esc(SECTOR_TH[r.sector] || r.sector || '')}</div></td>
