@@ -195,8 +195,10 @@ function plainTerms(text) {
         .replace(/\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+(?:\.[a-z0-9_]+)*/g, w => { const th = TERMS[w] || TERMS[w.split('.').pop()]; return th ? M + th : w; })
         .replace(/(วอลุ่มเทียบปกติ)([\s:=]+)(\d+(?:\.\d+)?)(?![\d%]|\.\d|\s*(?:x\b|เท่า|%))/g, unit(' เท่า'))
         .replace(/\bSMA\s?(\d+)\b/g, `${M}เส้น $1 วัน`).replace(/\bRSI14\b/g, 'RSI')
+        .replace(/\b(bull|bear) (miss|hit)\b/g, (m, b, r) => `${M}ทาย${b === 'bull' ? 'ขึ้น' : 'ลง'}${r === 'hit' ? 'ถูก' : 'พลาด'}`)
+        .replace(/\b(up|down)trend\b/gi, (m, d) => M + BIAS_WORD[d.toLowerCase()])
         .replace(/(^|[^\w\-/])(bull|bear|neutral|mixed)(?![\w\-/]| [a-z(])/g, (m, pre, v) => `${pre}${M}${BIAS_WORD[v]}`)
-        .replace(/ฐานสถิติ\s*\u0001ฐานสถิติ/g, 'ฐานสถิติ').replace(/([\u0E00-\u0E7F]) \u0001/g, '$1').replace(/[\u0001\u0002]/g, '');  // Thai runs on without a space before the swapped word
+        .replace(/ฐานสถิติ\s*\u0001ฐานสถิติ/g, 'ฐานสถิติ').replace(/จุด\s*\u0001จุดยอมแพ้/g, 'จุดยอมแพ้').replace(/([\u0E00-\u0E7F]) \u0001/g, '$1').replace(/[\u0001\u0002]/g, '');  // Thai runs on without a space before the swapped word
 }
 
 function parseMdSafe(md) {
@@ -304,9 +306,24 @@ function partsBehind(meta) {
     return failed.length ? `รอบล่าสุดสำเร็จ แต่บางขั้นตอนล้มเหลว: ${failed.join('; ')}` : '';
 }
 
+// v4.84: which pieces of evidence tested in scripts/evidence_study.py a bull call's reasons cite (data/evidence.json).
+// The words must be in the text and the piece must be true of the stock. Same rule as quant_features.cited_evidence().
+function citedEvidence(d) {
+    const E = appData.evidence;
+    if (!E || !Array.isArray(E.items) || !d || d.bias !== 'bull') return [];
+    const text = (d.reasons || []).join(' ');
+    const holds = need => {
+        if (!need) return true;
+        const v = need[0].split('.').reduce((o, k) => (o || {})[k], d);
+        if (need[1] === 'is') return v === need[2];
+        return typeof v === 'number' && (need[1] === 'over' ? v > need[2] : v >= need[2] && v <= need[3]);
+    };
+    return E.items.filter(i => new RegExp(i.match, 'i').test(text) && holds(i.need));
+}
+
 async function loadData() {
     try {
-        const [analysis, watchlist, heartbeat, lessons, calendar, portfolio, research, valuation, valueBacktest, forward, screener] = await Promise.all([
+        const [analysis, watchlist, heartbeat, lessons, calendar, portfolio, research, valuation, valueBacktest, forward, screener, evidence] = await Promise.all([
             fetchJsonSafe('data/analysis.json', true),
             fetchJsonSafe('data/watchlist.json', false),
             fetchJsonSafe('data/heartbeat.json', false),
@@ -317,8 +334,10 @@ async function loadData() {
             fetchJsonSafe('data/valuation.json', false),
             fetchJsonSafe('data/value_backtest.json', false),
             fetchJsonSafe('data/forward_test.json', false),
-            fetchJsonSafe('data/screener.json', false)
+            fetchJsonSafe('data/screener.json', false),
+            fetchJsonSafe('data/evidence.json', false)
         ]);
+        appData.evidence = evidence;
         appData.forward = forward;
         appData.screener = screener;
         appData.research = research;
@@ -341,7 +360,8 @@ async function loadData() {
             const first = histMonths[0];
             priceMonths = (idx.prices || []).filter(m => m >= first || m === (idx.prices || []).filter(x => x < first).slice(-1)[0]);
             // at least 4 months of closes so SMA50 / trend can be derived for any ticker
-            getRecentMonths(4).forEach(m => { if (!priceMonths.includes(m)) priceMonths.push(m); });
+            // (v4.84: the last 4 months that exist; counting from today asked for a file the new month does not have yet)
+            (idx.prices || getRecentMonths(4)).slice(-4).forEach(m => { if (!priceMonths.includes(m)) priceMonths.push(m); });
         }
         const histResults = await Promise.all(histMonths.map(m => fetchJsonSafe(`data/history/history_${m}.json`, false)));
         const priceResults = await Promise.all(priceMonths.sort().map(m => fetchJsonSafe(`data/prices/prices_${m}.json`, false)));

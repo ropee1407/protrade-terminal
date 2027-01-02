@@ -231,7 +231,8 @@ try {
             ['dir_rate 0.111, dir_rate 69.2%, p_up_3d อยู่ที่ 0.553 และ 0.523', 'อัตราทายทิศถูก 11.1%, อัตราทายทิศถูก 69.2%, โอกาสขึ้นใน 3 วัน อยู่ที่ 55.3% และ 52.3%'],
             ['vol_ratio_20d 0.64 SMA20 (659.24) RSI14 54.5', 'วอลุ่มเทียบปกติ 0.64 เท่า เส้น 20 วัน (659.24) RSI 54.5'],
             ['state_base_rate (below200/mid) above_sma200: false', 'ฐานสถิติ 15 ปี (ใต้เส้น 200 วัน, RSI กลาง) อยู่ใต้เส้น 200 วัน'],
-            ['ทาย bear ตามฐานสถิติ state_base ไม่ใช่ always-bull (Bull)', 'ทายขาลง ตามฐานสถิติ 15 ปี ไม่ใช่ always-bull (Bull)'], ['open_book.beta_net_pct 0.1% new_name_x 5', 'น้ำหนักสุทธิตามตลาด 0.1% new_name_x 5'], ['<b>', '<b>'], [null, '']];
+            ['ทาย bear ตามฐานสถิติ state_base ไม่ใช่ always-bull (Bull)', 'ทายขาลง ตามฐานสถิติ 15 ปี ไม่ใช่ always-bull (Bull)'], ['open_book.beta_net_pct 0.1% new_name_x 5', 'น้ำหนักสุทธิตามตลาด 0.1% new_name_x 5'], ['<b>', '<b>'], [null, ''],
+            ['มีจุด bull_invalidation ที่ 330.72 รวมถึง bull miss 2 ครั้ง สัญญาณ uptrend ใน WDC', 'มีจุดยอมแพ้ฝั่งขึ้น ที่ 330.72 รวมถึงทายขึ้นพลาด 2 ครั้ง สัญญาณขาขึ้น ใน WDC']];
           pt.forEach(([a, b]) => { if (plainTerms(a) !== b) out.push('plainTerms ' + plainTerms(a)); }); }
         { const h = (ticker, date, bias, outcome, close, extra) => ({ ticker, date, bias, outcome, horizon: '3d', entry_close: 100, atr14: 2, outcome_close: close, outcome_date: outcome ? '2026-10-09' : null, target_date: '2026-10-09', ...extra });
           const H = [h('A', '2026-10-06', 'bull', 'hit', 102), h('B', '2026-10-06', 'bear', 'miss', 110), h('C', '2026-10-06', 'neutral', 'hit', 100), h('D', '2026-10-06', 'neutral', 'miss', 103),
@@ -245,6 +246,13 @@ try {
           if (c) { const t = c.dataset.call; c.click(); if (tab !== 'insight' || cur !== t || $('#h1').textContent !== t) out.push('call card click'); }
           setTab('score'); if ($('#h1').textContent !== 'ผลงาน AI') out.push('tab title');
           $('#wl button').click(); if (tab !== 'insight' || $('#h1').textContent !== cur) out.push('openStock'); }
+        { const r = { bias: 'bull', rsi14: 52.7, reasons: ['rules_backtest_3d: dir_rate 68.6%', 'rs_20d_vs_spy +9.16% ยืนเหนือ SMA20 (336.43) และ SMA50 (325.37) macd_hist_atr +0.06 ต่ำกว่า SMA200'],
+            features: { trend_regime: 'up', above_sma200: false, rs_20d_vs_spy: 9.16, macd_hist_atr: 0.06 } };
+          const got = x => citedEvidence(x).map(i => i.id).join();
+          if (got(r) !== 'trend_up,rs20,macd,own_record' || got({ ...r, bias: 'neutral' }) !== '' || got({ bias: 'bull' }) !== '') out.push('citedEvidence ' + got(r));
+          const h = evidenceCheck(r);
+          if (!/จาก 4 ข้อที่ AI อ้าง/.test(h) || (h.match(/<li/g) || []).length !== 4 || evidenceCheck({ bias: 'bull', reasons: ['x'] }) !== '') out.push('evidenceCheck');
+          if ((evidenceTable().match(/<tr/g) || []).length !== appData.evidence.items.length + 1) out.push('evidenceTable'); }
         if (!/>ขึ้น 60%</.test(chip('bull', ' 60%')) || !/>ยืนดู</.test(chip('neutral')) || !/—/.test(chip(null))) out.push('chip');
         if ([[0.48, 0.4], [0.55, 0.4], [0.3, 0.4], [null, 0.4]].map(([ai, bull]) => dirTone({ ai, bull })).join() !== 'warn,good,bad,neutral') out.push('dirTone');
         const fl = biasFlips({ A: { bias: 'neutral', yesterday: { call: 'bear 3d' } }, B: { bias: 'neutral', yesterday: { call: 'bear 3d' } }, C: { bias: 'bull', yesterday: { call: 'bull 3d' } }, D: { bias: 'bull' } });

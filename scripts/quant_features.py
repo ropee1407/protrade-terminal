@@ -10,6 +10,7 @@ ProTrade deterministic analytics (no network, no AI).
 """
 
 import math
+import re
 
 import numpy as np
 import pandas as pd
@@ -262,6 +263,29 @@ def quant_signal(features, rsi14):
     if rsi14 >= 65:
         return {"bias": "neutral", "rule": f"no trend, overbought: stand aside (RSI {rsi14:.0f})"}
     return {"bias": "neutral", "rule": f"no trend, RSI {rsi14:.0f} mid-range"}
+
+
+def _holds(need, rec):
+    """need: null, or [field path, "is"|"over"|"between", value(s)] checked against one ticker record."""
+    if not need:
+        return True
+    v = rec
+    for k in need[0].split("."):
+        v = (v or {}).get(k)
+    if need[1] == "is":
+        return v == need[2]
+    if not isinstance(v, (int, float)) or isinstance(v, bool):
+        return False
+    return v > need[2] if need[1] == "over" else need[2] <= v <= need[3]
+
+
+def cited_evidence(rec, items):
+    """v4.84: ids of the tested pieces of evidence (data/evidence.json) a bull call's reasons cite.
+    The words must be in the text and the piece must be true of the stock. Same rule as citedEvidence() in js/core.js."""
+    if (rec or {}).get("bias") != "bull":
+        return []
+    text = " ".join(str(x) for x in rec.get("reasons") or [])
+    return [i["id"] for i in items or [] if re.search(i["match"], text, re.I) and _holds(i.get("need"), rec)]
 
 
 def _rate(h, n):

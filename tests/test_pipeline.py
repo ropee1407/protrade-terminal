@@ -129,7 +129,9 @@ def sandbox(tmp_path, monkeypatch):
     rp.unusable_models.clear()
 
     holidays = json.load(open("data/watchlist.json", encoding="utf-8"))["holidays"]
-    asof = rp.get_expected_asof(holidays)
+    # the full NYSE calendar, like the pipeline: watchlist.json alone misses 2027-01-01, so these tests failed on that holiday
+    this_year = rp.datetime.now().year
+    asof = rp.get_expected_asof(rp.build_calendar([this_year - 1, this_year, this_year + 1], extra_holidays=holidays)["holidays"])
     # The copied data may already hold real calls for today's trading day (the bot ran); drop them so each
     # test sees only the calls its own run makes.
     for name in os.listdir("data/history"):

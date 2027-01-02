@@ -191,6 +191,7 @@ function renderInsight() {
                 <div>${list('<i class="ph-fill ph-check-circle text-emerald-500 mr-1"></i> เหตุผลที่สนับสนุน', data.reasons)}</div>
                 <div>${list('<i class="ph-fill ph-warning text-red-500 mr-1"></i> ความเสี่ยง / ข้อโต้แย้ง', data.risks)}</div>
             </div>
+            ${evidenceCheck(data)}
             ${data.catalyst ? `<div class="mt-5 p-3 rounded-lg border-l-2 border-blue-500 bg-blue-900/10 text-sm"><b class="text-blue-400">ตัวเร่งที่ต้องจับตา:</b> <span class="text-slate-300">${esc(plainTerms(data.catalyst))}</span></div>` : ''}
         </div>
         ${stats.length ? `<div class="card p-5 lg:p-6">

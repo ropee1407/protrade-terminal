@@ -49,7 +49,7 @@ from google.genai import types
 from quant_features import (compute_features, quant_signal, compute_track_record, confidence_cap, score_call,
                             calibrated_confidence, ticker_record, LONG_RUN, BEAR_CONF_CAP, BEAR_GUARD_CHECK, apply_bear_cap, bear_guard,
                             state_base_rate, vix_snapshot, ticker_recent, read_prob_up, base_prob_up,
-                            atr_share_1y, month_range)
+                            atr_share_1y, month_range, cited_evidence)
 from market_calendar import build_calendar
 from schedule_gate import expected_asof as gate_expected_asof, decide as gate_decide, next_attempt
 from events import fetch_events, earnings_reactions, usual_report_move, earnings_in_window, report_after_window, apply_event_cap, EARNINGS_CONF_CAP
@@ -65,8 +65,8 @@ from desk import (daily_returns as desk_returns, book as desk_book, concentratio
 ET = ZoneInfo("America/New_York")
 BKK = ZoneInfo("Asia/Bangkok")
 DATA_DIR = "data"
-PROMPT_VERSION = "v4.23"
-SYSTEM_VERSION = "v4.80.0-ReportTiming"
+PROMPT_VERSION = "v4.24"
+SYSTEM_VERSION = "v4.84.0-Evidence"
 # v4.71: the AI named the Santa rally as a catalyst for SPY, QQQ and VGT; neither idea held up when tested
 # (scripts/season_study.py; the pre-report drift was tried on 2,574 reports of 44 stocks, 2012-2020 vs 2021-2026)
 SEASON_RULE = (
@@ -81,6 +81,15 @@ PROB_RULE = (
     "ใช้เลขละเอียดได้ เช่น 53 ไม่ต้องปัดเป็น 50 หรือ 55 ระบบวัดความแม่นของเลขนี้เทียบกับฐานสถิติ "
     "prob_up ไม่ใช่ confidence และไม่ต้องเปลี่ยน bias ตามเลขนี้"
 )
+# v4.84 (scripts/evidence_study.py, tries #29 and #30): most bull calls cited these, and none of them tells the next 3 days.
+# WDC was called bull six times in two weeks, each time citing that the rules had been right 69% on it; such stocks are then right 50-54%.
+EVIDENCE_RULE = (
+    "หลักฐานราคาต่อไปนี้ทดสอบกับหุ้น 164 ตัว (2012-2026) แล้วไม่เพิ่มโอกาสขึ้นใน 3 วัน: trend_regime up, ราคาเหนือ SMA200, "
+    "rs_20d_vs_spy บวก, ret_20d หรือ ret_60d บวก, RSI14 45-65, macd_hist_atr บวก, ราคาใกล้แนวรับ "
+    "หุ้นที่มีหลักฐานเหล่านี้ขึ้นใน 3 วันราว 52-56% เท่ากับหุ้นทั่วไป (53-55%) ใช้บรรยายสภาพหุ้นได้ แต่มีหลายข้อพร้อมกันก็ไม่ได้ทำให้มั่นใจขึ้น "
+    "ถ้าเหตุผลของ bull มีแต่หลักฐานพวกนี้ ให้ confidence ไม่เกิน 55"
+)
+EVIDENCE_PATH = os.path.join(DATA_DIR, "evidence.json")
 PRICE_HISTORY_PERIOD = "2y"  # SMA200 + 52-week range, and ~1.7 years of rules backtest after warm-up
 
 TRACK_WINDOW_MONTHS = 12   # track record / confidence cap look back this far
@@ -1227,6 +1236,7 @@ def main():
     recent_by_ticker = {s: ticker_recent(all_hist, s, expected_asof) for s in valid_symbols}
     cap_note = f" — เพดาน confidence ตอนนี้คือ {conf_cap}" if conf_cap else ""
     batches = chunk_list(valid_symbols, MAX_MICRO_CALLS)
+    evidence_items = (load_json(EVIDENCE_PATH, None) or {}).get("items") or []
     print(f"\n[M4] Running Micro Phase ({len(batches)} Batches covering {len(valid_symbols)} valid tickers, sleep={SLEEP_SECONDS}s)...")
 
     for b_idx, batch_syms in enumerate(batches, start=1):
@@ -1260,7 +1270,6 @@ def main():
                     "ticker_track_record": ticker_record(track["by_ticker"].get(sym)),
                     "ticker_recent": recent_by_ticker.get(sym),
                     "events": events_by_ticker.get(sym),
-                    "rules_backtest_3d": (bt_summary or {}).get("by_ticker", {}).get(sym),
                     "beta_60d": (lambda b: round(b, 2) if b is not None else None)(desk_beta(desk_rets, sym)),
                     "moves_with": moves_with(desk_rets, sym, tickers_default),
                 }
@@ -1295,7 +1304,7 @@ def main():
    ให้พิจารณาหลายกรอบเวลา: trend_regime, ret_5d, ret_20d, ret_60d, rs_20d_vs_spy, dist_sma*_atr, above_sma200, bb_pctb, macd_hist_atr
    (ถ้า track_record.follows_last_day_move_rate สูง แปลว่าที่ผ่านมาคุณไล่ตามแท่งล่าสุดมากเกินไป)
 4. quant_signal คือ baseline แบบกฎตายตัว ถ้าคุณเลือก bias ต่างจาก quant_signal.bias ต้องมีเหตุผลข้อแรกใน reasons อธิบายว่าทำไม
-   rules_backtest_3d = ผลย้อนหลังของกฎนี้กับหุ้นตัวนั้น (dir_rate, avg_excess_pct เทียบ SPY) ถ้ากฎเคยได้ผลดีกับหุ้นตัวนี้ ให้น้ำหนักมากขึ้น ถ้าไม่ได้ผล อย่าพึ่งมัน
+   {EVIDENCE_RULE}
 5. confidence ต้องสะท้อนผลจริงใน track_record (รวม fair_vs_spy ที่วัดว่าชนะ SPY หรือไม่) และ ticker_track_record ไม่ใช่ความรู้สึก
    track_record.calibration = call ในอดีตที่ confidence ระดับนั้นทายทิศถูกจริงกี่ % (calibrated ปรับตามจำนวนวันแล้ว) ถ้าระดับสูงไม่ได้ถูกบ่อยกว่าระดับต่ำ อย่าให้ confidence สูง
    ticker_track_record ที่ too_small=true (n น้อยกว่า 20) ช่วงความเชื่อมั่น ci95 กว้างมาก ห้ามใช้เป็นเหตุผลเพิ่ม confidence หรืออ้างเป็นหลักฐานใน reasons
@@ -1314,7 +1323,7 @@ def main():
    events.earnings_moves = ราคาขยับวันแรกหลังงบ n ครั้งล่าสุด (avg_abs_move_pct) เทียบวันปกติ (typical_day_pct) ถ้างบอยู่ใน horizon ใช้ขนาดนี้ประเมินความเสี่ยงใน risks
 8. book_risk.open_book คือพอร์ตจำลองที่ยังเปิดอยู่ และ book_risk.attribution บอกว่าผลงานที่ผ่านมามาจากทิศตลาดหรือการเลือกหุ้น
    ถ้า open_book.beta_net_pct เกิน ±50 อยู่แล้ว call ทิศเดียวกันกับหุ้น beta_60d สูงคือการเพิ่มเดิมพันทิศตลาดเดิม
-   ต้องมีหลักฐานเฉพาะตัวหุ้น (เช่น rs_20d_vs_spy, ผลเกิน SPY ใน rules_backtest_3d) ไม่ใช่แค่ทิศตลาด ถ้าไม่มีให้ลด confidence หรือเลือก neutral
+   ต้องมีหลักฐานเฉพาะตัวหุ้น (เช่น งบหรือแนวทางที่เพิ่งประกาศใน events) ไม่ใช่แค่ทิศตลาดหรือแรงส่งของราคา ถ้าไม่มีให้ลด confidence หรือเลือก neutral
    tickers[SYM].moves_with = หุ้นที่เคลื่อนไหวแทบเหมือนกัน (correlation ≥ 0.8) ถ้าให้ทิศเดียวกันทั้งกลุ่ม ถือเป็นเดิมพันเดียว อย่านับเป็นหลักฐานซ้ำ
 9. มองจากภายนอกก่อน (outside view, Tetlock/Kahneman): เริ่มจาก track_record.base_rates ก่อนดูรายละเอียดหุ้น
    ระยะยาว 2012-2026 หุ้นขึ้นใน 3 วันราว 54% ETF ราว 58% และ call bear ของกฎทายถูกแค่ 43-47% แม้หุ้นอยู่ใต้ SMA200
@@ -1462,6 +1471,8 @@ def main():
                     "prob_up_ai": prob_ai,
                     "prob_up_base": prob_base,
                     "quant_bias": (m.get("quant") or {}).get("bias"),
+                    # v4.84: which tested evidence the reasons cite, so calls can be scored by what they stood on
+                    "cites": cited_evidence(final_tickers[sym], evidence_items),
                     "horizon": horizon,
                     "entry_close": close_px,
                     "invalidation": inv,

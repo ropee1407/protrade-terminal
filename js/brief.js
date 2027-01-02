@@ -75,6 +75,31 @@ function range3d(t, data) {
 
 // v4.83: one card per stock the AI takes a side on, strongest lean first
 const CALLS_SHOWN = 6;
+// v4.84: how much the reasons of a bull call are worth: each piece of evidence it cites, and how often stocks with it rose.
+function evidenceCheck(d) {
+    const cited = citedEvidence(d), E = appData.evidence;
+    if (!cited.length) return '';
+    const last = E.periods.length - 1, pc = x => `${Math.round(x * 100)}%`, good = cited.filter(i => i.works).length;
+    return `<div class="mt-5 p-3 rounded-lg border border-slate-800 bg-slate-950/40" id="evidence-check">
+        <h4 class="text-sm font-bold text-white mb-1">เหตุผลพวกนี้เคยบอกทิศ 3 วันได้จริงไหม</h4>
+        <p class="text-xs ${good ? 'text-slate-400' : 'text-amber-300'} mb-3">${good ? `${good} จาก ${cited.length} ข้อที่ AI อ้างผ่านการทดสอบ` : `ยังไม่มีข้อไหนเพิ่มโอกาสขึ้นได้จริง จาก ${cited.length} ข้อที่ AI อ้าง`} (ทดสอบกับหุ้น ${E.stocks} ตัว ${esc(E.periods[0].slice(0, 4))}–${esc(E.periods[last].slice(-4))})</p>
+        <ul class="space-y-2 text-xs">${cited.map(i => `<li class="flex justify-between gap-3"><span class="text-slate-300">${esc(i.name)}</span><span class="text-slate-400 text-right shrink-0">ขึ้น <b class="text-slate-200">${pc(i.p_up[last])}</b> · หุ้นทั่วไป ${pc(i.p_up_all[last])}</span></li>`).join('')}</ul>
+    </div>`;
+}
+
+// v4.84: the whole table of tested evidence, on the research tab.
+function evidenceTable() {
+    const E = appData.evidence;
+    if (!E || !Array.isArray(E.items) || !E.items.length) return '';
+    const p1 = x => (x * 100).toFixed(1) + '%', ok = E.items.filter(i => i.works).length;
+    const cell = (i, k) => `<td class="py-2 pr-3 font-mono"><span class="text-slate-200">${p1(i.p_up[k])}</span> <span class="text-slate-500">/ ${p1(i.p_up_all[k])}</span></td>`;
+    return `<div class="section-h"><i class="ph-fill ph-scales text-blue-400"></i> เหตุผลที่ใช้บ่อย บอกทิศ 3 วันได้ไหม</div>
+        <p class="text-xs text-slate-400 mb-3">${ok ? `${ok} จาก ${E.items.length} ข้อผ่านการทดสอบ` : `ทดสอบ ${E.items.length} ข้อ ไม่มีข้อไหนผ่าน`} · ตัวเลขคือสัดส่วนที่ราคาขึ้นใน ${E.horizon_days} วันทำการ ของหุ้นที่เข้าเงื่อนไข / หุ้นทั้งหมด (${E.stocks} ตัว)</p>
+        <div class="overflow-x-auto"><table class="w-full text-sm"><thead><tr class="text-xs text-slate-400 text-left"><th class="pb-2 pr-3">หลักฐาน</th>${E.periods.map(x => `<th class="pb-2 pr-3 whitespace-nowrap">${esc(x)}</th>`).join('')}<th class="pb-2">ผล</th></tr></thead>
+        <tbody>${E.items.map(i => `<tr class="border-t border-slate-800/70 align-top"><td class="py-2 pr-3 text-slate-200">${esc(i.name)}</td>${E.periods.map((_, k) => cell(i, k)).join('')}<td class="py-2 whitespace-nowrap ${i.works ? 'text-emerald-400' : 'text-slate-400'}">${i.works ? 'ผ่าน' : 'ไม่ช่วย'}</td></tr>`).join('')}</tbody></table></div>
+        <p class="text-xs text-slate-400 mt-3">หลักฐานพวกนี้ยังใช้บอกสภาพหุ้นตอนนี้ได้ แต่ไม่ได้บอกว่าอีก 3 วันจะขึ้นหรือลง ใช้รายชื่อหุ้นใหญ่ของวันนี้ ตัวเลขจึงดูดีกว่าความจริงเล็กน้อย</p>`;
+}
+
 function callCards(T) {
     const lean = d => isNum(d.prob_up_ai) && isNum(d.prob_up_base) ? (d.prob_up_ai - d.prob_up_base) * (d.bias === 'bear' ? -1 : 1) : -99;
     const calls = Object.keys(T).filter(t => T[t] && (T[t].bias === 'bull' || T[t].bias === 'bear')).sort((a, b) => lean(T[b]) - lean(T[a]));
@@ -87,6 +112,7 @@ function callCards(T) {
             <div class="space-y-1 text-xs">${row('ราคาปิด', num(d.close))}
             ${isNum(d.prob_up_ai) ? row('AI ให้โอกาสขึ้น', `${d.prob_up_ai}%${isNum(d.prob_up_base) ? ` <span class="text-slate-400">(ปกติ ${Math.round(d.prob_up_base)}%)</span>` : ''}`) : ''}
             ${isNum(d.confidence_calibrated) ? row('มั่นใจระดับนี้เคยถูก', `${d.confidence_calibrated}%`) : ''}
+            ${(c => c.length ? row('เหตุผลที่ทดสอบแล้วได้ผล', `${c.filter(i => i.works).length} จาก ${c.length} ข้อ`) : '')(citedEvidence(d))}
             ${g ? row('ช่วงราคาใน 3 วัน', `${num(g[0])} – ${num(g[1])}`) : ''}
             ${isNum(inv) ? row('จุดยอมแพ้', num(inv)) : ''}</div></button>`;
     }).join('');

@@ -1,0 +1,211 @@
+{
+ "made": "2026-12-31",
+ "horizon_days": 3,
+ "stocks": 164,
+ "periods": [
+  "2012–2020",
+  "2021–2026"
+ ],
+ "items": [
+  {
+   "id": "trend_up",
+   "name": "เทรนด์ขึ้น (ราคาและเส้น 20 วันอยู่เหนือเส้น 50 วัน)",
+   "match": "trend_regime|uptrend|ขาขึ้น|SMA20.{0,40}SMA50",
+   "need": [
+    "features.trend_regime",
+    "is",
+    "up"
+   ],
+   "works": false,
+   "n": [
+    177987,
+    113439
+   ],
+   "p_up": [
+    0.542,
+    0.522
+   ],
+   "p_up_all": [
+    0.549,
+    0.529
+   ]
+  },
+  {
+   "id": "above_200d",
+   "name": "ราคาอยู่เหนือเส้น 200 วัน",
+   "match": "SMA200|above200",
+   "need": [
+    "features.above_sma200",
+    "is",
+    true
+   ],
+   "works": false,
+   "n": [
+    239263,
+    157150
+   ],
+   "p_up": [
+    0.547,
+    0.53
+   ],
+   "p_up_all": [
+    0.549,
+    0.529
+   ]
+  },
+  {
+   "id": "rs20",
+   "name": "แรงกว่า SPY ใน 20 วันที่ผ่านมา",
+   "match": "rs_20d|relative strength|แข็งแกร่งกว่าตลาด|เทียบตลาด",
+   "need": [
+    "features.rs_20d_vs_spy",
+    "over",
+    0
+   ],
+   "works": false,
+   "n": [
+    169255,
+    118129
+   ],
+   "p_up": [
+    0.549,
+    0.531
+   ],
+   "p_up_all": [
+    0.549,
+    0.529
+   ]
+  },
+  {
+   "id": "ret20",
+   "name": "ราคาขึ้นมาใน 20 วันที่ผ่านมา",
+   "match": "ret_20d",
+   "need": [
+    "features.ret_20d",
+    "over",
+    0
+   ],
+   "works": false,
+   "n": [
+    197465,
+    132527
+   ],
+   "p_up": [
+    0.544,
+    0.528
+   ],
+   "p_up_all": [
+    0.549,
+    0.529
+   ]
+  },
+  {
+   "id": "ret60",
+   "name": "ราคาขึ้นมาใน 60 วันที่ผ่านมา",
+   "match": "ret_60d",
+   "need": [
+    "features.ret_60d",
+    "over",
+    0
+   ],
+   "works": false,
+   "n": [
+    217067,
+    142671
+   ],
+   "p_up": [
+    0.545,
+    0.525
+   ],
+   "p_up_all": [
+    0.549,
+    0.529
+   ]
+  },
+  {
+   "id": "rsi_mid",
+   "name": "RSI กลาง ๆ ยังไม่ร้อนเกินไป (45–65)",
+   "match": "rsi",
+   "need": [
+    "rsi14",
+    "between",
+    45,
+    65
+   ],
+   "works": false,
+   "n": [
+    186961,
+    130654
+   ],
+   "p_up": [
+    0.551,
+    0.527
+   ],
+   "p_up_all": [
+    0.549,
+    0.529
+   ]
+  },
+  {
+   "id": "macd",
+   "name": "MACD เป็นบวก",
+   "match": "macd",
+   "need": [
+    "features.macd_hist_atr",
+    "over",
+    0
+   ],
+   "works": false,
+   "n": [
+    164489,
+    120372
+   ],
+   "p_up": [
+    0.545,
+    0.528
+   ],
+   "p_up_all": [
+    0.549,
+    0.529
+   ]
+  },
+  {
+   "id": "near_support",
+   "name": "ราคาอยู่ใกล้แนวรับ",
+   "match": "แนวรับ|support",
+   "need": null,
+   "works": false,
+   "n": [
+    42941,
+    37623
+   ],
+   "p_up": [
+    0.561,
+    0.526
+   ],
+   "p_up_all": [
+    0.549,
+    0.529
+   ]
+  },
+  {
+   "id": "own_record",
+   "name": "กฎนี้เคยถูกบ่อยกับหุ้นตัวนี้ (65% ขึ้นไป)",
+   "match": "rules_backtest_3d|dir_rate|beat_spy_rate",
+   "need": null,
+   "works": false,
+   "n": [
+    2348,
+    535
+   ],
+   "p_up": [
+    0.542,
+    0.505
+   ],
+   "p_up_all": [
+    0.548,
+    0.524
+   ]
+  }
+ ]
+}

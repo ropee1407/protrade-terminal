@@ -9,6 +9,8 @@ function renderResearch() {
     const R = appData.research;
     const rb = $('#research-brief');
     if (rb) rb.innerHTML = researchBrief(R);
+    const ev = $('#evidence-output');
+    if (ev) { const h = evidenceTable(); ev.innerHTML = h; ev.classList.toggle('hidden', !h); }
     renderSavings();
     renderRebal();
     if (!R || !Array.isArray(R.tests)) {
